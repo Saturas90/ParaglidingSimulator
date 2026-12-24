@@ -78,6 +78,8 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
   let flight = new Flight(w, "flight"),
     keyboard = new KeyboardFlight(flight, performance.now()),
     showHud = true,
+    mapOpen = false,
+    mapNear = false,
     drag = false;
   const axis = disturbance(root, (ms, value) => keyboard.disturb(ms, value));
   const practice = defaultPractice();
@@ -301,6 +303,8 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         ["F", t.reset],
         ["C", t.view],
         ["I", t.instrument],
+        ["M", t.mapPage],
+        ["N", t.mapScale],
         ["H", t.hud],
         ["V", t.varioSound],
         ["G", t.flightSound],
@@ -315,6 +319,8 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         t.goal +
         "</p><p>" +
         t.instrumentHelp +
+        "</p><p>" +
+        t.mapHelp +
         "</p><p>" +
         t.launchHelp +
         "</p><p>" +
@@ -516,6 +522,8 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
   const commands: Record<string, string> = {
     KeyC: "view",
     KeyI: "instrument",
+    KeyM: "map",
+    KeyN: "zoom",
     KeyH: "hud",
     KeyP: "pause",
     Escape: "pause",
@@ -600,7 +608,12 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
       if (!e.repeat) {
         if (cmd === "center") scene.recenter();
         else if (cmd === "instrument") scene.instrument();
-        else action(cmd, e.timeStamp);
+        else if (cmd === "map") {
+          mapOpen = !mapOpen;
+          if (!scene.first) scene.instrument();
+        } else if (cmd === "zoom") {
+          if (mapOpen && scene.first) mapNear = !mapNear;
+        } else action(cmd, e.timeStamp);
       }
     }
   });
@@ -667,6 +680,14 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         mode === "legal" ||
         ((mode === "help" || mode === "wind" || mode === "gamepad") &&
           from === "menu"),
+      mapOpen
+        ? {
+            track: flight.track,
+            thermals: practice.thermalMap,
+            near: mapNear,
+            mass: flight.state.load.pilot + flight.state.load.equipment,
+          }
+        : undefined,
     );
     if (active && showHud) {
       drawHUD(

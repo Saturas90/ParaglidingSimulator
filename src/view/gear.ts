@@ -1,7 +1,9 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { Frame } from "../sim/session";
-import type { Point } from "../sim/area";
+import type { Terrain } from "../sim/area";
+import type { Navigation } from "./navigation";
+import { navigationDisplay } from "./navigation-display";
 import { drawDisplay, flightComputer } from "./flight-display";
 import { softForm } from "./pilot-form";
 
@@ -753,9 +755,11 @@ function cockpitPad(parent: T.Group, fabric: Fabrics, belt: T.Material) {
   }
 }
 
-export function instrument(parent: T.Group, fabric: Fabrics, field: Point[]) {
+export function instrument(parent: T.Group, fabric: Fabrics, world: Terrain) {
   const { ctx, map } = texture(768, 450);
-  const read = flightComputer(field);
+  const read = flightComputer(world.area.task.polygon);
+  let chart: ReturnType<typeof navigationDisplay> | undefined;
+  let track: Navigation["track"] | undefined;
   const panel = new T.Group();
   panel.position.set(0, 0.894, -0.558);
   panel.rotation.x = -0.64;
@@ -823,12 +827,20 @@ export function instrument(parent: T.Group, fabric: Fabrics, field: Point[]) {
       ).rotation.z = Math.sign(x * y) * 0.7;
     }
   let last = "";
-  return (s: Frame) => {
+  return (s: Frame, nav?: Navigation) => {
     const readings = read(s);
-    const key = Object.values(readings).join("|");
-    if (last === key) return;
+    // Chart refresh is tied to simulation time (10 Hz at normal speed).
+    // A new flight starts with a new track even if it has the same tick.
+    const key = nav
+      ? `map/${Math.floor(s.tick / 12)}/${nav.near}/${nav.thermals}`
+      : Object.values(readings).join("|");
+    if (last === key && track === nav?.track) return;
     last = key;
-    drawDisplay(ctx, readings);
+    track = nav?.track;
+    if (nav) {
+      chart ??= navigationDisplay(ctx, world);
+      chart(s, nav, readings);
+    } else drawDisplay(ctx, readings);
     map.needsUpdate = true;
   };
 }

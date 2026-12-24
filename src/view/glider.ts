@@ -3,6 +3,7 @@ import * as T from "three";
 import { foil, deform, sections, slices, scaleWing } from "../sim/canopy";
 import type { Frame } from "../sim/session";
 import type { Terrain } from "../sim/area";
+import type { Navigation } from "./navigation";
 import { xyz } from "./landscape";
 import { canopyCloth, cellCount, lineRows } from "./canopy-cloth";
 import {
@@ -223,7 +224,7 @@ export function glider(scene: T.Scene, world: Terrain) {
   const fabric = fabrics(),
     belt = webbing();
   const updateWing = wing(canopy, point);
-  const display = instrument(body, fabric, world.area.task.polygon);
+  const display = instrument(body, fabric, world);
   const cords = [paint(0xeac74c), paint(0xf04429), paint(0x46a6cb)];
   const head = new T.Group();
   body.add(head);
@@ -356,7 +357,7 @@ export function glider(scene: T.Scene, world: Terrain) {
       }
     });
   }
-  return (s: Frame, first: boolean) => {
+  return (s: Frame, first: boolean, nav?: Navigation) => {
     body.position.copy(xyz(s.p));
     body.quaternion.copy(harness(s));
     canopy.position.copy(xyz(s.wing));
@@ -366,7 +367,7 @@ export function glider(scene: T.Scene, world: Terrain) {
     canopy.scale.set(scale.x, scale.y, scale.z);
     head.visible = !first;
     const mesh = updateWing(s);
-    display(s);
+    display(s, nav);
     limbs.forEach((update) => update(s));
     body.updateWorldMatrix(true, false);
     canopy.updateWorldMatrix(true, false);

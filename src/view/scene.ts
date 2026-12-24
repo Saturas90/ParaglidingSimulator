@@ -1,4 +1,5 @@
 import type { Layers } from "./scenery";
+import type { Navigation } from "./navigation";
 import * as T from "three";
 import { type Terrain } from "../sim/area";
 import { type Frame } from "../sim/session";
@@ -114,10 +115,10 @@ export function createScene(
       reset = true;
       recenter();
     },
-    draw(s: Frame, seconds: number, menu: boolean) {
+    draw(s: Frame, seconds: number, menu: boolean, nav?: Navigation) {
       if (innerWidth === 0 || innerHeight === 0) return;
       const onboard = this.first && !menu;
-      const mesh = update(s, onboard);
+      const mesh = update(s, onboard, onboard ? nav : undefined);
       camera.setViewOffset(
         innerWidth,
         innerHeight,

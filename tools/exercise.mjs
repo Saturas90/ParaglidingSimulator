@@ -285,6 +285,12 @@ export async function exercise(page, build) {
   await key("i");
   await snap("instrument");
   assert(await page.locator("#hud").isHidden());
+  await key("m");
+  await snap("navigation");
+  await key("i");
+  await snap("map-cockpit");
+  await key("i");
+  await key("m");
   await key("i");
   await page.mouse.move(640, 610);
   await page.mouse.down();
@@ -591,10 +597,26 @@ export async function exercise(page, build) {
           if (!key("KeyI")) throw Error("Instrument shortcut unavailable");
           display(0);
           pictureOfView("instrument-climb");
-          key("KeyI");
           if (!pulses.length) throw Error("No sound with hidden HUD");
+        } else {
           key("KeyH");
+          key("KeyI");
         }
+        panel = [];
+        if (!key("KeyM") || !key("KeyN"))
+          throw Error("Map shortcuts unavailable");
+        if (
+          display(0).length ||
+          !panel.some((s) => /^\+\d+$/.test(s)) ||
+          !panel.some((s) => s.endsWith(" km"))
+        )
+          throw Error("Missing HUD-free arrival or range on the map");
+        pictureOfView(index ? "map-search" : "map-thermal");
+        panel = undefined;
+        key("KeyN");
+        key("KeyM");
+        key("KeyI");
+        key("KeyH");
         key("KeyE", "keyup");
         select("wind", "valley");
         await capture("valley", 1200);
@@ -648,10 +670,14 @@ export async function exercise(page, build) {
           if (index && i === 19) {
             if (values.length) throw Error("HUD still drawing on approach");
             pictureOfView("instrument-field");
-            key("KeyI");
-            key("KeyH");
             const readings = panel;
             panel = undefined;
+            key("KeyM");
+            display(0);
+            pictureOfView("map-field");
+            key("KeyM");
+            key("KeyI");
+            key("KeyH");
             const hud = display(0);
             const range = hud
               .find((s) => s.startsWith("⚑"))

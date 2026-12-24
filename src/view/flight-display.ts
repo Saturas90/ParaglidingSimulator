@@ -32,7 +32,7 @@ export function flightComputer(field: Point[]) {
   };
 }
 
-type Readings = ReturnType<ReturnType<typeof flightComputer>>;
+export type Readings = ReturnType<ReturnType<typeof flightComputer>>;
 const ink = "#09191c",
   label = "#28454b",
   climb = "#00654e",
@@ -40,7 +40,7 @@ const ink = "#09191c",
 const dial = "#0b2936",
   gold = "#ffc450",
   paper = "#f4f6e8";
-const angleText = (a: number) => String(a).padStart(3, "0") + "°";
+export const angleText = (a: number) => String(a).padStart(3, "0") + "°";
 
 // The entire LCD is one texture on the physical panel, including the compass.
 export function drawDisplay(ctx: CanvasRenderingContext2D, r: Readings) {

@@ -3,81 +3,10 @@ import { dot, forward, rad, sub } from "../sim/math";
 import type { Frame } from "../sim/session";
 import type de from "./de.json";
 import { direction } from "./practice";
-import { rimRatio, thermalVelocity } from "../sim/thermals";
+import { terrainMap } from "../view/terrain-map";
 export function instruments(canvas: HTMLCanvasElement, w: Terrain) {
   const ctx = canvas.getContext("2d")!,
-    map = document.createElement("canvas"),
-    mc = map.getContext("2d")!;
-  map.width = map.height = 288;
-  const heights = new Float32Array(map.width * map.height);
-  const overlay = document.createElement("canvas");
-  overlay.width = overlay.height = map.width;
-  const weather = overlay.getContext("2d")!;
-  const pixels = weather.createImageData(map.width, map.height);
-  const lift = new Float32Array(heights.length);
-  let ox = Infinity,
-    oy = 0,
-    zoom = 0;
-  function paintMap(x: number, y: number, r: number) {
-    ox = x;
-    oy = y;
-    zoom = r;
-    const img = mc.createImageData(288, 288);
-    for (let row = 0; row < 288; row++)
-      for (let col = 0; col < 288; col++) {
-        const g = w.surface(x + (col - 144) * r, y - (row - 144) * r);
-        heights[row * map.width + col] = g.height;
-        const a =
-          0.8 -
-          g.normal.x * 0.38 +
-          g.normal.y * 0.26 +
-          0.13 * Math.cos(g.height / 7);
-        const rgb = g.water ? [25, 94, 125] : [120 * a, 150 * a, 86 * a];
-        img.data.set([...rgb, 255], (row * 288 + col) * 4);
-      }
-    mc.putImageData(img, 0, 0);
-  }
-  // Use the terrain raster to clip the horizontal slice to air. Sum the
-  // same contributions as the wing before colouring overlapping bubbles.
-  function paintThermals(s: Frame) {
-    lift.fill(0);
-    pixels.data.fill(0);
-    const p = { x: 0, y: 0, z: s.wing.z };
-    for (const cell of s.cells) {
-      const x = 144 + (cell.x - ox) / zoom,
-        y = 144 - (cell.y - oy) / zoom;
-      const r = (cell.radius * rimRatio) / zoom;
-      const cut = [cell];
-      for (
-        let row = Math.max(0, Math.ceil(y - r));
-        row <= y + r && row < map.height;
-        row++
-      ) {
-        p.y = oy - (row - 144) * zoom;
-        for (
-          let col = Math.max(0, Math.ceil(x - r));
-          col <= x + r && col < map.width;
-          col++
-        ) {
-          const i = row * map.width + col;
-          if (heights[i] > p.z) continue;
-          p.x = ox + (col - 144) * zoom;
-          lift[i] += thermalVelocity(cut, p);
-        }
-      }
-    }
-    for (let i = 0; i < lift.length; i++) {
-      const up = lift[i];
-      if (!up) continue;
-      const k = 4 * i;
-      pixels.data[k] = up > 0 ? 16 : 255;
-      pixels.data[k + 1] = up > 0 ? 230 : 132;
-      pixels.data[k + 2] = up > 0 ? 192 : 32;
-      pixels.data[k + 3] =
-        190 * Math.sqrt(Math.min(1, Math.abs(up) / (up > 0 ? 1.5 : 0.45)));
-    }
-    weather.putImageData(pixels, 0, 0);
-  }
+    raster = terrainMap(w);
   const target = center(w.area.task.polygon);
   const round = (x: number, y: number, r: number) => {
     ctx.beginPath();
@@ -406,8 +335,7 @@ export function instruments(canvas: HTMLCanvasElement, w: Terrain) {
       cy = short ? Y - r - 10 : narrow ? Y - 108 : H - r - 26;
     const m =
       dist < 600 ? 3 : s.convection && thermalMap ? 5 : dist < 2500 ? 13 : 44;
-    if (zoom !== m || Math.hypot(ox - s.p.x, oy - s.p.y) > m * 34)
-      paintMap(s.p.x, s.p.y, m);
+    const { map, overlay, ox, oy } = raster(s, s.p.x, s.p.y, m, thermalMap);
     const scale = r / 95;
     ctx.save();
     round(cx, cy, r);
@@ -415,8 +343,7 @@ export function instruments(canvas: HTMLCanvasElement, w: Terrain) {
     const left = cx + ((ox - s.p.x) / m - 144) * scale;
     const top = cy + ((s.p.y - oy) / m - 144) * scale;
     ctx.drawImage(map, left, top, map.width * scale, map.height * scale);
-    if (thermalMap && s.cells.length) {
-      paintThermals(s);
+    if (overlay) {
       ctx.drawImage(overlay, left, top, map.width * scale, map.height * scale);
     }
     ctx.strokeStyle = "#ff9028";
