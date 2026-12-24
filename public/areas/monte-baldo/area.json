@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "id": "monte-baldo",
+  "name": "Monte Baldo",
+  "version": 2,
+  "buildings": "buildings.bin",
+  "parts": "parts.bin",
+  "part-roofs": "part-roofs.bin",
+  "profiles": "profiles.bin",
+  "roads": "roads.bin",
+  "roofs": "roofs.bin",
+  "origin": {
+    "lat": 45.782167,
+    "lon": 10.817833
+  },
+  "datum": "EGM2008",
+  "task": {
+    "id": "malcesine",
+    "version": 1,
+    "polygon": [
+      [
+        -37.603,
+        -60.351
+      ],
+      [
+        -14.391,
+        -69.636
+      ],
+      [
+        37.603,
+        60.351
+      ],
+      [
+        14.391,
+        69.636
+      ]
+    ]
+  },
+  "scenarios": {
+    "flight": {
+      "at": [
+        3440,
+        -425
+      ],
+      "heading": 277,
+      "altitude": 1745
+    },
+    "approach": {
+      "at": [
+        81.706,
+        204.265
+      ],
+      "heading": 201.80141,
+      "altitude": 92
+    }
+  },
+  "water": [
+    {
+      "polygon": [
+        [
+          -16000,
+          -16000
+        ],
+        [
+          10000,
+          -16000
+        ],
+        [
+          10000,
+          16000
+        ],
+        [
+          -16000,
+          16000
+        ]
+      ],
+      "level": 64.5
+    }
+  ],
+  "grids": [
+    {
+      "x": -360,
+      "y": -780,
+      "step": 5,
+      "nx": 829,
+      "ny": 229,
+      "file": "terrain-5.bin"
+    },
+    {
+      "x": -6000,
+      "y": -6000,
+      "step": 30,
+      "nx": 401,
+      "ny": 401,
+      "file": "terrain-30.bin"
+    },
+    {
+      "x": -18000,
+      "y": -18000,
+      "step": 120,
+      "nx": 251,
+      "ny": 301,
+      "file": "terrain-120.bin"
+    }
+  ],
+  "sources": [
+    {
+      "title": "Copernicus GLO-30 N45 E010, AWS 2021 release",
+      "license": "Copernicus DEM GLO-30 free licence",
+      "resolution": "1 arcsec DEM, nominal 30 m DSM"
+    },
+    {
+      "title": "INGV TINITALY 1.1 (2023), w50560_s10, modified local relief",
+      "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+      "resolution": "10 m DTM, resampled onto the 5 m flight corridor grid"
+    }
+  ]
+}

@@ -1,0 +1,172 @@
+import {
+  initial,
+  step,
+  type Contact,
+  type Scenario,
+  type State,
+} from "./flight";
+import { type Terrain } from "./area";
+import { Clock, Keys, dt, neutral, type Controls } from "./input";
+import { mix, type Vec } from "./math";
+import { atCanopy, sampleAtmosphere, type Weather } from "./air";
+import { suspension } from "./canopy";
+import { readRotation } from "./rotation";
+import { readParachutal } from "./manoeuvres";
+export function snapshot(s: State) {
+  return structuredClone(s);
+}
+export function restore(w: Terrain, s: State) {
+  const base = initial(w, "flight");
+  for (const k of ["format", "model", "dt", "profile", "area", "task"] as const)
+    if (s[k] !== base[k]) throw Error("Incompatible flight");
+  return snapshot(s);
+}
+export function frame(s: State, w: Terrain, controls: Controls) {
+  const { p, velocity } = s.pilot,
+    {
+      wind: air,
+      lee,
+      thermal,
+      cells,
+      valley,
+    } = sampleAtmosphere(
+      s.weather,
+      atCanopy(s.weather) ? s.wing.p : p,
+      s.tick * dt,
+      w,
+    );
+  const canopy = Object.freeze({ ...s.canopy });
+  return Object.freeze({
+    p: Object.freeze({ ...p }),
+    wing: Object.freeze({ ...s.wing.p }),
+    heading: s.heading,
+    wind: Object.freeze({ ...air }),
+    gust: s.weather.gust?.peak ?? 0,
+    terrainWind: !!s.weather.terrain,
+    thermal,
+    convection: !!s.weather.convection,
+    cells: Object.freeze(cells.map((cell) => Object.freeze(cell))),
+    valley: valley && Object.freeze(valley),
+    lee,
+    roll: s.roll,
+    pitch: s.pitch,
+    suspension: Object.freeze(suspension(s)),
+    flow: Object.freeze({ ...s.flow }),
+    launch: s.launch && Object.freeze({ ...s.launch }),
+    runDistance: s.runDistance,
+    takeoffTick: s.takeoffTick,
+    rotation: Object.freeze(readRotation(s, air)),
+    parachutal: Object.freeze(readParachutal(s, air)),
+    airborne: !s.launch && !s.pilotHit && !s.wingHit,
+    fill: s.fill,
+    inflation: Object.freeze({ ...s.inflation }),
+    tension: s.tension,
+    canopy,
+    controls: Object.freeze({ ...controls }),
+    height: p.z - w.surface(p.x, p.y).height,
+    vario: velocity.z,
+    ground: Math.hypot(velocity.x, velocity.y),
+    speed: Math.hypot(velocity.x - air.x, velocity.y - air.y),
+    tick: s.tick,
+  });
+}
+export type Frame = ReturnType<typeof frame>;
+export class Flight {
+  state: State;
+  clock = new Clock();
+  inputs: Controls[] = [];
+  events: Contact[] = [];
+  track: { tick: number; position: Vec }[] = [];
+  previous: Frame;
+  current: Frame;
+  constructor(
+    readonly world: Terrain,
+    scenario: Scenario,
+    weather?: Weather,
+    save?: State,
+  ) {
+    this.state = save
+      ? restore(world, save)
+      : initial(world, scenario, weather);
+    this.previous = this.current = frame(this.state, world, neutral());
+  }
+  advance(seconds: number, rate: number, read: (tick: number) => Controls) {
+    const s = this.state;
+    const alpha = this.clock.advance(seconds, rate, () => {
+      if (s.finished) return;
+      const input = { ...read(s.tick) };
+      this.inputs.push(input);
+      this.previous = this.current;
+      step(s, input, this.world);
+      this.current = frame(s, this.world, input);
+      for (const event of [s.wingHit, s.pilotHit])
+        if (event && event.tick >= s.tick - 1 && !this.events.includes(event))
+          this.events.push(event);
+      if (s.tick % 60 === 0)
+        this.track.push({ tick: s.tick, position: { ...s.pilot.p } });
+    });
+    const { previous: a, current: b } = this;
+    // The terrain solver supports this exact fabric shape and position.
+    // Interpolating only its centre can put the displayed skin below ground.
+    if (!a.airborne || !b.airborne) return b;
+    return Object.freeze({
+      ...b,
+      p: Object.freeze(mix(a.p, b.p, alpha)),
+      wing: Object.freeze(mix(a.wing, b.wing, alpha)),
+      heading: a.heading + alpha * (b.heading - a.heading),
+    });
+  }
+}
+// DOM timestamps and rAF use the same monotonic time origin. Always finish
+// the interval with the OLD controls and scale before applying an event.
+export class KeyboardFlight {
+  readonly keys = new Keys();
+  private analog?: Pick<Controls, "left" | "right" | "weight">;
+  rate = 1;
+  private paused = false;
+  constructor(
+    public flight: Flight,
+    private last: number,
+  ) {}
+  advanceTo(ms: number) {
+    if (this.paused) return this.flight.current;
+    const elapsed = Math.max(0, ms - this.last);
+    this.last = Math.max(ms, this.last);
+    return this.flight.advance(elapsed / 1000, this.rate, () => {
+      const keys = this.keys.read();
+      return this.analog ? { ...keys, ...this.analog } : keys;
+    });
+  }
+  // The new reading belongs to subsequent ticks, including ticks advanced
+  // by a key or a collapse slider event before the next display frame.
+  sample(ms: number, axes: Pick<Controls, "left" | "right" | "weight">) {
+    const state = this.advanceTo(ms);
+    if (!this.paused) this.analog = { ...axes };
+    return state;
+  }
+  input(ms: number, code: string, down: boolean) {
+    this.advanceTo(ms);
+    if (code === "KeyT") {
+      if (down) this.rate = this.rate === 64 ? 1 : this.rate * 4;
+    } else if (code === "KeyX") {
+      // Latch even a tap shorter than one physics tick.
+      if (down) this.keys.turnRequested = true;
+    } else if (down) this.keys.held.add(code);
+    else this.keys.held.delete(code);
+  }
+  disturb(ms: number, value: number | null) {
+    this.advanceTo(ms);
+    this.keys.disturbance = value;
+  }
+  pause(ms: number) {
+    this.advanceTo(ms);
+    this.keys.clear();
+    this.analog = undefined;
+    this.paused = true;
+  }
+  resume(ms: number) {
+    this.paused = false;
+    this.keys.clear();
+    this.last = ms;
+  }
+}

@@ -1,0 +1,272 @@
+import { expect, it } from "vitest";
+import { Scene, Raycaster, Vector3 } from "three";
+import { Terrain } from "../src/sim/area";
+import { scenery } from "../tools/areas";
+import { buildFootprints } from "../src/view/footprints";
+import { loadScenery } from "../src/view/scenery";
+
+it("keeps concave outlines and courtyards open, and reserves approach and water", async () => {
+  const { terrain, buildings } = await scenery("monte-baldo");
+  const scene = new Scene();
+  const { near, stats } = buildFootprints(scene, terrain, {
+    ...buildings!,
+    buildings: [
+      {
+        id: "ven-1-1",
+        rings: [
+          [
+            [500, 0],
+            [535, 0],
+            [535, 12],
+            [522, 12],
+            [522, 28],
+            [500, 28],
+          ],
+          [
+            [505, 5],
+            [505, 17],
+            [515, 17],
+            [515, 5],
+          ],
+        ],
+      },
+      {
+        id: "ven-2-1",
+        rings: [
+          [
+            [-5, -4],
+            [5, -4],
+            [5, 4],
+            [-5, 4],
+          ],
+        ],
+      },
+      {
+        id: "ven-3-1",
+        rings: [
+          [
+            [-800, -4],
+            [-790, -4],
+            [-790, 4],
+            [-800, 4],
+          ],
+        ],
+      },
+    ],
+  });
+  expect(stats).toEqual({ shown: 1, flight: 1, water: 1 });
+  scene.updateMatrixWorld(true);
+  for (const [x, y, roof] of [
+    [502, 8, true],
+    [510, 11, false],
+    [528, 5, true],
+    [528, 18, false],
+    [0, 0, false],
+    [-798, 0, false],
+  ] as const) {
+    const ray = new Raycaster(new Vector3(x, 3000, -y), new Vector3(0, -1, 0));
+    const hits = ray.intersectObjects(scene.children, true);
+    expect(hits.length > 0).toBe(roof);
+    expect(near(x, y, 0)).toBe(roof);
+    if (roof)
+      expect(hits[0].point.y).toBeGreaterThan(terrain.surface(x, y).height);
+  }
+  expect(near(537, 4, 3)).toBe(true);
+});
+
+it("matches the shipped omission record to buildings excluded by the current terrain and approach", async () => {
+  const { terrain, ...layers } = await scenery("monte-baldo");
+  const { buildings } = layers;
+  const { stats, omissions, details, near } = buildFootprints(
+    new Scene(),
+    terrain,
+    buildings!,
+    layers,
+  );
+  expect(details.mappedHeights).toBe(
+    layers.profiles!.profiles.size -
+      [...omissions.flight, ...omissions.water].filter((id) =>
+        layers.profiles!.profiles.has(id),
+      ).length,
+  );
+  expect(details.divided).toBe(layers.parts!.size);
+  expect(details.parts).toBe([...layers.parts!.values()].flat().length);
+  expect(details.flat + details.hipped + details.gable + details.shed).toBe(
+    stats.shown - details.divided + details.parts,
+  );
+  expect(omissions).toEqual(buildings!.displayOmissions);
+  // BIMA volume 25763 is exclusively underground (UN_VOL_POR 08).
+  expect(near(-428, -1170, 0)).toBe(false);
+  expect(details.underground).toBe(layers.profiles!.underground.size);
+  expect(
+    stats.shown +
+      details.underground +
+      omissions.flight.length +
+      omissions.water.length,
+  ).toBe(buildings!.counts.buildings);
+});
+
+it("keeps a terrain-only area independent of the building layer and rejects other asset paths", async () => {
+  const { terrain, buildings } = await scenery("test");
+  expect(buildings).toBeUndefined();
+  await expect(
+    loadScenery({ ...terrain.area, buildings: "../other.bin" }, async () => {
+      throw Error("Unexpected read");
+    }),
+  ).rejects.toThrow("Invalid building asset");
+});
+
+it("places the eave at the surveyed height and slopes the roof inward from all four sides", async () => {
+  const { terrain, buildings, profiles } = await scenery("monte-baldo");
+  const ground = new Terrain(
+    terrain.area,
+    terrain.grids.map((g) => ({
+      ...g,
+      data: new Int16Array(g.data.length).fill(1000),
+    })),
+  );
+  const scene = new Scene(),
+    id = "ven-1635274-1";
+  // Keep the 6.57 m control height on a level test site with a square plan.
+  const { stats } = buildFootprints(
+    scene,
+    ground,
+    {
+      ...buildings!,
+      buildings: [
+        {
+          id,
+          rings: [
+            [
+              [500, 0],
+              [510, 0],
+              [510, 10],
+              [500, 10],
+            ],
+          ],
+        },
+      ],
+    },
+    {
+      profiles,
+      roofs: new Map([
+        [
+          id,
+          {
+            nodes: [
+              [500, 0, 0],
+              [510, 0, 0],
+              [510, 10, 0],
+              [500, 10, 0],
+              [505, 5, 5],
+            ],
+            faces: [
+              [0, 1, 4],
+              [1, 2, 4],
+              [2, 3, 4],
+              [3, 0, 4],
+            ],
+          },
+        ],
+      ]),
+    },
+  );
+  expect(stats.shown).toBe(1);
+  scene.updateMatrixWorld(true);
+  const height = (x: number, y: number) =>
+    new Raycaster(
+      new Vector3(x, 150, -y),
+      new Vector3(0, -1, 0),
+    ).intersectObjects(scene.children, true)[0].point.y;
+  for (const [x, y] of [
+    [500.01, 5],
+    [509.99, 5],
+    [505, 0.01],
+    [505, 9.99],
+  ])
+    expect(height(x, y)).toBeCloseTo(106.57, 1);
+  expect(height(505, 4.95)).toBeGreaterThan(108);
+});
+
+it.each(["profiles", "roofs"])(
+  "rejects a %s layer without a footprint source",
+  async (key) => {
+    const { terrain } = await scenery("test");
+    await expect(
+      loadScenery({ ...terrain.area, [key]: key + ".bin" }, async () => {
+        throw Error("Unexpected read");
+      }),
+    ).rejects.toThrow("Missing building layer");
+  },
+);
+
+it("steps down from a high wing to an attached sloping roof and a flat extension without a parent roof", async () => {
+  const { terrain, buildings, profiles } = await scenery("monte-baldo");
+  const ground = new Terrain(
+    terrain.area,
+    terrain.grids.map((g) => ({
+      ...g,
+      data: new Int16Array(g.data.length).fill(1000),
+    })),
+  );
+  const scene = new Scene(),
+    id = "ven-1635274-1";
+  const plan = (a: number, b: number): [number, number][][] => [
+    [
+      [a, 0],
+      [b, 0],
+      [b, 10],
+      [a, 10],
+    ],
+  ];
+  const { stats, near } = buildFootprints(
+    scene,
+    ground,
+    { ...buildings!, buildings: [{ id, rings: plan(500, 526) }] },
+    {
+      profiles,
+      parts: new Map([
+        [
+          id,
+          [
+            { id: "vol-1-1", rings: plan(500, 510), base: 1.2, height: 10 },
+            { id: "vol-2-1", rings: plan(510, 516), base: 0.35, height: 4 },
+            { id: "vol-3-1", rings: plan(516, 526), base: 0, height: 2 },
+          ],
+        ],
+      ]),
+    },
+  );
+  scene.updateMatrixWorld(true);
+  const roof = (x: number, y = 5) =>
+    new Raycaster(
+      new Vector3(x, 150, -y),
+      new Vector3(0, -1, 0),
+    ).intersectObjects(scene.children, true)[0].point.y;
+  expect(stats.shown).toBe(1);
+  expect(near(513, 6, 0)).toBe(true);
+  expect(roof(500.01, 0.01)).toBeCloseTo(111.2, 1);
+  expect(roof(510.1)).toBeGreaterThan(roof(515.9) + 1);
+  expect(roof(515.99)).toBeCloseTo(104.35, 1);
+  for (const x of [516.01, 521, 525.99]) expect(roof(x)).toBeCloseTo(102, 3);
+});
+
+it.each([
+  [{ parts: "parts.bin" }, "Incomplete building parts"],
+  [{ "part-roofs": "part-roofs.bin" }, "Incomplete building parts"],
+  [
+    { parts: "parts.bin", "part-roofs": "part-roofs.bin" },
+    "Missing building profiles",
+  ],
+  [{ parts: "../parts.bin" }, "Invalid parts asset"],
+] as const)(
+  "rejects an incomplete or invalid part declaration %j",
+  async (files, error) => {
+    const { terrain } = await scenery("test");
+    await expect(
+      loadScenery({ ...terrain.area, ...files }, async () => {
+        throw Error("Unexpected read");
+      }),
+    ).rejects.toThrow(error);
+  },
+);

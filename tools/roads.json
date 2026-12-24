@@ -1,0 +1,44 @@
+{
+  "area": "monte-baldo",
+  "origin": { "lat": 45.782167, "lon": 10.817833 },
+  "coverage": [-1900, -3600, 4500, 2800],
+  "source": {
+    "title": "© OpenStreetMap contributors",
+    "url": "https://www.openstreetmap.org/copyright",
+    "license": "ODbL 1.0",
+    "licenseText": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "notice": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+    "version": "2026-03-01T00:00:00Z"
+  },
+  "raw": {
+    "file": "roads-overpass.json",
+    "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bdate%3A%222026-03-01T00%3A00%3A00Z%22%5D%3Bway%5B%22highway%22%5D%2845.746%2C10.787%2C45.811%2C10.882%29%3Bout%20geom%3B",
+    "originalSha256": "c759a4e9074f1cb9200c89373e78e98cb2b9fbd5595eaba6a7a1d413d1174a88",
+    "elementsSha256": "3ea73e003cd60923529d4e6edcd3f86fac9b26fac8412ff0844a8f116672d1e7"
+  },
+  "checks": [
+    { "id": "osm-42425823-1", "lon": 10.8136708, "lat": 45.7739564 },
+    { "id": "osm-282452209-1", "lon": 10.8087518, "lat": 45.7659199 },
+    { "id": "osm-834916802-1", "lon": 10.8632313, "lat": 45.7765288 }
+  ],
+  "packageSha256": "9e779f4e6ff373fda04ff662389c326e9765bcbb198e2cde38985e1b2e72eee9",
+  "expected": {
+    "ways": 1315,
+    "areas": 16,
+    "restricted": 35,
+    "outside": 306,
+    "clipped": 36,
+    "roads": 968,
+    "vertices": 11862,
+    "metres": 186031,
+    "taggedWidths": 34,
+    "bridges": 21,
+    "tunnels": 21,
+    "main": 21,
+    "local": 180,
+    "service": 246,
+    "track": 117,
+    "path": 360,
+    "steps": 44
+  }
+}

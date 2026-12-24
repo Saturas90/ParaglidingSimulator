@@ -1,0 +1,783 @@
+/* global requestAnimationFrame, window, document, CanvasRenderingContext2D, KeyboardEvent */
+import { writeFile } from "node:fs/promises";
+import assert from "node:assert/strict";
+export async function exercise(page, build) {
+  const click = (name) =>
+    page.locator('[data-action="' + name + '"]').click({ timeout: 15000 });
+  const key = (code) => page.keyboard.press(code);
+  const snap = async (label) => {
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => resolve(true)),
+          ),
+        ),
+    );
+    await page.screenshot({
+      path: "test-results/" + build + "-" + label + ".png",
+    });
+  };
+  await page.locator('[data-action="flight"]').waitFor({ timeout: 15000 });
+  await snap("menu");
+  const graphics = page.locator(".graphics-open");
+  const options = page.locator("#graphics select");
+  await graphics.click();
+  const quality = options.first(),
+    daylight = options.last();
+  const imageWidth = () => page.locator("#sky").evaluate((sky) => sky.width);
+  const full = await imageWidth();
+  await quality.selectOption("low");
+  assert((await imageWidth()) < full);
+  await daylight.selectOption("evening");
+  await snap("evening");
+  await key("Escape");
+  await click("legal");
+  assert.match(await page.locator("pre").innerText(), /Copernicus/);
+  await page.locator(".road-data summary").click();
+  const routes = JSON.parse(
+    await page.locator(".road-data textarea").inputValue(),
+  );
+  assert.equal(routes.source.license, "ODbL 1.0");
+  assert.equal(routes.roads.length, routes.counts.roads);
+  assert(routes.roads.some((r) => r.kind === "path"));
+  await click("back");
+  await click("language");
+  await page.getByText("Start flight", { exact: false }).waitFor();
+  await graphics.click();
+  assert.equal(await quality.inputValue(), "low");
+  assert.equal(await daylight.inputValue(), "evening");
+  await quality.selectOption("high");
+  assert.equal(await imageWidth(), full);
+  await daylight.selectOption("noon");
+  await key("Escape");
+  await click("wind");
+  await page.locator('[data-facing="forward"]').click();
+  await page.locator('[data-wind="crosswind"]').click();
+  await page.locator("#from").press("ArrowRight");
+  assert.equal(await page.locator("#from-value").innerText(), "25° left");
+  await page.locator("#thermals").press("ArrowRight");
+  await page.locator("#valley").press("ArrowLeft");
+  assert.equal(await page.locator("#thermals-value").innerText(), "0.5 m/s");
+  assert.match(
+    await page.locator("#valley-value").innerText(),
+    /0\.5 m\/s .*south/i,
+  );
+  await page.locator("#thermals").press("ArrowLeft");
+  await page.locator("#valley").press("ArrowRight");
+  await snap("wind");
+  await click("back");
+  await click("help");
+  await snap("controls");
+  await click("back");
+  // Verify the native API is exposed in this build. The device itself is a
+  // fixture so the same calibration and disconnect can run without hardware.
+  await page.evaluate(() => {
+    window.navigator.getGamepads();
+    const pad = {
+      id: "Test controller",
+      index: 1,
+      connected: true,
+      mapping: "standard",
+      axes: [-0.55, 0.2, 0, 0],
+      buttons: Array.from({ length: 8 }, (_, i) => ({
+        value: i === 7 ? 0.515 : 0,
+      })),
+    };
+    Object.defineProperty(window.navigator, "getGamepads", {
+      configurable: true,
+      value: () => [{ ...pad, index: 0, id: "Other" }, pad],
+    });
+  });
+  await click("gamepad");
+  await page.locator(".pad-device select").selectOption({ index: 1 });
+  const left = page.locator(".pad-channels fieldset").first();
+  await left.locator("select").selectOption("a1");
+  await left.locator('[data-point="zero"]').click();
+  await page.evaluate(() => {
+    window.navigator.getGamepads()[1].axes[1] = -0.8;
+  });
+  await left.locator('[data-point="full"]').click();
+  await page.evaluate(() => {
+    window.navigator.getGamepads()[1].axes[1] = -0.0725;
+  });
+  await left.getByText("25%", { exact: true }).waitFor();
+  await snap("gamepad");
+  await page.locator(".pad-apply").click();
+  await click("gamepad");
+  assert.equal(await left.locator("select").inputValue(), "a1");
+  await click("back");
+  await click("flight");
+  const checkAnalogHud = () =>
+    page.evaluate(async () => {
+      const context = CanvasRenderingContext2D.prototype;
+      const text = context.fillText;
+      const seen = new Set();
+      context.fillText = function (value, ...args) {
+        if (this.canvas.id === "hud") seen.add(value);
+        return text.call(this, value, ...args);
+      };
+      try {
+        for (let i = 0; i < 10; i++) {
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+          if (
+            seen.has("L 25%") &&
+            seen.has("R 50%") &&
+            seen.has("Weight shift -50%")
+          )
+            return;
+        }
+        throw Error("Gamepad input missing on HUD: " + [...seen].join(", "));
+      } finally {
+        context.fillText = text;
+      }
+    });
+  await checkAnalogHud();
+  await key("h");
+  await page.evaluate(() => {
+    delete window.navigator.getGamepads;
+  });
+  await page.locator('[data-action="resume"]').waitFor({ timeout: 5000 });
+  assert.match(await page.locator(".pad-open").innerText(), /disconnected/);
+  await click("resume");
+  await key("h");
+  await key("p");
+  await click("gamepad");
+  await page.locator(".pad-keyboard").click();
+  await click("menu");
+  // Two identical handles, each on axis zero. Keep a gap in the indices
+  // and a fourth, unused device to catch selection by list position.
+  await page.evaluate(() => {
+    const pad = (index, id, value) => ({
+      id,
+      index,
+      connected: true,
+      mapping: "",
+      axes: [value],
+      buttons: [],
+    });
+    const slots = [
+      pad(0, "Other", 1),
+      pad(1, "USB Grip", 0.9),
+      null,
+      pad(3, "USB Grip", 0.03),
+      pad(4, "Seat", -0.55),
+    ];
+    Object.defineProperty(window.navigator, "getGamepads", {
+      configurable: true,
+      value: () => slots,
+    });
+  });
+  await click("gamepad");
+  await page.locator(".pad-multi").click();
+  const unit = page.locator(".pad-unit");
+  for (const [channel, index] of [2, 3, 4].entries())
+    await unit.nth(channel).selectOption({ index });
+  // A short travel sensor must be identifiable before calibrating it.
+  await page.evaluate(() => {
+    window.navigator.getGamepads()[4].axes[0] = -0.45;
+  });
+  await page
+    .locator(".pad-motion")
+    .filter({ hasText: "Device 5 · Axis 0" })
+    .waitFor({ timeout: 5000 });
+  await page.evaluate(() => {
+    window.navigator.getGamepads()[4].axes[0] = -0.55;
+  });
+  await left.locator('[data-point="zero"]').click();
+  await page.evaluate(() => {
+    window.navigator.getGamepads()[1].axes[0] = -0.7;
+  });
+  await left.locator('[data-point="full"]').click();
+  await page.evaluate(() => {
+    window.navigator.getGamepads()[1].axes[0] = 0.464;
+  });
+  await left.getByText("25%", { exact: true }).waitFor();
+  assert.match(
+    await page.locator(".pad-motion").innerText(),
+    /Device 2 · Axis 0/,
+  );
+  await snap("usb");
+  await page.locator(".pad-apply").click();
+  await click("flight");
+  await page.evaluate(() => {
+    window.navigator.getGamepads()[0] = null;
+  });
+  await checkAnalogHud();
+  await key("h");
+  await page.evaluate(() => {
+    window.navigator.getGamepads()[3] = null;
+  });
+  await page.locator('[data-action="resume"]').waitFor({ timeout: 5000 });
+  assert.match(await page.locator(".pad-open").innerText(), /USB disconnected/);
+  await page.evaluate(() => {
+    delete window.navigator.getGamepads;
+  });
+  await click("gamepad");
+  await page.locator(".pad-keyboard").click();
+  await click("resume");
+  await key("h");
+  await key("p");
+  await click("menu");
+  await click("flight");
+  await snap("flight");
+  const slider = page.getByRole("slider", { name: "Collapse left / right" });
+  // Once airborne, arrow keys must still operate the focused range input.
+  await slider.focus();
+  await page.keyboard.down("ArrowLeft");
+  assert(Number(await slider.inputValue()) < 0);
+  await page.keyboard.up("ArrowLeft");
+  await slider.blur();
+  await key("r");
+  const box = await slider.boundingBox();
+  assert(box);
+  const x = box.x + box.width * 0.22,
+    y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.keyboard.down("e");
+  await page.locator("#sky").dispatchEvent("pointerup", {
+    pointerType: "touch",
+    pointerId: 777,
+    isPrimary: false,
+    bubbles: true,
+  });
+  await page.keyboard.up("e");
+  await page.waitForFunction(
+    () => parseInt(document.querySelector(".disturbance output").value) < 55,
+    undefined,
+    { timeout: 10000 },
+  );
+  const pull = Number(await slider.inputValue());
+  assert(pull < -0.5 && pull > -0.7);
+  const fills = await page.locator(".disturbance output").allTextContents();
+  assert(parseInt(fills[0]) < 90 && fills[1] === "100%");
+  await page.mouse.move(x + box.width, y);
+  await page.mouse.up();
+  await page.waitForFunction(
+    () => document.querySelector(".disturbance input").valueAsNumber === 0,
+  );
+  await key("r");
+  await page.keyboard.down("l");
+  await page.waitForTimeout(1120);
+  await snap("collapse");
+  await page.keyboard.up("l");
+  await key("r");
+  await page.keyboard.down("Space");
+  await page.waitForTimeout(300);
+  await page.keyboard.up("Space");
+  await page.keyboard.down("3");
+  await page.waitForTimeout(120);
+  await page.keyboard.up("3");
+  await snap("brakes");
+  await key("r");
+  await page.keyboard.down("d");
+  await page.keyboard.down("e");
+  await page.waitForTimeout(2000);
+  await snap("steep");
+  await page.keyboard.up("d");
+  await page.keyboard.up("e");
+  await snap("bank");
+  await key("r");
+  await key("c");
+  await key("h");
+  await snap("cockpit");
+  await key("i");
+  await snap("instrument");
+  assert(await page.locator("#hud").isHidden());
+  await key("i");
+  await page.mouse.move(640, 610);
+  await page.mouse.down();
+  await page.mouse.move(640, 110, { steps: 5 });
+  await page.mouse.up();
+  await snap("lookup");
+  await key("f");
+  await key("h");
+  await key("c");
+  await page.keyboard.down("a");
+  await page.keyboard.down("d");
+  await page.keyboard.down("q");
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await page.locator('[data-action="resume"]').waitFor();
+  for (const k of ["a", "d", "q"]) await page.keyboard.up(k);
+  await graphics.click();
+  await daylight.selectOption("morning");
+  await snap("morning");
+  await daylight.selectOption("noon");
+  await key("Escape");
+  assert(await page.locator('[data-action="resume"]').isVisible());
+  const volume = page.getByRole("slider", { name: "Vario volume" });
+  await volume.press("Home");
+  await volume.press("ArrowRight");
+  const level = Number(await volume.inputValue());
+  assert(level > 0);
+  await click("sound");
+  assert.equal(await volume.inputValue(), "0");
+  await key("v");
+  assert.equal(Number(await volume.inputValue()), level);
+  const ambience = page.getByRole("slider", { name: "Flight sound volume" });
+  await ambience.press("ArrowLeft");
+  const flightLevel = Number(await ambience.inputValue());
+  assert(flightLevel > 0);
+  await key("g");
+  assert.equal(await ambience.inputValue(), "0");
+  assert.equal(Number(await volume.inputValue()), level);
+  await click("ambience");
+  assert.equal(Number(await ambience.inputValue()), flightLevel);
+  await snap("volume");
+  await click("resume");
+  await key("r");
+  await key("p");
+  await click("menu");
+  await click("approach");
+  await snap("approach");
+  await key("t");
+  await key("t");
+  await page.locator('[data-action="restart"]').waitFor({ timeout: 24000 });
+  await snap("result");
+  await click("restart");
+  await page.locator('[data-action="view"]').waitFor();
+  await page.exposeFunction("lookAtCanopy", async () => {
+    await page.mouse.move(640, 490);
+    await page.mouse.down();
+    await page.mouse.move(640, 150, { steps: 4 });
+    await page.mouse.up();
+  });
+  const trace = await page.evaluate(async () => {
+    // Supply a synthetic display clock, not a simulator shortcut. Capture only
+    // visible instrument readings and the result of dispatching real key bindings.
+    const oldFrame = window.requestAnimationFrame.bind(window);
+    const oldText = CanvasRenderingContext2D.prototype.fillText;
+    const audio = window.AudioBufferSourceNode.prototype;
+    const play = audio.start;
+    const pulses = [];
+    const loops = new Set();
+    audio.start = function (...args) {
+      play.apply(this, args);
+      if (
+        this.context.state === "running" &&
+        this.buffer?.getChannelData(0).some((sample) => Math.abs(sample) > 0.01)
+      ) {
+        if (this.loop) loops.add(this.buffer);
+        else pulses.push(this.playbackRate.value);
+      }
+    };
+    let callback,
+      values = [];
+    let panel;
+    window.requestAnimationFrame = (fn) => {
+      callback = fn;
+      return 1;
+    };
+    await new Promise((resolve) => oldFrame(resolve));
+    let now = performance.now();
+    let shiftKey = false;
+    const key = (code, type = "keydown") => {
+      if (code === "ShiftRight") shiftKey = type === "keydown";
+      const event = new KeyboardEvent(type, {
+        code,
+        shiftKey,
+        cancelable: true,
+      });
+      Object.defineProperty(event, "timeStamp", { value: now });
+      return !window.dispatchEvent(event);
+    };
+    const display = (ms) => {
+      values = [];
+      now += ms;
+      callback(now);
+      return values;
+    };
+    try {
+      Object.defineProperty(performance, "now", {
+        configurable: true,
+        value: () => now,
+      });
+      CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+        if (this.canvas.id === "hud")
+          values.push(text === "◆" ? text + rest[0] : text);
+        else if (panel) panel.push(text);
+        return oldText.call(this, text, ...rest);
+      };
+      key("KeyR");
+      const blocked = ["KeyA", "KeyD", "KeyQ", "KeyJ"].map((k) => key(k));
+      const axis = () =>
+        document.querySelector(".disturbance input").valueAsNumber;
+      const held = display(250);
+      const pressed = axis();
+      window.dispatchEvent(new Event("blur"));
+      key("KeyP");
+      const cleared = display(250);
+      const centred = axis();
+      for (const k of ["KeyA", "KeyD", "KeyQ", "KeyJ"]) key(k, "keyup");
+      key("ShiftRight");
+      key("KeyR");
+      key("KeyA");
+      const resumedFine = display(100);
+      key("KeyA", "keyup");
+      key("ShiftRight", "keyup");
+      key("KeyR");
+      key("Space");
+      display(400);
+      key("Space", "keyup");
+      for (const code of ["Digit1", "ShiftRight", "KeyD"])
+        blocked.push(key(code));
+      display(100);
+      for (const code of ["Digit1", "ShiftRight", "KeyD"]) key(code, "keyup");
+      const latched = display(1000);
+      blocked.push(key("Digit3"));
+      display(200);
+      key("Digit3", "keyup");
+      const eased = display(500);
+      blocked.push(key("KeyS"));
+      display(1000);
+      key("KeyS", "keyup");
+      const open = display(100);
+      const runs = [],
+        pictures = {};
+      for (let index = 0; index < 2; index++) {
+        key("KeyR");
+        loops.clear();
+        if (!index) key("KeyG");
+        if (index) key("KeyC");
+        key("KeyL");
+        const collapse = [];
+        for (let i = 0; i < 6; i++) {
+          if (i === 2) key("KeyL", "keyup");
+          collapse.push({
+            // The projected field flag can leave one camera's view in a turn.
+            hud: display(500).filter(
+              (text) => text !== "▼" && !text.endsWith(" km"),
+            ),
+            wing: document.querySelector(".disturbance").innerText,
+          });
+        }
+        if (loops.size !== (index ? 3 : 0))
+          throw Error("Unexpected flight sounds in collapse");
+        if (!index) {
+          key("KeyH");
+          key("KeyG");
+          display(0);
+          if (loops.size !== 3)
+            throw Error("Flight sounds missing without HUD");
+          key("KeyH");
+        }
+        const manoeuvres = {};
+        const pictureOfView = (name) => {
+          const picture = document.createElement("canvas");
+          const sky = document.querySelector("#sky");
+          picture.width = sky.width;
+          picture.height = sky.height;
+          const ctx = picture.getContext("2d");
+          ctx.drawImage(sky, 0, 0);
+          if (!document.querySelector("#hud").hidden)
+            ctx.drawImage(
+              document.querySelector("#hud"),
+              0,
+              0,
+              sky.width,
+              sky.height,
+            );
+          pictures[name] = picture.toDataURL();
+        };
+        const capture = async (name, ticks) => {
+          const hud = display((ticks * 1000) / 120);
+          manoeuvres[name] = hud.filter(
+            (text) => text !== "▼" && !text.endsWith(" km"),
+          );
+          pictureOfView(name + (index ? "-cockpit" : "-external"));
+          if (index) {
+            await window.lookAtCanopy();
+            display(0);
+            pictureOfView(name + "-lookup");
+            key("KeyF");
+          }
+        };
+        const hold = (ticks, ...codes) => {
+          for (const code of codes) key(code);
+          display((ticks * 1000) / 120);
+          for (const code of codes) key(code, "keyup");
+        };
+        key("KeyR");
+        hold(105, "Space");
+        await capture("stall", 255);
+        key("KeyR");
+        for (let i = 0; i < 5; i++) {
+          if (i) display((94 * 1000) / 120);
+          if (i % 2) hold(98, "KeyA", "Digit3");
+          else hold(98, "KeyD", "Digit1");
+        }
+        await capture("wingover", 84);
+        key("KeyR");
+        hold(96, "Space");
+        hold(96, "KeyS");
+        await capture("pitch", 142);
+        display((62 * 1000) / 120);
+        hold(96, "Space");
+        hold(96, "KeyS");
+        await capture("front", 162);
+        // The short approach has too little clearance for sustained turns.
+        // Switch scenarios using the same menu as the player.
+        const select = (scenario, demo) => {
+          key("KeyP");
+          document.querySelector('[data-action="menu"]').click();
+          document.querySelector('[data-action="' + scenario + '"]').click();
+          if (scenario === "wind") {
+            if (demo) {
+              document.querySelector('[data-demo="' + demo + '"]').click();
+              // Compare the same flight with and without the visual aid.
+              if (demo === "thermal") {
+                const markers = document.querySelector("#thermal-map");
+                if (markers.checked !== !index) markers.click();
+                if (markers.checked !== !index)
+                  throw Error("Thermal map unavailable");
+              }
+            } else {
+              const terrain = document.querySelector("#terrain");
+              if (terrain.checked) terrain.click();
+              document.querySelector('[data-facing="reverse"]').click();
+              document.querySelector('[data-wind="gusty"]').click();
+            }
+            document.querySelector('[data-action="practice"]').click();
+          }
+          key("KeyR");
+        };
+        select("launch");
+        await capture("laid", 0);
+        key("KeyW");
+        await capture("raising", 120);
+        await capture("overhead", 360);
+        key("ArrowUp");
+        await capture("running", 80);
+        await capture("liftoff", 280);
+        key("KeyW", "keyup");
+        key("ArrowUp", "keyup");
+        key("KeyR");
+        key("KeyW");
+        display(3750);
+        hold(30, "Space");
+        key("ArrowUp");
+        const braked = display(3000);
+        if (!braked.includes("Hold S to ease brakes"))
+          throw Error("No brake release cue during the launch run");
+        key("KeyW", "keyup");
+        key("ArrowUp", "keyup");
+        select("wind");
+        await capture("reverse", 0);
+        key("KeyW");
+        await capture("gust", 480);
+        key("KeyW", "keyup");
+        key("KeyX");
+        key("KeyX", "keyup");
+        await capture("turn", 60);
+        await capture("ready", 120);
+        key("ArrowUp");
+        await capture("windflight", 600);
+        key("ArrowUp", "keyup");
+        select("wind", "thermal");
+        pulses.length = 0;
+        if (!index) key("KeyV");
+        await capture("rim", 1440);
+        if (pulses.length) throw Error("Vario sounded in sink");
+        display(9000);
+        key("KeyE");
+        await capture("thermal", 480);
+        await capture("circling", 4800);
+        if (Boolean(pulses.length) !== Boolean(index))
+          throw Error("Unexpected vario sound in thermal");
+        if (!index) {
+          key("KeyH");
+          key("KeyV");
+          if (!key("KeyI")) throw Error("Instrument shortcut unavailable");
+          display(0);
+          pictureOfView("instrument-climb");
+          key("KeyI");
+          if (!pulses.length) throw Error("No sound with hidden HUD");
+          key("KeyH");
+        }
+        key("KeyE", "keyup");
+        select("wind", "valley");
+        await capture("valley", 1200);
+        select("wind", "ridge");
+        await capture("ridge", 1200);
+        select("wind", "lee");
+        await capture("lee", 1200);
+        select("flight");
+        display(140_000);
+        hold(510, "ShiftRight", "Space");
+        await capture("parachutal", 690);
+        hold(120, "KeyS");
+        const recovered = display(6000);
+        if (recovered.includes("Parachutal stall"))
+          throw Error("Still parachuting");
+        key("KeyR");
+        display(140_000);
+        key("KeyD");
+        key("KeyE");
+        await capture("spiral", 1200);
+        key("KeyD", "keyup");
+        key("KeyE", "keyup");
+        key("KeyR");
+        display(140_000);
+        hold(480, "KeyD");
+        key("KeyE");
+        await capture("sat", 720);
+        key("KeyE", "keyup");
+        key("KeyR");
+        display(140_000);
+        hold(65, "Space");
+        display((415 * 1000) / 120);
+        hold(105, "KeyD");
+        await capture("spin", 615);
+        select("approach");
+        key("KeyT");
+        const samples = [];
+        for (let i = 1; i <= 32; i++) {
+          if (index && i === 19) {
+            key("KeyH");
+            key("KeyI");
+            panel = [];
+          }
+          if (i === 21) key("Space");
+          if (index && i === 22) key("KeyC");
+          if (i === 21) {
+            display(168.75);
+            key("Space", "keyup");
+          }
+          const values = display(i === 21 ? 81.25 : 250);
+          if (index && i === 19) {
+            if (values.length) throw Error("HUD still drawing on approach");
+            pictureOfView("instrument-field");
+            key("KeyI");
+            key("KeyH");
+            const readings = panel;
+            panel = undefined;
+            const hud = display(0);
+            const range = hud
+              .find((s) => s.startsWith("⚑"))
+              ?.match(/(\d+ m)\s+(\d+°)/);
+            const heading = hud.find((s) => /^\d{3}°$/.test(s));
+            if (!range || !heading) throw Error("HUD navigation unavailable");
+            const numbers = hud
+              .filter((s) => /^[-+\d.]+ (m|m\/s|km\/h)$/.test(s))
+              .map((s) => s.split(" ")[0]);
+            // Equal speeds and matching bearings still need separate readouts.
+            for (const value of [heading, range[1], range[2], ...numbers]) {
+              const found = readings.indexOf(value);
+              if (found < 0)
+                throw Error("Missing instrument value for " + value);
+              readings.splice(found, 1);
+            }
+          }
+          if ((i % 4 === 0 || i > 20) && i < 24) samples.push(values);
+        }
+        runs.push({
+          manoeuvres,
+          samples,
+          collapse,
+          result: document.querySelector(".panel")?.innerText,
+        });
+      }
+      return {
+        runs,
+        pictures,
+        held,
+        cleared,
+        blocked,
+        pressed,
+        centred,
+        resumedFine,
+        latched,
+        eased,
+        open,
+      };
+    } finally {
+      audio.start = play;
+      delete performance.now;
+      CanvasRenderingContext2D.prototype.fillText = oldText;
+      window.requestAnimationFrame = oldFrame;
+      oldFrame(callback);
+    }
+  });
+  assert(trace.blocked.every(Boolean));
+  assert(Math.abs(trace.pressed + 0.25) < 1e-6);
+  assert.equal(trace.centred, 0);
+  assert(trace.held.includes("A 29%") && trace.held.includes("D 29%"));
+  assert(trace.cleared.includes("A 0%") && trace.cleared.includes("D 0%"));
+  assert(
+    trace.resumedFine.includes("A 2%") && trace.resumedFine.includes("D 0%"),
+  );
+  assert(trace.latched.includes("A 44%") && trace.latched.includes("D 48%"));
+  assert(trace.eased.includes("A 44%") && trace.eased.includes("D 25%"));
+  assert(trace.open.includes("A 0%") && trace.open.includes("D 0%"));
+  const weight = (values) => values.find((t) => t.startsWith("◆"));
+  assert.notEqual(weight(trace.held), weight(trace.cleared));
+  const [outside, inside] = trace.runs;
+  for (const [label, url] of Object.entries(trace.pictures))
+    await writeFile(
+      "test-results/" + build + "-" + label + ".png",
+      Buffer.from(url.split(",")[1], "base64"),
+    );
+  for (const [name, label] of Object.entries({
+    laid: "Wing laid out",
+    raising: "Raising wing",
+    overhead: "Wing overhead",
+    running: "Launch run",
+    reverse: "Reverse · Wing laid out",
+    gust: "Release W · X to turn around",
+    turn: "Turning around",
+    ready: "Hold ↑ to run",
+    rim: "Sink ring  -",
+    thermal: "Thermal  +",
+    ridge: "Ridge lift  +",
+    lee: "Lee turbulence",
+    stall: "Stall",
+    parachutal: "Parachutal stall",
+    wingover: "Wingover",
+    pitch: "Pitch",
+    front: "Frontal collapse",
+    spiral: "Steep spiral",
+    sat: "SAT",
+    spin: "Spin",
+  }))
+    assert(
+      outside.manoeuvres[name].some((value) => value.startsWith(label)),
+      JSON.stringify(outside.manoeuvres[name]),
+    );
+  for (const airborne of [
+    outside.manoeuvres.liftoff,
+    outside.manoeuvres.windflight,
+  ])
+    assert(
+      airborne.includes("AGL") &&
+        parseInt(airborne[airborne.indexOf("AGL") + 1]) > 0,
+    );
+  for (const frame of [outside.manoeuvres.gust, outside.manoeuvres.windflight])
+    assert(frame.some((text) => text.includes("Gusts up to +2.0")));
+  const verticalSpeed = (frame) =>
+    parseFloat(frame[frame.indexOf("VARIO") + 1]);
+  assert(verticalSpeed(outside.manoeuvres.ridge) > 0);
+  assert(verticalSpeed(outside.manoeuvres.lee) < 0);
+  assert(verticalSpeed(outside.manoeuvres.rim) < 0);
+  assert(verticalSpeed(outside.manoeuvres.thermal) > 0);
+  const altitude = (frame) => parseInt(frame[frame.indexOf("MSL") + 1]);
+  assert(
+    altitude(outside.manoeuvres.circling) >
+      altitude(outside.manoeuvres.rim) + 35,
+  );
+  assert(
+    outside.manoeuvres.valley.some((text) => text.includes("Valley wind N")),
+  );
+  assert.deepEqual(outside, inside);
+  assert.match(outside.collapse[1].wing, /Collapse 100%/);
+  assert.match(outside.collapse[5].wing, /Collapse 0%/);
+  assert.match(outside.result, /On the field/);
+  assert.equal(outside.samples.length, 8);
+  assert(outside.samples.at(-1).includes("D 78%"));
+  assert(outside.samples.every((sample) => sample.includes("AGL")));
+  await writeFile(
+    "test-results/" + build + "-trace.json",
+    JSON.stringify(outside, null, 2),
+  );
+  console.log(build, outside.result);
+}

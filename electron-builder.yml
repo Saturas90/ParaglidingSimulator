@@ -1,0 +1,27 @@
+appId: game.paraglidingsimulator.desktop
+directories:
+  output: release
+files:
+  - desktop/main.cjs
+  - desktop/protocol.cjs
+  - dist-desktop/index.html
+  - dist-desktop/assets/*.{js,css}
+  - dist-desktop/areas/*/area.json
+  - dist-desktop/areas/*/*.bin
+  - THIRD_PARTY_NOTICES.md
+asar: true
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  grantFileProtocolExtraPrivileges: false
+  onlyLoadAppFromAsar: true
+  enableEmbeddedAsarIntegrityValidation: true
+win:
+  signExecutable: false
+  requestedExecutionLevel: asInvoker
+portable:
+  artifactName: ParaglidingSimulator.exe
+  requestExecutionLevel: user
+  unpackDirName: false
+publish: null

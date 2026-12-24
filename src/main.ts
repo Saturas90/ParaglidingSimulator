@@ -1,0 +1,692 @@
+import "./ui/styles.css";
+import de from "./ui/de.json";
+import en from "./ui/en.json";
+import { center } from "./sim/area";
+import { Flight, KeyboardFlight } from "./sim/session";
+import type { Scenario } from "./sim/flight";
+import { score } from "./sim/score";
+import { hz } from "./sim/input";
+import { graphicsOptions } from "./ui/graphics";
+import { Gamepads } from "./ui/gamepad";
+import { loadScenery } from "./view/scenery";
+import { createScene } from "./view/scene";
+import { disturbance } from "./ui/disturbance";
+import { instruments } from "./ui/hud";
+import { Vario } from "./ui/vario";
+import { FlightSound } from "./ui/flight-sound";
+import { defaultPractice, setupPractice } from "./ui/practice";
+import { areaWeather } from "./sim/air";
+import notes from "../THIRD_PARTY_NOTICES.md?raw";
+import threeLicense from "../node_modules/three/LICENSE?raw";
+import zodLicense from "../node_modules/zod/LICENSE?raw";
+import { version } from "../package.json";
+
+const root = document.querySelector("main")!;
+root.innerHTML =
+  '<canvas id="sky"></canvas><canvas id="hud"></canvas><div class="layer"></div>';
+const layer = document.querySelector<HTMLElement>(".layer")!,
+  canvas = document.querySelector<HTMLCanvasElement>("#sky")!,
+  hud = document.querySelector<HTMLCanvasElement>("#hud")!;
+let t = de;
+try {
+  if (localStorage.getItem("language") === "en") t = en;
+} catch {
+  /* optional preferences */
+}
+const desktop = location.protocol !== "http:" && location.protocol !== "https:";
+function fatal(label: string) {
+  layer.className = "layer overlay";
+  layer.innerHTML =
+    '<div class="panel"><h2>ParaglidingSimulator</h2><p></p></div>';
+  layer.querySelector("p")!.textContent = label;
+}
+async function load() {
+  const name =
+    new URLSearchParams(location.search).get("area") ?? "monte-baldo";
+  if (!/^[a-z0-9-]+$/.test(name)) throw Error("Area ID");
+  const path = import.meta.env.BASE_URL + "areas/" + name + "/";
+  async function get(file: string) {
+    const response = await fetch(path + file);
+    if (!response.ok) throw Error(file);
+    return response;
+  }
+  const w = await loadScenery(
+    await (await get("area.json")).json(),
+    async (file) => (await get(file)).arrayBuffer(),
+  );
+  if (w.terrain.area.id !== name) throw Error("Area mismatch");
+  return w;
+}
+if (
+  !canvas.getContext("webgl2", {
+    antialias: false,
+    alpha: false,
+    powerPreference: "high-performance",
+  })
+)
+  fatal(de.unsupported + " / " + en.unsupported);
+else
+  load()
+    .then(play)
+    .catch((error) => {
+      console.error(error);
+      fatal(t.failed);
+    });
+function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
+  const scene = createScene(canvas, w, layers),
+    drawHUD = instruments(hud, w);
+  let flight = new Flight(w, "flight"),
+    keyboard = new KeyboardFlight(flight, performance.now()),
+    showHud = true,
+    drag = false;
+  const axis = disturbance(root, (ms, value) => keyboard.disturb(ms, value));
+  const practice = defaultPractice();
+  const pads = new Gamepads();
+  let previewPad: (() => void) | undefined;
+  const vario = new Vario();
+  const flightSound = new FlightSound();
+  const sounds = [
+    { action: "sound", id: "vario-volume", key: "V", channel: vario },
+    { action: "ambience", id: "flight-volume", key: "G", channel: flightSound },
+  ];
+  let mode:
+    | "menu"
+    | "active"
+    | "pause"
+    | "result"
+    | "help"
+    | "legal"
+    | "wind"
+    | "gamepad" = "menu";
+  let from: "pause" | "menu" = "menu",
+    last = performance.now();
+  let dirty = true;
+  const graphics = graphicsOptions((quality, period) => {
+    scene.configure(quality, period);
+    dirty = true;
+  });
+  window.addEventListener("resize", () => {
+    dirty = true;
+  });
+  const mark = center(w.area.task.polygon);
+  mark.z = w.surface(mark.x, mark.y).height;
+  const logo =
+    '<svg viewBox="0 0 52 38" fill="none" aria-hidden="true"><path d="M2 25C8 -4 44 -4 50 25 Q26 6 2 25" fill="#ff993b"/><path d="M9 22L26 35L43 22M20 17L26 35L32 17" stroke="white" stroke-width="2" stroke-linejoin="round"/></svg>';
+  const btn = (id: string, label: string, primary = false, icon = "") =>
+    '<button data-action="' +
+    id +
+    '" class="' +
+    (primary ? "primary" : "") +
+    '">' +
+    label +
+    "<span>" +
+    icon +
+    "</span></button>";
+  const row = (name: string, value: string) =>
+    '<div class="row">' + name + "<b>" + value + "</b></div>";
+  const speaker = ({
+    action,
+    key,
+  }: (typeof sounds)[number]) => `<button class="audio-toggle" data-action="${action}" aria-keyshortcuts="${key}">
+    ${key} <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    ${
+      action === "sound"
+        ? `<path d="M3 9h4l5-4v14l-5-4H3Z"/>
+    <path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/>
+    <path class="cross" d="m16 10 5 5m0-5-5 5"/>`
+        : `<path d="M3 8h8a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M4 16h9a3 3 0 1 1-3 3"/>
+    <path class="cross" d="M3 3l18 18"/>`
+    }
+    </svg></button>`;
+  const volumeRows = sounds
+    .map(
+      (sound) =>
+        `<div class="volume">${speaker(sound)}
+    <div><div class="row"><label for="${sound.id}"></label><output for="${sound.id}"></output></div>
+    <input id="${sound.id}" type="range" min="0" max="100" step="5"></div></div>`,
+    )
+    .join("");
+  function showSound() {
+    for (const { action, id, key, channel } of sounds) {
+      const button = layer.querySelector<HTMLButtonElement>(
+        `[data-action="${action}"]`,
+      );
+      if (!button) continue;
+      const label = channel === vario ? t.varioSound : t.flightSound;
+      const failure =
+        channel === vario ? t.varioUnavailable : t.flightUnavailable;
+      const name = channel.unavailable ? failure : label;
+      button.title = name + " (" + key + ")";
+      button.setAttribute("aria-label", name);
+      button.setAttribute(
+        "aria-pressed",
+        String(!!channel.volume && !channel.unavailable),
+      );
+      const volume = layer.querySelector<HTMLInputElement>("#" + id);
+      if (volume) {
+        volume.value = String(channel.volume);
+        volume.setAttribute("aria-valuetext", channel.volume + "%");
+        layer.querySelector(`output[for="${id}"]`)!.textContent =
+          channel.volume + "%";
+        layer.querySelector(`label[for="${id}"]`)!.textContent =
+          channel.unavailable
+            ? failure
+            : channel === vario
+              ? t.varioVolume
+              : t.flightVolume;
+      }
+    }
+  }
+  function toggleSound(channel: Vario | FlightSound) {
+    if (!channel.unavailable || !channel.volume) channel.toggle();
+    showSound();
+    if (channel.volume) void channel.enable().then(showSound);
+  }
+  function render() {
+    dirty = true;
+    previewPad = undefined;
+    document.documentElement.lang = t === de ? "de" : "en";
+    layer.className =
+      "layer " +
+      (mode === "menu" ? "home" : mode === "active" ? "" : "overlay");
+    hud.hidden = mode !== "active" || !showHud;
+    axis.show(!hud.hidden, t);
+    const lang =
+      '<div class="top">' + btn("language", t === de ? "EN" : "DE") + "</div>";
+    const back = btn("back", t.back);
+    const padButton = `<button data-action="gamepad" class="pad-open ${pads.lost ? "lost" : pads.indicator ? "enabled" : ""}">
+      <svg viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+      <path d="M7 3h10q4 0 5 10c1 6-3 5-6 1H8c-3 4-7 5-6-1Q3 3 7 3Z"/>
+      <path d="M6 9h4M8 7v4M15 10h.2M18 8h.2"/></svg>${pads.label(t.pad)}</button>`;
+    if (mode === "gamepad") {
+      layer.innerHTML = '<div class="panel"></div>';
+      previewPad = pads.setup(
+        layer.querySelector<HTMLElement>(".panel")!,
+        t.pad,
+        () => action("back"),
+      );
+      previewPad();
+      return;
+    }
+    if (mode === "active") {
+      layer.innerHTML = showHud
+        ? '<div class="tools">' +
+          sounds.map(speaker).join("") +
+          btn("view", "C · " + t.view) +
+          btn("pause", "Ⅱ  " + t.more) +
+          "</div>"
+        : "";
+      showSound();
+      return;
+    }
+    if (mode === "menu") {
+      layer.innerHTML =
+        '<div class="brand">' +
+        logo +
+        "ParaglidingSimulator</div>" +
+        lang +
+        '<div><div class="kicker">' +
+        (desktop ? t.desktop : t.visit) +
+        " &nbsp; / &nbsp; " +
+        t.solo +
+        '</div><h1></h1><div class="facts"><span>' +
+        Math.round(w.surface(...w.area.scenarios.flight.at).height) +
+        " m MSL</span><span>Lago A</span><span>" +
+        Math.round(w.area.scenarios.flight.heading) +
+        "°" +
+        '</span></div><div class="actions">' +
+        btn("launch", t.launch, true, "↗") +
+        btn("wind", t.windPractice, false, "↝") +
+        btn("flight", t.flight, false, "→") +
+        btn("approach", t.approach, false, "⚑") +
+        '<div class="pad-links"><button class="link" data-action="help"><span>⌨</span>' +
+        t.controls +
+        "</button>" +
+        padButton +
+        "</div></div></div>" +
+        '<div class="foot"><span>v' +
+        version +
+        "</span> · " +
+        t.caution +
+        " · " +
+        btn("legal", t.sources) +
+        (layers.roads ? " · © OpenStreetMap contributors" : "") +
+        "</div>";
+      layer.querySelector("h1")!.textContent = w.area.name;
+      graphics(layer.querySelector<HTMLElement>(".top")!, t.graphics);
+      return;
+    }
+    let content = "";
+    if (mode === "wind") {
+      layer.innerHTML =
+        lang +
+        '<div class="panel wind-panel"><h2>' +
+        t.windPractice +
+        '</h2><div class="setup"></div>' +
+        btn("practice", t.practiceStart, true, "↗") +
+        back +
+        "</div>";
+      setupPractice(layer.querySelector<HTMLElement>(".setup")!, t, practice);
+      return;
+    }
+    if (mode === "pause")
+      content =
+        "<h2>" +
+        t.pause +
+        "</h2>" +
+        btn("resume", t.resume, true, "→") +
+        volumeRows +
+        btn("restart", t.restart) +
+        btn("wind", t.windPractice) +
+        '<div class="pad-links">' +
+        btn("help", t.controls) +
+        padButton +
+        "</div>" +
+        btn("menu", t.menu);
+    if (mode === "help") {
+      const rows = [
+        ["W", t.raise],
+        ["↓", t.walkBack],
+        ["X", t.turn],
+        ["← / →", t.step],
+        ["↑", t.run],
+        ["A / D", t.brake],
+        ["1 / 3", t.ease],
+        [t.space + " / S", t.both],
+        ["⇧", t.fine],
+        ["Q / E", t.lean],
+        ["J / L", t.collapse],
+        [t.mouse, t.look],
+        ["F", t.reset],
+        ["C", t.view],
+        ["I", t.instrument],
+        ["H", t.hud],
+        ["V", t.varioSound],
+        ["G", t.flightSound],
+        ["T", t.speed],
+        ["P / Esc", t.pause],
+        ["R", t.restart],
+      ];
+      content =
+        "<h2>" +
+        t.controls +
+        "</h2><p>" +
+        t.goal +
+        "</p><p>" +
+        t.instrumentHelp +
+        "</p><p>" +
+        t.launchHelp +
+        "</p><p>" +
+        t.reverseHelp +
+        "</p><p>" +
+        t.terrainHelp +
+        " " +
+        t.airHelp +
+        "</p><p>" +
+        t.thermalHelp +
+        " " +
+        t.valleyHelp +
+        "</p><p>" +
+        t.varioHelp +
+        "</p><p>" +
+        t.flightSoundHelp +
+        "</p><p>" +
+        t.pad.intro +
+        "</p><p>" +
+        t.pad.usbIntro +
+        "</p><p>" +
+        t.digital +
+        "</p><p>" +
+        t.parachutalHelp +
+        "</p><p>" +
+        t.swings +
+        "</p><p>" +
+        t.rotations +
+        "</p>" +
+        rows
+          .map(
+            ([key, desc]) =>
+              '<div class="row">' + desc + "<kbd>" + key + "</kbd></div>",
+          )
+          .join("") +
+        "<p>" +
+        t.slider +
+        " " +
+        t.speedHint +
+        "</p>" +
+        back;
+    }
+    if (mode === "legal")
+      content =
+        "<h2>" +
+        t.sources +
+        "</h2>" +
+        back +
+        (layers.roads
+          ? '<details class="road-data"><summary>' +
+            t.roadData +
+            '</summary><textarea readonly wrap="off" rows="5" aria-label="' +
+            t.roadData +
+            '"></textarea></details>'
+          : "") +
+        "<pre></pre>";
+    if (mode === "result") {
+      const h = flight.state.pilotHit;
+      if (h) {
+        const r = score(h, w.area.task.polygon);
+        content =
+          '<div class="kicker">' +
+          (r.onTarget ? t.inside : t.off) +
+          "</div><h2>" +
+          t[r.result] +
+          "</h2>" +
+          row(
+            t.time,
+            ((h.tick - (flight.state.takeoffTick ?? h.tick)) / hz).toFixed(2) +
+              " s",
+          ) +
+          row(
+            t.contact,
+            h.position.x.toFixed(2) +
+              " E / " +
+              h.position.y.toFixed(2) +
+              " N m",
+          ) +
+          row(t.from, r.offset.toFixed(2) + " m") +
+          row(t.normal, h.normalSpeed.toFixed(2) + " m/s") +
+          row(t.tangent, h.tangentSpeed.toFixed(2) + " m/s");
+      } else content = "<h2>" + t.boundary + "</h2>";
+      content += btn("restart", t.restart, true) + btn("menu", t.menu);
+    }
+    layer.innerHTML = lang + '<div class="panel">' + content + "</div>";
+    if (mode === "pause") {
+      graphics(layer.querySelector<HTMLElement>(".top")!, t.graphics);
+      showSound();
+      for (const { id, channel } of sounds) {
+        const volume = layer.querySelector<HTMLInputElement>("#" + id)!;
+        volume.oninput = () => {
+          channel.volume = volume.valueAsNumber;
+          showSound();
+        };
+      }
+    }
+    const routes = layer.querySelector<HTMLTextAreaElement>(
+      ".road-data textarea",
+    );
+    if (routes && layers.roads) {
+      routes.value = JSON.stringify(layers.roads);
+      routes.onfocus = () => routes.select();
+    }
+    const pre = layer.querySelector("pre");
+    if (pre)
+      pre.textContent =
+        w.area.sources
+          .map((s) => s.title + " · " + s.license + " · " + s.resolution)
+          .join("\n") +
+        "\n\n" +
+        [notes, threeLicense, zodLicense].join("\n\n");
+  }
+  function action(name: string, ms = performance.now()) {
+    const sound = sounds.find((s) => s.action === name);
+    if (sound) return toggleSound(sound.channel);
+    if (name === "language") {
+      t = t === de ? en : de;
+      try {
+        localStorage.setItem("language", t === de ? "de" : "en");
+      } catch {
+        /* storage disabled */
+      }
+    } else if (name === "view") {
+      scene.toggle();
+    } else if (name === "hud") {
+      axis.release(ms);
+      showHud = !showHud;
+    } else {
+      if (name === "restart") axis.release(ms);
+      for (const { channel } of sounds) channel.stop();
+      if (name === "pause") keyboard.pause(ms);
+      drag = false;
+      switch (name) {
+        case "menu":
+          mode = "menu";
+          flight = new Flight(w, "flight");
+          scene.reset();
+          break;
+        case "help":
+        case "legal":
+        case "gamepad":
+        case "wind":
+          from = mode === "pause" ? "pause" : "menu";
+          mode = name;
+          break;
+        case "back":
+          mode = from;
+          break;
+        case "pause":
+          mode = flight.state.finished ? "result" : "pause";
+          break;
+        case "resume":
+          keyboard.resume(ms);
+          mode = "active";
+          break;
+        case "restart":
+        case "practice":
+        case "launch":
+        case "flight":
+        case "approach": {
+          const scenario: Scenario =
+            name === "restart"
+              ? flight.state.scenario
+              : name === "practice"
+                ? practice.start === "air"
+                  ? "flight"
+                  : practice.start === "reverse"
+                    ? "reverse"
+                    : "launch"
+                : name;
+          const weather =
+            name === "restart"
+              ? flight.state.weather
+              : name === "practice"
+                ? areaWeather(w, practice)
+                : undefined;
+          flight = new Flight(w, scenario, weather);
+          keyboard = new KeyboardFlight(flight, ms);
+          scene.reset();
+          mode = "active";
+          break;
+        }
+      }
+      last = ms;
+      if (mode === "active") {
+        const axes = pads.read();
+        if (axes === null) return disconnect(ms);
+        if (axes) keyboard.sample(ms, axes);
+      }
+      if (mode === "active")
+        for (const { channel } of sounds) void channel.enable().then(showSound);
+    }
+    render();
+  }
+  layer.addEventListener("click", (e) => {
+    const id = (e.target as Element).closest("button")?.dataset.action;
+    if (id) action(id, e.timeStamp);
+  });
+  const commands: Record<string, string> = {
+    KeyC: "view",
+    KeyI: "instrument",
+    KeyH: "hud",
+    KeyP: "pause",
+    Escape: "pause",
+
+    KeyR: "restart",
+    KeyF: "center",
+  };
+  const isShift = (code: string) =>
+    code === "ShiftLeft" || code === "ShiftRight";
+  window.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    if (
+      mode !== "active" &&
+      document.getElementById("graphics")?.hidden === false
+    ) {
+      if (e.code === "Escape")
+        layer.querySelector<HTMLButtonElement>(".graphics-open")?.click();
+      return;
+    }
+    const sound = sounds.find((s) => e.code === "Key" + s.key);
+    if (sound && (mode === "active" || mode === "pause")) {
+      e.preventDefault();
+      if (!e.repeat) toggleSound(sound.channel);
+      return;
+    }
+    if (mode !== "active") {
+      if (
+        !e.repeat &&
+        mode === "pause" &&
+        (e.code === "KeyP" || e.code === "Escape")
+      )
+        action("resume", e.timeStamp);
+      else if (!e.repeat && mode === "result" && e.code === "KeyR")
+        action("restart", e.timeStamp);
+      else if (
+        e.code === "Escape" &&
+        (mode === "help" ||
+          mode === "legal" ||
+          mode === "wind" ||
+          mode === "gamepad")
+      )
+        action("back");
+      return;
+    }
+    if (
+      isShift(e.code) ||
+      (flight.state.launch &&
+        [
+          "KeyW",
+          "KeyX",
+          "ArrowDown",
+          "ArrowUp",
+          "ArrowLeft",
+          "ArrowRight",
+        ].includes(e.code)) ||
+      [
+        "KeyA",
+        "KeyD",
+        "Digit1",
+        "Digit3",
+        "KeyS",
+        "KeyQ",
+        "KeyE",
+        "KeyJ",
+        "KeyL",
+        "Space",
+        "KeyT",
+      ].includes(e.code)
+    ) {
+      e.preventDefault();
+      if (!e.repeat) {
+        // Shift can already be down when a new flight starts or resumes.
+        if (e.shiftKey !== keyboard.keys.held.has("Shift"))
+          keyboard.input(e.timeStamp, "Shift", e.shiftKey);
+        if (!isShift(e.code)) keyboard.input(e.timeStamp, e.code, true);
+      }
+      return;
+    }
+    const cmd = commands[e.code];
+    if (cmd) {
+      e.preventDefault();
+      if (!e.repeat) {
+        if (cmd === "center") scene.recenter();
+        else if (cmd === "instrument") scene.instrument();
+        else action(cmd, e.timeStamp);
+      }
+    }
+  });
+  window.addEventListener("keyup", (e) => {
+    if (mode !== "active") return;
+    if (isShift(e.code)) keyboard.input(e.timeStamp, "Shift", e.shiftKey);
+    else if (keyboard.keys.held.has(e.code))
+      keyboard.input(e.timeStamp, e.code, false);
+  });
+  const blur = (e?: Event) => {
+    if (mode === "active") action("pause", e?.timeStamp);
+  };
+  window.addEventListener("blur", blur);
+  function disconnect(ms: number) {
+    pads.disconnect();
+    if (mode === "active") action("pause", ms);
+    else if (mode === "menu" || mode === "pause") render();
+  }
+  window.addEventListener("gamepaddisconnected", (event) => {
+    if (pads.uses(event.gamepad.index)) disconnect(event.timeStamp);
+  });
+  document.addEventListener("visibilitychange", (e) => {
+    if (document.hidden) blur(e);
+  });
+  canvas.addEventListener("pointerdown", (e) => {
+    drag = true;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener("lostpointercapture", () => (drag = false));
+  canvas.addEventListener("pointermove", (e) => {
+    if (mode === "active" && drag) scene.look(e.movementX, e.movementY);
+  });
+  canvas.addEventListener("webglcontextlost", () => {
+    blur();
+    fatal(t.unsupported);
+  });
+  function animate(now: number) {
+    const elapsed = Math.max(0, Math.min(0.25, (now - last) / 1000));
+    last = now;
+    const active = mode === "active";
+    previewPad?.();
+    if (!active && !dirty) {
+      requestAnimationFrame(animate);
+      return;
+    }
+    dirty = false;
+    const axes = active ? pads.read() : undefined;
+    if (axes === null) {
+      disconnect(now);
+      requestAnimationFrame(animate);
+      return;
+    }
+    const s = !active
+      ? flight.current
+      : axes
+        ? keyboard.sample(now, axes)
+        : keyboard.advanceTo(now);
+    if (active && !flight.state.finished)
+      for (const { channel } of sounds) channel.update(s);
+    scene.draw(
+      s,
+      elapsed,
+      mode === "menu" ||
+        mode === "legal" ||
+        ((mode === "help" || mode === "wind" || mode === "gamepad") &&
+          from === "menu"),
+    );
+    if (active && showHud) {
+      drawHUD(
+        s,
+        t,
+        keyboard.rate,
+        scene.mark(mark),
+        flight.track,
+        practice.thermalMap,
+        pads.indicator,
+      );
+      axis.draw(s, t);
+    }
+    if (active && flight.state.finished) {
+      for (const { channel } of sounds) channel.stop();
+      mode = "result";
+      render();
+    }
+    requestAnimationFrame(animate);
+  }
+  render();
+  requestAnimationFrame(animate);
+}

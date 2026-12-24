@@ -1,2 +1,89 @@
 # ParaglidingSimulator
-A simple paragliding simulator
+
+A solo paragliding game: choose your own route and land manually. This is a game, not a certified simulator or flight training. The current build is a test version; public hosting and release have not been verified or published.
+
+## Quick start / Schnellstart
+
+**English**
+1. When a public build is released, open its browser link or download `ParaglidingSimulator.exe` for Windows x64 and double-click it. No account is intended to be required.
+2. Choose **Ground launch**, **Start flight in the air** or **Practice landing**.
+3. Hold A/D to pull the left/right brake and 1/3 on the top number row to release each separately. Space pulls both and S releases both. Releasing a key holds the current brake setting. Hold Shift for finer adjustment. Pause or loss of focus clears the inputs. Orange shows brake input and the white marker shows the delayed wing response.
+4. Use Q/E for weight shift and drag to look. C switches camera, H HUD, V vario sound, G flight sounds, P/Escape pause, R restart, F centers view and T changes time scale. Adjust vario and flight sound volumes independently in the pause menu for the current session. Both continue with the HUD hidden and stop during pause. Wind follows airspeed, while line and canopy sounds respond to the simulated flight state.
+
+**Flight instrument (0.19.0)** — Press C for the harness view, H to hide the HUD and I for a closer look at the instrument and back. It shows climb or sink, altitude above sea level and ground, airspeed and ground speed. HDG is wing heading. The arrow points towards the landing field centre relative to the wing, with bearing and distance below. The flag turns green over the field. There is no wind correction or flight assistant. V toggles the vario sound even with the HUD hidden.
+
+**Gamepad (0.15.0)** — Connect a controller, press a button on it and open **Gamepad / USB** in the main or pause menu. Standard controllers use LT/L2 and RT/R2 for the brakes and the left stick for weight shift. To calibrate, hold each control in position and click **Released** and **Full pull** for each brake or **Left**, **Centre** and **Right** for weight shift. Adjust each dead zone and select **Use gamepad**. The gamepad replaces brake and weight keys while other keys remain active. A disconnect pauses the flight. Calibration is saved locally per device and slot when possible. Restarting a flight with R keeps the gamepad active. Select it again after reopening the game.
+
+**Separate USB devices (0.17.0)** — Connect both brake handles and the independent weight sensor. Each must appear through the Gamepad API as a gamepad or joystick with an analog axis. Open **Gamepad / USB** and select **Separate USB devices**. Move each handle on its own and check **Last movement** for the device and axis numbers. Assign the inputs and capture both brake endpoints and all three weight positions. Check the preview and select **Use USB devices**. Device numbers can change after reconnecting, so check the preview again. The last combination is stored locally when possible. This path has been exercised with emulated controllers. Physical hardware and Windows acceptance remain open.
+
+**Deutsch**
+1. Sobald eine öffentliche Version freigegeben ist, den Browserlink öffnen oder `ParaglidingSimulator.exe` für Windows x64 herunterladen und doppelklicken. Ein Konto soll nicht erforderlich sein.
+2. Wähle **Bodenstart**, **Flug starten · in der Luft** oder **Landung üben**.
+3. A/D halten, um die linke/rechte Bremse zu ziehen, und 1/3 in der oberen Zahlenreihe, um sie getrennt zu lösen. Leertaste zieht beide, S löst beide. Beim Loslassen bleibt der aktuelle Bremswert erhalten. Umschalt erlaubt feineres Dosieren. Pause oder Fokusverlust setzt die Eingaben zurück. Orange zeigt den Bremszug, der weiße Strich die verzögerte Kappenreaktion.
+4. Q/E steuern die Gewichtsverlagerung, mit gedrückter Maustaste umsehen. C Kamera, H HUD, V Varioton, G Fluggeräusche, P/Escape Pause, R Neustart, F Blick zentrieren, T Zeitraffer. Die Lautstärken von Vario und Fluggeräuschen lassen sich im Pausenmenü für die laufende Sitzung getrennt einstellen. Beide bleiben bei ausgeblendetem HUD hörbar und stoppen in der Pause. Wind folgt der Fahrt durch die Luft, Leinen und Schirm reagieren auf den simulierten Flugzustand.
+
+**Fluginstrument (0.19.0)** — C wählt die Gurtzeugansicht, H blendet das HUD aus und I zeigt das Instrument aus der Nähe und führt zurück. Es zeigt Steigen oder Sinken, Höhe über Meer und Grund sowie Luft- und Grundgeschwindigkeit. HDG ist die Schirmrichtung. Der Pfeil zeigt relativ zum Schirm zur Landewiesenmitte, darunter stehen Peilung und Entfernung. Über der Wiese wird die Fahne grün. Es gibt keinen Windvorhalt oder Flugassistenten. V schaltet den Varioton auch bei ausgeblendetem HUD um.
+
+**Gamepad (0.15.0)** — Verbinde den Controller, drücke eine Taste darauf und öffne **Gamepad / USB** im Haupt- oder Pausenmenü. Bei Standardgeräten bremsen LT/L2 und RT/R2. Mit dem linken Stick verlagerst du dein Gewicht. Zum Kalibrieren halte jede Position und klicke für jede Bremse auf **Offen** und **Vollzug**, für das Gewicht auf **Links**, **Mitte** und **Rechts**. Stelle die Totzonen ein und klicke auf **Gamepad verwenden**. Das Gamepad ersetzt Brems- und Gewichtstasten, die übrigen Tasten bleiben aktiv. Bei einer Trennung pausiert der Flug. Die Kalibrierung wird nach Möglichkeit lokal pro Gerät und Anschluss gespeichert. Beim Flugneustart mit R bleibt das Gamepad aktiv. Wähle es erneut aus, wenn du das Spiel wieder öffnest.
+
+**Separate USB-Geräte (0.17.0)** — Verbinde beide Bremsgriffe und den unabhängigen Gewichtssensor. Jeder muss über die Gamepad API als Gamepad oder Joystick mit analoger Achse sichtbar sein. Öffne **Gamepad / USB** und wähle **Separate USB-Geräte**. Bewege jeden Griff einzeln. Unter **Zuletzt bewegt** siehst du die Geräte- und Achsennummer. Ordne die Eingänge zu und kalibriere die Griffe mit **Offen** und **Vollzug**, das Gewicht mit **Links**, **Mitte** und **Rechts**. Prüfe die Vorschau und wähle **USB-Geräte verwenden**. Nach dem Umstecken können sich die Gerätenummern ändern. Prüfe dann links und rechts erneut. Die letzte Kombination wird nach Möglichkeit lokal gespeichert. Dieser Weg wurde mit emulierten Controllern erprobt. Die Abnahme mit Hardware und unter Windows ist offen.
+
+At 1× choose forward or reverse ground launch and set wind and gusts. For forward launch hold W to raise the wing and walk, then add ↑ to run. Facing the wing in reverse, W raises it in place, ↓ steps back and ↑ moves towards the wing. Release W before turning to stay in place. Holding W after the turn makes you walk, which can be enough to lift off in strong headwinds. Tap X once to turn around, then hold ↑ to run. Side steps with ← / → and weight shift with Q / E follow the pilot. A / D stay with the left and right brake lines, which cross in reverse. R restarts with the same gust seed. See [ground launch](docs/ground-launch.md).
+
+Für den Bodenstart bei 1× Vorwärts oder Rückwärts sowie Wind und Böen wählen. Vorwärts zieht W beim Gehen auf, ↑ ergänzt den Startlauf. Rückwärts zieht W im Stand auf, ↓ geht zurück und ↑ zur Kappe. Zum Stehenbleiben W vor dem Ausdrehen mit X loslassen. Mit gehaltenem W gehst du nach der Drehung vorwärts und kannst bei starkem Gegenwind bereits abheben. ↑ startet den Lauf. Seitenschritte mit ← / → und Gewichtsverlagerung mit Q / E gelten aus Pilotensicht. A / D bleiben an der linken und rechten Bremsleine, die sich beim Rückwärtsaufziehen kreuzen. R startet mit demselben Böen-Seed neu. Siehe [Bodenstart](docs/ground-launch.md).
+
+In **Wind & ground handling**, choose **Thermals** for a Monte Baldo air start. At 1× fly straight for about 21 seconds, then hold E for a right turn and watch the vario. **Thermal strength** adjusts the lift. The optional **Thermals on map** overlay shows lift in teal and sinking edges in orange at canopy height. Disable it to search with the vario. In rising flight its sound becomes higher and more frequent as climb increases. **Valley wind** sets a reference speed towards north on the right or south on the left. The conditions use a simplified game model. See [thermals and valley wind](docs/thermals.md).
+
+Unter **Wind & Groundhandling** wählt **Thermik** einen Luftstart am Monte Baldo. Bei 1× etwa 21 Sekunden geradeaus fliegen, dann E für einen Rechtskreis halten und das Vario beobachten. **Thermikstärke** verändert den Aufwind. Die optionale Anzeige **Thermik auf Karte** zeigt Aufwind türkis und Randabwind orange auf Kappenhöhe. Ohne Anzeige lässt sich mit dem Vario suchen. Im steigenden Flug wird sein Ton bei stärkerem Steigen höher und häufiger. Der Regler **Talwind** stellt rechts den Bezugswert für eine Strömung nach Norden und links für eine Strömung nach Süden ein. Die Bedingungen beruhen auf einem vereinfachten Spielmodell. Siehe [Thermik und Talwind](docs/thermals.md).
+
+In **Wind & ground handling**, enable **Terrain wind** for ground handling or an air start. **Windward 0°** and **Leeward 180°** select an air start with terrain wind, 5 m/s wind and no gusts. Start the flight and watch the HUD for local vertical wind and the lee indication. R restarts the selected conditions. The effects are a simplified game model. See [terrain wind](docs/terrain-wind.md).
+
+Unter **Wind & Groundhandling** lässt sich **Geländewind** für den Bodenstart oder Luftstart aktivieren. **Luv 0°** und **Lee 180°** wählen einen Luftstart mit Geländewind, 5 m/s Wind und ohne Böen. Den Flug starten und im HUD den lokalen vertikalen Wind und die Lee-Anzeige beobachten. R startet mit den gewählten Bedingungen neu. Die Effekte sind ein vereinfachtes Spielmodell. Siehe [Geländewind](docs/terrain-wind.md).
+
+For game manoeuvres, alternate D+1 and A+3 to pull one brake while releasing the other. Space pulls both; S releases both. Key release holds the setting; watch the HUD for brake input and wing response. Results depend on timing and state.
+
+Zum Manövrieren im Spiel D+1 und A+3 abwechseln: Dabei wird eine Bremse gezogen und die andere gelöst. Leertaste zieht beide, S löst beide. Nach dem Loslassen bleibt der Wert erhalten; das HUD zeigt Bremszug und Kappenreaktion. Das Ergebnis hängt von Zeitpunkt und Zustand ab.
+
+For these game manoeuvres, use 1× speed high over the lake. Hold D and E together for a steep spiral. For a SAT, hold D to 100% and add E about four seconds after starting. For a spin, pull both brakes to about 60% with Space, wait a few seconds and pull D to 100%. Mirror with A and Q. In the SAT display, the signs indicate forward or backward air-relative motion.
+
+Für diese Spielmanöver bei 1× hoch über dem See fliegen. Für die Steilspirale D und E gemeinsam halten. Für den SAT D auf 100 % ziehen und etwa vier Sekunden nach Beginn E hinzunehmen. Fürs Trudeln mit der Leertaste beide Bremsen auf etwa 60 % ziehen, einige Sekunden warten und D auf 100 % ziehen. Mit A und Q spiegeln. Die Vorzeichen in der SAT-Anzeige zeigen die Vorwärts- oder Rückwärtsbewegung relativ zur Luft.
+
+For parachutal stall in the game, fly at 1× with plenty of height. Hold Shift+Space to about 85%, release the keys and wait a few seconds. S releases the brakes. Pulling further can produce a fullstall.
+
+Für Sackflug im Spiel bei 1× mit viel Höhe fliegen. Umschalt+Leertaste bis etwa 85 % halten, die Tasten loslassen und einige Sekunden warten. S löst die Bremsen. Weiteres Durchziehen kann einen Fullstall bewirken.
+
+To induce an asymmetric collapse in the game, hold J or L for left or right, or use the HUD slider. Release it and observe wing filling and the response to subsequent inputs.
+
+Für einen asymmetrischen Klapper im Spiel J oder L für links oder rechts halten oder den HUD-Regler nutzen. Nach dem Loslassen auf die Füllung des Schirms und seine Reaktion auf weitere Eingaben achten.
+
+The controls and language switch are also available in the game. The Windows build is unsigned; SmartScreen may warn about a new or unsigned application. Keep system protections enabled. The browser requires WebGL 2 with graphics acceleration; the Windows test target is Windows 10/11 x64. No public download or live game link is available yet.
+
+Version 0.20.0 adds decorative trees, vines, young growth, low shrubs and short cypress rows to Monte Baldo. Their procedural positions are estimates. Plant placement keeps roads, village paths, visible facades, roof edges and bridges clear at every detail level. Shadows may cross paths. Flight collision and source data remain unchanged. Human acceptance is open.
+
+Version 0.20.0 ergänzt am Monte Baldo dekorative Bäume, Reben, Jungwuchs, niedrige Sträucher und kurze Zypressenreihen. Ihre prozeduralen Positionen sind geschätzt. Die Platzierung hält Straßen, Dorfwege, sichtbare Fassaden, Dachkanten und Brücken in allen Detailstufen frei. Schatten dürfen auf Wege fallen. Flugkollision und Quelldaten bleiben unverändert. Die menschliche Abnahme ist offen.
+
+Version 0.18.0 refines the Monte Baldo scenery with individual building parts and locally adjusts road display around footprints. Roofs remain estimates and the independent source datasets are unchanged. The scene is not suitable for navigation. See [area data](docs/area-data.md).
+
+In Version 0.18.0 folgen Straßen und Wege am Monte Baldo den freien Flächen zwischen den Häusern. Gebäudeteile erhalten eigene Höhen und Dächer. Dächer bleiben Schätzungen und die unabhängigen Quelldaten bleiben unverändert. Die Darstellung ist nicht zur Navigation geeignet. Siehe [Gebietsdaten](docs/area-data.md).
+
+Version 0.16.0 adds local OpenStreetMap roads and paths and Veneto building heights to Monte Baldo. Roof shapes and other details are estimates. The scene is not suitable for navigation. Sources and the editable derived road layer are available offline under **Sources & licenses**. See [area data](docs/area-data.md) and [credits](THIRD_PARTY_NOTICES.md).
+
+Version 0.16.0 ergänzt lokale Straßen und Wege aus OpenStreetMap und Gebäudehöhen aus Venetien am Monte Baldo. Dachformen und weitere Details sind geschätzt. Die Darstellung ist nicht zur Navigation geeignet. Quellen und die bearbeitbare abgeleitete Straßenebene sind offline unter **Quellen & Lizenzen** verfügbar. Siehe [Gebietsdaten](docs/area-data.md) und [Quellennachweise](THIRD_PARTY_NOTICES.md).
+
+Version 0.14.0 locally adds TINITALY 1.1 relief in the Monte Baldo flight corridor and Veneto building footprints. The 10 m terrain data are sampled on a 5 m grid. Buildings are visual only and their details are estimated. See [validation](docs/validation.md) and [credits](THIRD_PARTY_NOTICES.md) for sources and limitations. Human acceptance remains open.
+
+Version 0.14.0 ergänzt lokal TINITALY-1.1-Relief im Flugkorridor am Monte Baldo und Gebäudegrundrisse aus Venetien. Die 10-m-Geländedaten werden auf einem 5-m-Gitter abgetastet. Gebäude dienen nur der Darstellung und ihre Details sind geschätzt. Quellen und Grenzen stehen in [Validierung](docs/validation.md) und [Quellennachweisen](THIRD_PARTY_NOTICES.md). Die menschliche Abnahme ist offen.
+
+Version 0.13.0 adds a **Graphics** menu in the main and pause menus with Low, Medium, High and Ultra quality and Morning, Noon and Evening lighting. These settings change the view for the current session. Flight, wind and thermals stay the same. The scene includes procedural clouds, water, vegetation and equipment. Terrain and buildings remain approximations. Both views have been compared with the reference images. Human acceptance remains open. Version 0.12.0 added dynamic wind, line and canopy sounds alongside the vario.
+
+Version 0.13.0 ergänzt das Menü **Grafik** im Haupt- und Pausenmenü mit den Qualitätsstufen Niedrig, Mittel, Hoch und Ultra sowie Morgen-, Mittags- und Abendlicht für die laufende Sitzung. Die Auswahl verändert nur die Darstellung. Flug, Wind und Thermik bleiben gleich. Die Szene umfasst prozedural erzeugte Wolken, Wasser, Vegetation und Ausrüstung. Gelände und Gebäude bleiben Näherungen. Beide Ansichten wurden mit den Referenzbildern verglichen. Die menschliche Abnahme ist offen. Version 0.12.0 ergänzte dynamische Wind-, Leinen- und Schirmgeräusche zum Varioton.
+
+## Development
+
+Node >=24.14.0 and npm are required. Run `npm ci`, then `npm run dev`. Checks: `npm run areas`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`; browser verification: install Chromium with `npx playwright install chromium`, then run `npm run test:browser`. For the portable desktop check run `node tools/windows.mjs` after the browser check; run `npm run bench` for the physics benchmark. Build Windows x64 with `npm run dist:win`; output is `release/ParaglidingSimulator.exe` and its `.sha256` file. `npm run build:desktop` builds the desktop assets. See [architecture](docs/architecture.md), [validation](docs/validation.md), [contributing](CONTRIBUTING.md), [project plan](projektplan.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
+
+The web build is written to `dist/`. The web build defaults to `/ParaglidingSimulator/`; set `VITE_BASE` to a fork's subpath at build time. Browser and Windows share the simulation and scene; Electron hosts local resources. Data and personal flight information stay local. The owner has not chosen a license for project code and original assets.
+
+## Release procedure (only on explicit instruction)
+
+Enable GitHub Pages with Actions as source, set repository variable `VITE_BASE` if needed, and run the manual Pages workflow on the default branch. Separately build and verify the portable EXE and checksum, then create a public release with the exact EXE filename, checksum, version, license notices and signature status. Link only actual released files; the stable direct download path is `/releases/latest/download/ParaglidingSimulator.exe` appended to the repository URL. After release verify the game link and download in a logged-out session, including filename and checksum. No workflow has been run or release verified here.

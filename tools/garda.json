@@ -1,0 +1,90 @@
+{
+  "area": {
+    "schema": 1,
+    "id": "monte-baldo",
+    "name": "Monte Baldo",
+    "version": 2,
+    "buildings": "buildings.bin",
+    "parts": "parts.bin",
+    "part-roofs": "part-roofs.bin",
+    "profiles": "profiles.bin",
+    "roads": "roads.bin",
+    "roofs": "roofs.bin",
+    "origin": {
+      "lat": 45.782167,
+      "lon": 10.817833
+    },
+    "datum": "EGM2008",
+    "task": {
+      "id": "malcesine",
+      "version": 1,
+      "polygon": [
+        [-37.603, -60.351],
+        [-14.391, -69.636],
+        [37.603, 60.351],
+        [14.391, 69.636]
+      ]
+    },
+    "scenarios": {
+      "flight": {
+        "at": [3440, -425],
+        "heading": 277,
+        "altitude": 1745
+      },
+      "approach": {
+        "at": [81.706, 204.265],
+        "heading": 201.80141,
+        "altitude": 92
+      }
+    },
+    "water": [
+      {
+        "polygon": [
+          [-16000, -16000],
+          [10000, -16000],
+          [10000, 16000],
+          [-16000, 16000]
+        ],
+        "level": 64.5
+      }
+    ]
+  },
+  "tiles": [
+    {
+      "file": "garda.tif",
+      "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N45_00_E010_00_DEM/Copernicus_DSM_COG_10_N45_00_E010_00_DEM.tif",
+      "title": "Copernicus GLO-30 N45 E010, AWS 2021 release",
+      "license": "Copernicus DEM GLO-30 free licence",
+      "resolution": "1 arcsec DEM, nominal 30 m DSM",
+      "datum": "EGM2008",
+      "offset": 0,
+      "sha256": "2A9FE89BCFDF22BB882CF70A5CABD562275FB4F01A05E6177CFC78E298A04A0A"
+    }
+  ],
+  "relief": {
+    "sigma": 120,
+    "fade": 120,
+    "shoreFade": 10,
+    "tiles": [
+      {
+        "file": "w50560_s10.tif",
+        "url": "https://tinitaly.pi.ingv.it/data_1.1/w50560_s10/w50560_s10.zip",
+        "title": "INGV TINITALY 1.1 (2023), w50560_s10, modified local relief",
+        "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+        "resolution": "10 m DTM, resampled onto the 5 m flight corridor grid",
+        "datum": "Mean sea level (TINITALY), local differences only",
+        "sha256": "E807DCAF7A846CE265B8EC9F1C30130486EE2BBA91643311E44185A2E08AE934"
+      }
+    ]
+  },
+  "grids": [
+    [-360, -780, 3780, 360, 5],
+    [-6000, -6000, 6000, 6000, 30],
+    [-18000, -18000, 12000, 18000, 120]
+  ],
+  "shore": {
+    "heading": 21.80141,
+    "level": 64.5,
+    "grass": 66
+  }
+}

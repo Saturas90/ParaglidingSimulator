@@ -1,0 +1,9 @@
+# Project instructions
+
+The project is named ParaglidingSimulator. Follow local `Codex-Startprompt-ParaglidingSimulator.md` and `projektplan.md`; preserve existing work and keep each step runnable. The game is not a certified simulator or flight training. Solo flight must remain local, without a server or login. Multiplayer is the last milestone; do not build its infrastructure earlier.
+
+Use strict TypeScript, Vite, Three.js and Vitest. Keep the simulation independent of DOM, rendering and Electron; use SI units, east/north/height axes and a 120 Hz fixed tick. Player input, camera and scoring must not secretly control the flight. Preserve licensed sources and notices; do not grant rights to the owner's code. Private flights stay local. Do not publish, push, create remote issues or alter repository settings without explicit authorization.
+
+Use Node >=24.14.0 and `npm ci`. Commands: `npm run dev`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run build:desktop`, `npm run dist:win`, `npm run test:browser`, `npm run areas`, `npm run bench`. Availability and results must be verified; a web build does not prove a Windows offline start. Compare relevant CI checks before commits. Do not run deployment automatically.
+
+Work in small independently verifiable steps. Complete implementation and appropriate tests before an independent cold review of a secured unchanged state. Security, permissions, data and recovery work requires the critical role. Resolve blocking findings and relevant medium findings; after a round without open critical/high findings, apply safe local medium fixes without another review or fixcheck, then run affected tests and required gates. Report decisions and unresolved blockers. Respect explicit human phase approvals and the personal AGENTS workflow; do not claim unrun checks passed.

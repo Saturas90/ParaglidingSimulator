@@ -1,0 +1,36 @@
+{
+  "area": "monte-baldo",
+  "provenance": "Reuses profiles.json for the pinned Veneto BIMA Verona UN_VOL archive, specification, IODL 2.0 terms, source notices, parent footprints and exclusions.",
+  "partition": "All accepted multi-volume UN_VOL_POR 01 groups. Height is UN_VOL_AV, base is UN_VOL_QB minus the lowest QB in the group. Both are in centimetres. The last ID component is 1 because all source volumes are single polygons.",
+  "geometry": "Match every exterior and courtyard vertex one-to-one to buildings.bin within 0.02 m in EPSG:7795. Keep those package coordinates exactly and round shared interior points to millimetres. Reject any invalid coverage or changed union. No fallbacks among multi-volume groups.",
+  "profilesSha256": "2d9bf44eb0fdc6d5f3af836d662fe07e61f6c2f416d263aad7a6a37a34e6419e",
+  "packageSha256": "999aa1a113b5458f719454a663553f54393333ea72fb45a661d6ada1a2da3a77",
+  "expected": {
+    "buildings": 645,
+    "parts": 2289,
+    "holes": 18,
+    "vertices": 17390,
+    "maxBaseCm": 1973,
+    "maxBoundaryMatchMetres": 0.016558
+  },
+  "checks": [
+    {
+      "parent": "ven-1001481-1",
+      "id": "vol-21193-1",
+      "heightCm": 888,
+      "baseCm": 0
+    },
+    {
+      "parent": "ven-1001483-1",
+      "id": "vol-19052-1",
+      "heightCm": 703,
+      "baseCm": 324
+    },
+    {
+      "parent": "ven-473237-1",
+      "id": "vol-19547-1",
+      "heightCm": 770,
+      "baseCm": 1973
+    }
+  ]
+}

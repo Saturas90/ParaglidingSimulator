@@ -1,0 +1,47 @@
+# Contributing
+
+Use Node >=24.14.0, `npm ci`, `npm run dev`, and the checks listed in the README. Fork PR checks must run without secrets and with read-only permissions. Do not include private tracks, personal metadata or private URLs. The project code license remains an owner decision; third-party sources and attribution are recorded separately.
+
+## Add an area
+
+Run from the repository root to copy and modify the synthetic area:
+
+```sh
+node -e "const fs=require('node:fs'); fs.cpSync('public/areas/test','public/areas/example',{recursive:true}); const p='public/areas/example/area.json'; const a=JSON.parse(fs.readFileSync(p,'utf8')); a.id='example'; a.name='Example valley'; a.scenarios.flight={at:[-500,-250],altitude:310,heading:70}; a.scenarios.approach={at:[20,-170],altitude:230,heading:0}; a.task.polygon=a.task.polygon.map(([x,y])=>[x+20,y]); a.grids[0].samples=a.grids[0].samples.map(h=>h+100); a.sources=[{title:'Modified synthetic plateau',license:'Project fixture',resolution:'1000 m'}]; fs.writeFileSync(p,JSON.stringify(a,null,2))"
+npm run areas
+npm run dev
+```
+
+Open `http://localhost:5173/ParaglidingSimulator/?area=example` (or Vite's printed address); `?area=test` exercises the unchanged fixture. Values are signed integer decimetres: the example raises the 200 m plateau by 10 m. Samples are row-major, west to east within each south-to-north row; binary grids use little-endian signed 16-bit values. The loader validates dimensions and bounds. Packages contain data, not executable code. Record source, license and resolution; use redistributable data only. See `tools/garda.json` for the real-area manifest.
+
+For the existing Monte Baldo data, place the following source files in `raw/`. The manifests contain the source URLs and verify the SHA-256 hashes of the extracted files.
+
+- `garda.tif` from the Copernicus URL in `tools/garda.json`, SHA-256 `2A9FE89BCFDF22BB882CF70A5CABD562275FB4F01A05E6177CFC78E298A04A0A`.
+- `w50560_s10.tif` extracted from the TINITALY archive at the URL in `tools/garda.json`, SHA-256 `E807DCAF7A846CE265B8EC9F1C30130486EE2BBA91643311E44185A2E08AE934`.
+- `edifici-veneto-2022.geojson` from the WFS URL in `tools/buildings.json`, SHA-256 `6252b2c2c5486013486d44822a2813a34f250c0758c923ee7f02ba62cb5844ca`.
+
+- `roads-overpass.json` from the Overpass URL in `tools/roads.json`. The original response SHA-256 and canonical `elements` SHA-256 are separate. Overpass response metadata can change.
+- `profiles-bima.zip` from the BIMA URL in `tools/profiles.json`, SHA-256 `101463356f66ee6b0c10f83744497448c1c6f084f9027820697559794247adf7`.
+
+With `uv` and Python 3.12, reproduce the package locally using rasterio, scipy, shapely 2.1.2, pyproj 3.7.2, pyshp 2.3.1 and py_straight_skeleton 0.1.0.
+
+```sh
+uv run --python 3.12 --with rasterio --with scipy python tools/import_area.py tools/garda.json raw public/areas/monte-baldo
+uv run --python 3.12 --with shapely==2.1.2 --with pyproj==3.7.2 python tools/import_buildings.py tools/buildings.json raw public/areas/monte-baldo
+uv run --python 3.12 --with shapely==2.1.2 --with pyproj==3.7.2 python tools/import_roads.py tools/roads.json raw public/areas/monte-baldo
+uv run --python 3.12 --with shapely==2.1.2 --with pyproj==3.7.2 --with pyshp==2.3.1 python tools/import_profiles.py tools/profiles.json raw public/areas/monte-baldo
+uv run --python 3.12 --with shapely==2.1.2 --with py_straight_skeleton==0.1.0 python tools/generate_roofs.py tools/roofs.json public/areas/monte-baldo/buildings.bin public/areas/monte-baldo
+uv run --python 3.12 --with shapely==2.1.2 --with pyproj==3.7.2 --with pyshp==2.3.1 python tools/import_parts.py tools/parts.json raw public/areas/monte-baldo
+uv run --python 3.12 --with shapely==2.1.2 --with py_straight_skeleton==0.1.0 python tools/generate_roofs.py tools/part-roofs.json public/areas/monte-baldo/parts.bin public/areas/monte-baldo
+npm run areas
+```
+
+The parts use the same BIMA Verona UN_VOL input as the profiles. The separate Veneto parts and generated roofs retain their provenance, while the independent road database stays editable. See [area data](docs/area-data.md) for display adjustments and limitations.
+
+The editable derived road database is UTF-8 JSON in `public/areas/monte-baldo/roads.bin` and selectable offline under Sources & licenses. When distributing the game, provide the complete editable derived layer as required by ODbL §4.6. See [credits](THIRD_PARTY_NOTICES.md).
+
+The importers use configured local files and extents. They do not establish rights, and resampling does not create measured resolution. Keep raw data out of Git. Check source rights, vertical datum and attribution before distributing an area. Validate seams, gaps, water and the agreement of visible terrain and contact. See [validation](docs/validation.md) for known terrain limitations.
+
+## Pull requests
+
+Describe the change and its test evidence; include sources and licenses for data, note assumptions and open checks, and confirm the area validator and relevant tests pass. Do not publish or add multiplayer infrastructure in a solo milestone.

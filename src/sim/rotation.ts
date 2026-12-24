@@ -1,0 +1,145 @@
+import { profile } from "./canopy";
+import type { State } from "./flight";
+import { dt } from "./input";
+import { add, clamp, dot, forward, mix, scale, sub, type Vec } from "./math";
+
+// Reduced dynamic polar for the Lago profile. Spin and SAT moments are
+// signed (positive to the right). Extra spiral loading is unsigned.
+export function updateRotation(
+  s: State,
+  air: Vec,
+  wingAir: Vec,
+  speedFactor: number,
+  loadingRate: number,
+) {
+  if (s.pilotHit || s.wingHit) return;
+  const { canopy: c, flow } = s;
+  const difference = c.right - c.left;
+  const side = Math.sign(difference);
+  const inside = Math.max(c.left, c.right);
+  const outside = Math.min(c.left, c.right);
+  const speed = profile.trim * speedFactor;
+  const ahead = forward(s.heading);
+  const along = dot(air, ahead);
+  const yaw = s.yawRate * side;
+  const area = Math.min(s.inflation.left, s.inflation.right);
+  const grip =
+    clamp((area - 0.55) / 0.35) * (1 - flow.separation - flow.parachutal);
+  const loaded = clamp((s.tension - 0.35) / 0.55);
+  // The inside half sees less incident flow as the glider turns.
+  const local = (dot(wingAir, ahead) - (yaw * profile.span) / 4) / speed;
+  const slow =
+    clamp((0.86 - along / speed) / 0.12) * clamp((0.84 - local) / 0.14);
+  const asymmetric =
+    clamp((inside - 0.83) / 0.13) * clamp((Math.abs(difference) - 0.12) / 0.12);
+  const spinDrive =
+    asymmetric *
+    grip *
+    (1 - Math.abs(flow.sat)) *
+    slow *
+    Math.max(
+      loaded * clamp((outside - 0.25) / 0.2),
+      clamp(side * flow.spin * 3),
+    );
+  flow.spin += (side * spinDrive - flow.spin) * dt * 3;
+  if (!spinDrive && Math.abs(flow.spin) < 1e-6) flow.spin = 0;
+
+  // Tightening the turn while already banked and loaded supplies angular
+  // momentum. Once rotating, continued pressure can sustain it at low speed.
+  const entry =
+    clamp((yaw - 0.7) / 0.3) *
+    clamp((s.tension - 1.1) / 0.4) *
+    clamp((side * s.roll - 0.52) / 0.2) *
+    clamp((along / speed - 0.85) / 0.15) *
+    clamp((loadingRate - 0.12) / 0.35);
+  const sustain =
+    clamp((side * flow.sat - 0.08) * 3) * clamp((yaw - 0.5) / 0.5) * loaded;
+  const drive =
+    grip *
+    (1 - Math.abs(flow.spin)) *
+    clamp((Math.abs(difference) - 0.78) / 0.16) *
+    clamp((c.weight * side - 0.25) / 0.5) *
+    Math.max(entry, sustain);
+  flow.sat += (side * drive - flow.sat) * dt * 3;
+  if (!drive && Math.abs(flow.sat) < 1e-6) flow.sat = 0;
+
+  // A fast, loaded turn can steepen beyond the steady polar. The
+  // additional bank dissipates as steering, load or forward flow falls.
+  const spiral =
+    grip *
+    (1 - Math.abs(flow.spin)) *
+    (1 - Math.abs(flow.sat)) *
+    clamp((Math.abs(difference) - 0.62) / 0.33) *
+    clamp((side * s.roll - 0.66) / 0.26) *
+    clamp((yaw - 0.55) / 0.49) *
+    clamp((s.tension - 1.15) / 0.55) *
+    clamp((along / speed - 0.9) / 0.15);
+  flow.spiral += (spiral - flow.spiral) * dt * 1.1;
+  if (!spiral && flow.spiral < 1e-6) flow.spiral = 0;
+}
+
+// In a spin the stalled half supplies drag and little forward drive.
+// In a SAT the canopy can still fly forward while the pilot moves
+// backwards. Resolve drag on the wing and side force on the combined
+// mass. Neither the axis of rotation nor either orbit is prescribed.
+export function rotationForce(
+  s: State,
+  lift: Vec,
+  air: Vec,
+  wingAir: Vec,
+  gravity: number,
+  speedFactor: number,
+) {
+  const { spin, sat } = s.flow;
+  if (!spin && !sat) return lift;
+  const ahead = forward(s.heading),
+    right = forward(s.heading + Math.PI / 2);
+  const lateral = dot(air, right);
+  const slow = add(scale(air, -1.6), ahead, 1.8 * speedFactor);
+  slow.z = gravity + (-6.2 * speedFactor - air.z) * 1.6;
+  const wingSpeed = dot(wingAir, ahead);
+  const rotating = add(
+    scale(ahead, (0.43 * profile.trim * speedFactor - wingSpeed) * 0.9),
+    right,
+    -9 * sat - 1.8 * lateral,
+  );
+  rotating.z = gravity + (-3.9 * speedFactor - air.z) * 2;
+  return mix(mix(lift, slow, Math.abs(spin)), rotating, Math.abs(sat));
+}
+
+// Instrument readings use observed air-relative motion. Pressure alone
+// cannot identify a completed transition or a rotation about a shared axis.
+export function readRotation(s: State, wind: Vec) {
+  const { spin, sat, spiral } = s.flow;
+  if (s.pilotHit || s.wingHit || s.tension <= 0 || Math.abs(s.yawRate) < 0.8)
+    return null;
+  const ahead = forward(s.heading);
+  const pilot = sub(s.pilot.velocity, wind),
+    wing = sub(s.wing.velocity, wind);
+  const pilotForward = dot(pilot, ahead),
+    wingForward = dot(wing, ahead);
+  const rate = s.yawRate;
+  const horizontalDot = pilot.x * wing.x + pilot.y * wing.y;
+  const product = Math.hypot(pilot.x, pilot.y) * Math.hypot(wing.x, wing.y);
+  if (
+    sat * rate > 1 &&
+    pilotForward < -1 &&
+    wingForward > 1 &&
+    horizontalDot < -0.8 * product
+  )
+    return { mode: "sat", rate, pilotForward, wingForward } as const;
+  if (
+    spin * rate > 1 &&
+    Math.abs(wingForward) < (Math.abs(rate) * profile.span) / 4
+  )
+    return { mode: "spin", rate } as const;
+  if (
+    spiral > 0.3 &&
+    s.roll * rate > 0 &&
+    pilotForward > profile.trim &&
+    wingForward > 0 &&
+    pilot.z < -3
+  )
+    return { mode: "spiral", rate } as const;
+  return null;
+}

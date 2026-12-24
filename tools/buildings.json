@@ -1,0 +1,37 @@
+{
+  "area": "monte-baldo",
+  "origin": { "lat": 45.782167, "lon": 10.817833 },
+  "coverage": [-1900, -3600, 4500, 2800],
+  "source": {
+    "title": "Edifici del Veneto · Regione del Veneto – L.R. n. 28/76 – Formazione della Carta Tecnica Regionale",
+    "license": "IODL 2.0",
+    "url": "https://idt2.regione.veneto.it/geoportal/catalog/search/resource/details.page?uuid=r_veneto%3Aedifici_veneto",
+    "version": "2022-02 (anno_agg 2009-01-01)"
+  },
+  "terms": "https://idt2.regione.veneto.it/condizioni_utilizzo_geoportale/",
+  "licenseText": "https://opendefinition.org/licenses-md/inreview/IODL-2.0/",
+  "raw": {
+    "file": "edifici-veneto-2022.geojson",
+    "url": "https://idt2-geoserver.regione.veneto.it/geoserver/wfs?service=WFS&version=1.0.0&request=GetFeature&typeName=rv:edifici_veneto_feb2022&outputFormat=application/json&srsName=EPSG:4326&bbox=10.787,45.746,10.882,45.811,EPSG:4326&sortBy=classid",
+    "sha256": "6252b2c2c5486013486d44822a2813a34f250c0758c923ee7f02ba62cb5844ca"
+  },
+  "checks": [
+    { "id": "ven-1635274-1", "lon": 10.81844222, "lat": 45.78178558 },
+    { "id": "ven-1997272-1", "lon": 10.80824695, "lat": 45.76621179 },
+    { "id": "ven-200725-1", "lon": 10.86698719, "lat": 45.77696303 }
+  ],
+  "displayOmissions": {
+    "flight": ["ven-1435964-1", "ven-1733405-1"],
+    "water": []
+  },
+  "packageSha256": "a17f8f0d3b8897648eb6c4a017681a2cecb41b4696281eebcc782aad9c47876a",
+  "expected": {
+    "features": 3641,
+    "outside": 195,
+    "boundary": 8,
+    "invalid": 0,
+    "buildings": 3438,
+    "holes": 20,
+    "vertices": 28442
+  }
+}

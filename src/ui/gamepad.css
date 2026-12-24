@@ -1,0 +1,249 @@
+.pad-links {
+  display: flex;
+  gap: 10px;
+}
+.pad-links button {
+  flex: 1;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.actions .pad-links .link {
+  gap: 7px;
+}
+.pad-links .pad-open {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px;
+  font-size: 15px;
+}
+.pad-open svg {
+  flex-shrink: 0;
+  width: 21px;
+}
+.pad-open.enabled {
+  border-color: #72e7c77a;
+  color: #94f5da;
+  background: #0c403dde;
+}
+.pad-open.lost {
+  color: #ffb561;
+  border-color: #ffb561;
+}
+.pad-panel {
+  width: min(876px, 94vw);
+  padding: 24px;
+  color-scheme: dark;
+  gap: 15px;
+}
+.pad-panel .pad-title,
+.pad-device,
+.pad-reading,
+.pad-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pad-panel .pad-title button {
+  padding: 8px 14px;
+}
+.pad-panel h2 {
+  margin: 0;
+  font-size: clamp(22px, 4vw, 30px);
+}
+.pad-motion {
+  display: block;
+  padding: 8px 12px;
+  color: #94f5da;
+  background: #0c403dde;
+  border-left: 3px solid #72e7c7;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.pad-mode {
+  width: min(430px, 100%);
+  grid-template-columns: 1fr 1.65fr;
+}
+.pad-panel .pad-unit {
+  margin-bottom: 8px;
+  background: #0a2337;
+  border-color: #72e7c77a;
+}
+.pad-panel .pad-unit:focus-visible,
+.pad-panel select:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.pad-panel [role="status"] {
+  min-height: 2.8em;
+}
+.pad-mode button {
+  padding: 9px 10px;
+}
+.pad-panel p {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.pad-panel select {
+  font: inherit;
+  font-size: 14px;
+  color: white;
+  background: #1b3c54;
+  min-width: 0;
+  border: 1px solid #ffffff4d;
+  border-radius: 8px;
+  padding: 8px;
+  width: 100%;
+  cursor: pointer;
+}
+.pad-device select {
+  width: min(78%, 600px);
+}
+.pad-channels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.pad-channels:empty {
+  display: none;
+}
+.pad-channels fieldset {
+  margin: 0;
+  min-width: 0;
+  padding: 14px;
+  background: #11334a;
+  border-radius: 14px;
+  border: 1px solid #ffffff30;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.pad-channels legend {
+  margin-left: -4px;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 0 4px;
+}
+.pad-reading {
+  font-size: 13px;
+  color: #c6d9e3;
+  margin-top: 12px;
+}
+.pad-reading strong {
+  color: #72e7c7;
+  font-size: 20px;
+}
+.pad-track {
+  position: relative;
+  border-radius: 6px;
+  background: #061c2d;
+  height: 8px;
+  margin: 6px 0 16px;
+}
+.pad-track i {
+  position: absolute;
+  height: 100%;
+  background: #72e7c7;
+  border-radius: 6px;
+}
+.pad-track.bilateral::after {
+  content: "";
+  position: absolute;
+  inset: -2px auto -2px 50%;
+  border-left: 1px solid white;
+}
+.pad-points {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.pad-points button {
+  padding: 7px 1px;
+  font-size: 13px;
+  flex: 1;
+  background: #092137;
+  border-radius: 8px;
+}
+.pad-points button:hover {
+  border-color: var(--gold);
+}
+.pad-points b {
+  display: block;
+  margin-top: 3px;
+}
+.pad-points b,
+.pad-channels output {
+  color: #ffb561;
+}
+.pad-channels output {
+  float: right;
+}
+.pad-channels input {
+  display: block;
+  width: 100%;
+  margin: 7px 0 0;
+  accent-color: var(--gold);
+  cursor: ew-resize;
+}
+.pad-panel button:disabled,
+.pad-panel select:disabled {
+  opacity: 0.5;
+  cursor: default;
+  transform: none;
+}
+.pad-channels fieldset.invalid {
+  border-color: #ffb561;
+}
+.pad-actions button {
+  padding: 12px;
+}
+.pad-actions .pad-apply {
+  margin-left: auto;
+}
+@media (max-width: 760px) {
+  .pad-panel {
+    padding: 16px;
+  }
+  .pad-channels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pad-actions {
+    flex-wrap: wrap;
+  }
+  .pad-actions button {
+    flex: 1;
+    padding: 10px 6px;
+    font-size: 14px;
+  }
+  .pad-actions .pad-apply {
+    flex-basis: 100%;
+  }
+}
+@media (min-width: 761px) and (max-height: 820px) {
+  .pad-panel {
+    gap: 10px;
+    padding: 18px 22px;
+  }
+  .pad-channels fieldset {
+    padding: 10px 12px;
+  }
+  .pad-points {
+    margin-bottom: 10px;
+  }
+  .pad-track {
+    margin-bottom: 10px;
+  }
+  .pad-panel .pad-reading {
+    margin-top: 7px;
+  }
+}
+@media (max-width: 390px) {
+  .pad-links {
+    gap: 4px;
+  }
+  .pad-links .pad-open {
+    padding: 6px;
+    font-size: 14px;
+  }
+}

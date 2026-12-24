@@ -1,0 +1,690 @@
+import * as T from "three";
+import { center, inside, type Point, type Terrain } from "../sim/area";
+import type { Layers } from "./scenery";
+import { edgeKey, leanTo, subdivide } from "./volumes";
+import type { Roof } from "./roof-data";
+import type { BuildingData } from "./building-data";
+import { limewash, masonry, roofTile, stucco } from "./village-materials";
+
+type Footprint = BuildingData["buildings"][number];
+
+function distance(x: number, y: number, a: Point, b: Point) {
+  const u = b[0] - a[0],
+    v = b[1] - a[1];
+  const t = T.MathUtils.clamp(
+    ((x - a[0]) * u + (y - a[1]) * v) / (u * u + v * v),
+    0,
+    1,
+  );
+  return Math.hypot(x - a[0] - t * u, y - a[1] - t * v);
+}
+
+function touches(
+  { rings }: Footprint,
+  x: number,
+  y: number,
+  clearance: number,
+) {
+  if (
+    inside(rings[0], x, y) &&
+    !rings.slice(1).some((ring) => inside(ring, x, y))
+  )
+    return true;
+  return rings.some((ring) =>
+    ring.some(
+      (a, i) => distance(x, y, a, ring[(i + 1) % ring.length]) <= clearance,
+    ),
+  );
+}
+
+// Group static faces by neighbourhood and material so a village takes only
+// a handful of draws. Keep hard edges between walls and roof planes.
+class Faces {
+  positions: number[] = [];
+  colors: number[] = [];
+  uv: number[] = [];
+  indices: number[] = [];
+  add(p: T.Vector2, height: number, color: T.Color, u: number, v: number) {
+    this.positions.push(p.x, height, -p.y);
+    this.colors.push(color.r, color.g, color.b);
+    this.uv.push(u, v);
+  }
+  wall(
+    a: T.Vector2,
+    b: T.Vector2,
+    low: number,
+    top: number,
+    color: T.Color,
+    u0: number,
+    u1: number,
+    v: number,
+    baseTint = color,
+  ) {
+    const i = this.positions.length / 3;
+    this.add(a, low, baseTint, u0, 0);
+    this.add(b, low, baseTint, u1, 0);
+    this.add(b, top, color, u1, v);
+    this.add(a, top, color, u0, v);
+    this.indices.push(i, i + 1, i + 2, i, i + 2, i + 3);
+  }
+  mesh(material: T.MeshLambertMaterial) {
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(this.positions, 3));
+    g.setAttribute("color", new T.Float32BufferAttribute(this.colors, 3));
+    g.setAttribute("uv", new T.Float32BufferAttribute(this.uv, 2));
+    g.setIndex(this.indices);
+    g.computeVertexNormals();
+    // One static transform per sector, shared with the existing lake pass.
+    const mesh = new T.InstancedMesh(g, material, 1);
+    mesh.receiveShadow = mesh.castShadow = true;
+    return mesh;
+  }
+}
+
+// A straight skeleton gives a separate drainage plane for each eave,
+// including returns around inner courts. Its time coordinate is the run
+// from that eave, so adjacent faces agree exactly along hips and valleys.
+function hippedRoof(
+  shape: Roof,
+  roof: Faces,
+  eaves: number,
+  tiles: T.Color,
+  pitch: number,
+) {
+  const points = shape.nodes.map(([x, y]) => new T.Vector2(x, y));
+  const slope = Math.min(pitch, 5 / Math.max(...shape.nodes.map((p) => p[2])));
+  const height = (i: number) => eaves + slope * shape.nodes[i][2];
+  const cap = tiles.clone().multiplyScalar(1.25);
+  for (const face of shape.faces) {
+    const outline = face.map((i) => points[i]);
+    const direction = outline[1].clone().sub(outline[0]).normalize();
+    const start = roof.positions.length / 3;
+    for (const i of face)
+      roof.add(
+        points[i],
+        height(i),
+        tiles,
+        direction.dot(points[i]) / 8,
+        shape.nodes[i][2] / 5,
+      );
+    for (const tri of T.ShapeUtils.triangulateShape(outline, []))
+      roof.indices.push(start + tri[0], start + tri[1], start + tri[2]);
+
+    // Cap convex creases once. In a CCW face these edges run against
+    // the eave. Leave concave valley lines clear for drainage.
+    for (const [k, i] of face.entries()) {
+      const j = face[(k + 1) % face.length];
+      if (i >= j || (!shape.nodes[i][2] && !shape.nodes[j][2])) continue;
+      const a = points[i],
+        b = points[j],
+        edge = b.clone().sub(a);
+      const length = edge.length();
+      if (length < 0.7 || edge.dot(direction) >= 0) continue;
+      const side = new T.Vector2(-edge.y, edge.x).multiplyScalar(
+        0.105 / length,
+      );
+      const base = roof.positions.length / 3;
+      for (const m of [-1, 0, 1]) {
+        const lift = m === 0 ? 0.105 : -0.035;
+        roof.add(
+          a.clone().addScaledVector(side, m),
+          height(i) + lift,
+          cap,
+          0,
+          (m + 1) * 0.025,
+        );
+        roof.add(
+          b.clone().addScaledVector(side, m),
+          height(j) + lift,
+          cap,
+          length / 6,
+          (m + 1) * 0.025,
+        );
+      }
+      for (const t of [base, base + 2])
+        roof.indices.push(t, t + 1, t + 2, t + 2, t + 1, t + 3);
+    }
+  }
+}
+
+function flatRoof(
+  rings: T.Vector2[][],
+  roof: Faces,
+  eaves: number,
+  stone: T.Color,
+) {
+  const start = roof.positions.length / 3;
+  for (const p of rings.flat()) roof.add(p, eaves, stone, p.x / 9, p.y / 12);
+  for (const tri of T.ShapeUtils.triangulateShape(rings[0], rings.slice(1)))
+    roof.indices.push(start + tri[0], start + tri[1], start + tri[2]);
+}
+
+function roofAxes(outer: T.Vector2[]) {
+  const direction = new T.Vector2();
+  for (const [i, p] of outer.entries()) {
+    const b = outer[(i + 1) % outer.length];
+    if (p.distanceToSquared(b) > direction.lengthSq())
+      direction.subVectors(b, p);
+  }
+  direction.normalize();
+  const lengths = outer.map((p) => direction.dot(p));
+  const offsets = outer.map((p) => direction.cross(p));
+  return {
+    direction,
+    length: Math.max(...lengths) - Math.min(...lengths),
+    width: Math.max(...offsets) - Math.min(...offsets),
+  };
+}
+
+function pitchedRoof(
+  rings: T.Vector2[][],
+  roof: Faces,
+  eaves: number,
+  color: T.Color,
+  direction: T.Vector2,
+  pitch: number,
+) {
+  const outer = rings[0];
+  const offsets = outer.map((p) => direction.cross(p));
+  const lo = Math.min(...offsets),
+    hi = Math.max(...offsets);
+  const mid = (lo + hi) / 2,
+    slope = Math.min(pitch, 8 / (hi - lo));
+  const offset = (p: T.Vector2) => direction.cross(p) - mid;
+  const height = (p: T.Vector2) =>
+    eaves + slope * ((hi - lo) / 2 - Math.abs(offset(p)));
+  function crossing(a: T.Vector2, b: T.Vector2) {
+    const x = offset(a),
+      y = offset(b);
+    if (x * y < 0) return a.clone().lerp(b, x / (x - y));
+  }
+
+  // Cut each constrained triangle at the ridge. Both roof halves and the
+  // gable ends use the very same intersections, even around courtyard holes.
+  const triangles = T.ShapeUtils.triangulateShape(outer, rings.slice(1));
+  const points = rings.flat();
+  for (const indices of triangles) {
+    const triangle = indices.map((i) => points[i]);
+    for (const sign of [-1, 1]) {
+      const polygon: T.Vector2[] = [];
+      for (const [i, a] of triangle.entries()) {
+        if (sign * offset(a) >= 0) polygon.push(a);
+        const cut = crossing(a, triangle[(i + 1) % 3]);
+        if (cut) polygon.push(cut);
+      }
+      if (polygon.length < 3) continue;
+      const start = roof.positions.length / 3;
+      for (const p of polygon)
+        roof.add(
+          p,
+          height(p),
+          color,
+          direction.dot(p) / 8,
+          Math.abs(offset(p)) / 5,
+        );
+      for (let j = 2; j < polygon.length; j++)
+        roof.indices.push(start, start + j - 1, start + j);
+    }
+  }
+  return { height, crossing };
+}
+
+// Paint contact shade into the existing vertices. The higher wall must
+// actually border this roof, so a separate lane or court stays open.
+function shadeJunctions(
+  roof: Faces,
+  start: number,
+  rings: T.Vector2[][],
+  sides: Map<string, number>,
+  eaves: number,
+) {
+  const seams = [];
+  for (const ring of rings)
+    for (const [i, a] of ring.entries()) {
+      const b = ring[(i + 1) % ring.length],
+        top = sides.get(edgeKey(b, a));
+      if (top !== undefined && top > eaves + 0.15)
+        seams.push({ a: a.toArray(), b: b.toArray(), top });
+    }
+  if (!seams.length) return;
+  const { positions: p, colors } = roof;
+  for (let i = start; i < p.length; i += 3) {
+    let shade = 0;
+    for (const { a, b, top } of seams) {
+      if (top <= p[i + 1]) continue;
+      const run = distance(p[i], -p[i + 2], a, b);
+      const wall = T.MathUtils.smoothstep(top - p[i + 1], 0, 4);
+      shade = Math.max(
+        shade,
+        0.32 * wall * (1 - T.MathUtils.smoothstep(run, 0, 2.4)),
+      );
+    }
+    for (let k = 0; k < 3; k++) colors[i + k] *= 1 - shade;
+  }
+}
+
+// Place one stack inside a broad tiled plane. A triangle's inradius
+// bounds the clearance to every eave, courtyard, ridge and adjoining roof.
+function chimney(
+  roof: Faces,
+  start: number,
+  stone: Faces,
+  paint: T.Color,
+  tiles: T.Color,
+  seed: number,
+) {
+  const vertices = roof.positions;
+  let clearance = 1.05,
+    level = 0;
+  let center: T.Vector2 | undefined, along: T.Vector2 | undefined;
+  const point = (i: number) => new T.Vector2(vertices[i], -vertices[i + 2]);
+  for (let i = start; i < roof.indices.length; i += 3) {
+    const u = roof.indices[i] * 3,
+      v = roof.indices[i + 1] * 3,
+      w = roof.indices[i + 2] * 3;
+    const a = point(u),
+      b = point(v),
+      c = point(w);
+    const l = b.distanceTo(c),
+      m = c.distanceTo(a),
+      n = a.distanceTo(b),
+      total = l + m + n;
+    const edge = b.clone().sub(a);
+    const radius = edge.cross(c.clone().sub(a)) / total;
+    if (!(radius > clearance)) continue;
+    clearance = radius;
+    center = a
+      .multiplyScalar(l)
+      .addScaledVector(b, m)
+      .addScaledVector(c, n)
+      .divideScalar(total);
+    level =
+      (vertices[u + 1] * l + vertices[v + 1] * m + vertices[w + 1] * n) / total;
+    along = edge.normalize();
+  }
+  if (!center || !along) return;
+  const p = center,
+    x = along,
+    y = new T.Vector2(-x.y, x.x);
+  const corners = [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ];
+  function box(
+    width: number,
+    depth: number,
+    low: number,
+    high: number,
+    color: T.Color,
+    top = false,
+  ) {
+    const points = corners.map(([a, b]) =>
+      p
+        .clone()
+        .addScaledVector(x, a * width)
+        .addScaledVector(y, b * depth),
+    );
+    for (const [i, a] of points.entries())
+      stone.wall(
+        a,
+        points[(i + 1) % 4],
+        low,
+        high,
+        color,
+        0,
+        0.19,
+        (high - low) / 4,
+      );
+    if (top) flatRoof([points], stone, high, color);
+  }
+  const cap = level + 0.76 + (seed % 7) * 0.055;
+  box(0.31, 0.245, level - 0.42, cap, paint);
+  box(0.295, 0.225, cap, cap + 0.165, new T.Color(0x463d38));
+  box(0.395, 0.325, cap + 0.165, cap + 0.285, tiles, true);
+}
+
+function variation(id: string) {
+  let seed = 0;
+  for (const c of id) seed = (Math.imul(seed, 31) + c.charCodeAt(0)) >>> 0;
+  // Consecutive cadastral IDs often identify adjacent annexes.
+  if (id.startsWith("vol-")) {
+    seed = Math.imul(seed ^ (seed >>> 16), 0x7feb352d);
+    seed = Math.imul(seed ^ (seed >>> 15), 0x846ca68b);
+    seed = (seed ^ (seed >>> 16)) >>> 0;
+  }
+  return seed;
+}
+
+export function buildFootprints(
+  scene: T.Scene,
+  world: Terrain,
+  data: BuildingData,
+  layers: Pick<Layers, "profiles" | "roofs" | "parts" | "partRoofs"> = {},
+) {
+  const group = new T.Group();
+  group.name = "Mapped buildings";
+  group.userData.lakeReflection = true;
+  const stats = { shown: 0, water: 0, flight: 0 };
+  const omissions: { flight: string[]; water: string[] } = {
+    flight: [],
+    water: [],
+  };
+  group.userData.stats = stats;
+  const details = {
+    mappedHeights: 0,
+    estimatedHeights: 0,
+    underground: 0,
+    raised: 0,
+    divided: 0,
+    parts: 0,
+    shed: 0,
+    hipped: 0,
+    gable: 0,
+    flat: 0,
+  };
+  group.userData.details = details;
+  const materials = [
+    masonry(),
+    stucco(1),
+    stucco(2),
+    stucco(3, 1),
+    roofTile(),
+    stucco(1, 1, true),
+    limewash(),
+  ];
+  for (const material of materials) {
+    material.vertexColors = true;
+    material.map!.wrapS = material.map!.wrapT = T.RepeatWrapping;
+  }
+  const sectors = new Map<string, Faces[]>();
+  const cell = (x: number) => Math.floor(x / 40);
+  const occupied = new Map<string, Footprint[]>();
+  const [sx, sy] = world.area.scenarios.flight.at;
+  const target = center(world.area.task.polygon);
+  const entry = world.area.scenarios.approach.at;
+  const finish: Point = [
+    target.x - (entry[0] - target.x) * 0.36,
+    target.y - (entry[1] - target.y) * 0.36,
+  ];
+
+  for (const building of data.buildings) {
+    // An underground volume is not a missing above-ground measurement.
+    if (layers.profiles?.underground.has(building.id)) {
+      details.underground++;
+      continue;
+    }
+    const rings = building.rings.map((ring) =>
+      ring.map(([x, y]) => new T.Vector2(x, y)),
+    );
+    const bounds = new T.Box2().setFromPoints(rings[0]);
+    const { min, max } = bounds;
+    let low = Infinity,
+      high = -Infinity,
+      wet = false;
+    // Protect the launch and the approach through the entire marked field.
+    let reserved =
+      touches(building, sx, sy, 45) ||
+      touches(building, target.x, target.y, 20) ||
+      touches(building, ...entry, 20);
+    for (const ring of rings) {
+      for (const [i, a] of ring.entries()) {
+        const b = ring[(i + 1) % ring.length];
+        const steps = Math.ceil(a.distanceTo(b) / 3);
+        for (let k = 0; k < steps; k++) {
+          const x = T.MathUtils.lerp(a.x, b.x, k / steps);
+          const y = T.MathUtils.lerp(a.y, b.y, k / steps);
+          const s = world.surface(x, y);
+          low = Math.min(low, s.height);
+          high = Math.max(high, s.height);
+          wet ||= s.water;
+          reserved ||=
+            distance(x, y, finish, entry) < 20 ||
+            Math.hypot(x - sx, y - sy) < 45;
+        }
+      }
+    }
+    if (reserved) {
+      omissions.flight.push(building.id);
+      stats.flight++;
+      continue;
+    }
+    if (wet) {
+      omissions.water.push(building.id);
+      stats.water++;
+      continue;
+    }
+    stats.shown++;
+    for (let i = cell(min.x); i <= cell(max.x); i++)
+      for (let j = cell(min.y); j <= cell(max.y); j++) {
+        const key = i + ":" + j;
+        const list = occupied.get(key) ?? [];
+        list.push(building);
+        occupied.set(key, list);
+      }
+
+    const key = Math.floor(min.x / 900) + ":" + Math.floor(min.y / 900);
+    let faces = sectors.get(key);
+    if (!faces) {
+      faces = materials.map(() => new Faces());
+      sectors.set(key, faces);
+    }
+    const profile = layers.profiles?.profiles.get(building.id);
+    if (profile) details.mappedHeights++;
+    else details.estimatedHeights++;
+    const parts = layers.parts?.get(building.id);
+    if (parts) {
+      const { units, sides } = subdivide(world, parts, low);
+      details.divided++;
+      details.parts += units.length;
+      for (const unit of units) {
+        if (unit.raised) details.raised++;
+        renderVolume(unit, faces, layers.partRoofs?.get(unit.id), sides);
+      }
+    } else {
+      const seed = variation(building.id);
+      const area = rings.reduce((a, r) => a + T.ShapeUtils.area(r), 0);
+      const estimated = area < 38 ? 1 : area < 105 || seed % 3 === 0 ? 2 : 3;
+      const rise = profile?.height ?? estimated * (2.9 + (seed % 13) * 0.035);
+      const eaves = Math.max(low + rise, high + 0.9);
+      if (eaves > low + rise) details.raised++;
+      renderVolume(
+        { id: building.id, rings, low, eaves, rise },
+        faces,
+        layers.roofs?.get(building.id),
+      );
+    }
+  }
+
+  function renderVolume(
+    {
+      id,
+      rings,
+      low,
+      eaves,
+      rise,
+    }: {
+      id: string;
+      rings: T.Vector2[][];
+      low: number;
+      eaves: number;
+      rise: number;
+    },
+    faces: Faces[],
+    shape: Roof | undefined,
+    sides?: Map<string, number>,
+  ) {
+    const seed = variation(id);
+    const area = rings.reduce((a, r) => a + T.ShapeUtils.area(r), 0);
+    const floor = low + Math.min(0.38, rise * 0.14);
+    const fascia = eaves - 0.14;
+    const levels = Math.max(1, Math.round((fascia - floor) / 3.1));
+    const baseLevels = Math.min(3, levels);
+    const cornice = floor + (fascia - floor) * (baseLevels / levels);
+    const paint = new T.Color(
+      [0xefe1c9, 0xf6e0b2, 0xecc494, 0xe9aa89, 0xe9ddc9, 0xdac6a9][
+        (seed >>> 5) % 6
+      ],
+    );
+    const tiles = new T.Color(
+      [0xc37d54, 0xcc8762, 0xb65f42, 0xc57750, 0x956352, 0xb98466][
+        (seed >>> 9) % 6
+      ],
+    );
+    const stone = new T.Color(0xbcb2a2);
+
+    const { direction, length, width } = roofAxes(rings[0]);
+    const tower = rise > Math.max(length, width) * 1.6 && rise > 12;
+    const pitch = (tower ? 0.52 : 0.32) + ((seed >>> 12) % 15) * 0.01;
+    const simple = rings.length === 1 && area > 0.91 * length * width;
+    const flat = rise < 2.35 || (area > 370 && rise < 5.2);
+    const gabled = simple && !tower && (length > 1.65 * width || area < 48);
+    const mono = sides && !flat ? leanTo(rings, sides, eaves, area) : undefined;
+    const roofStart = faces[4].indices.length;
+    const surface = flat ? faces[0] : faces[4];
+    const roofVertex = surface.positions.length;
+    let ends: ReturnType<typeof pitchedRoof> | undefined;
+    if (flat) {
+      flatRoof(rings, faces[0], eaves, stone);
+      details.flat++;
+    } else if (mono) {
+      const start = faces[4].positions.length / 3,
+        outer = rings[0];
+      for (const p of outer)
+        faces[4].add(
+          p,
+          mono.height(p),
+          tiles,
+          mono.direction.dot(p) / 8,
+          (mono.height(p) - eaves) / (5 * mono.pitch),
+        );
+      for (const [a, b, c] of T.ShapeUtils.triangulateShape(outer, []))
+        faces[4].indices.push(start + a, start + b, start + c);
+      ends = { height: mono.height, crossing: () => undefined };
+      details.shed++;
+    } else if (shape && !gabled) {
+      hippedRoof(shape, faces[4], eaves, tiles, pitch);
+      details.hipped++;
+    } else {
+      ends = pitchedRoof(rings, faces[4], eaves, tiles, direction, pitch);
+      details.gable++;
+    }
+    if (sides) shadeJunctions(surface, roofVertex, rings, sides, eaves);
+    if (!flat && !mono && !tower && area > 54 && rise > 4 && seed % 4 !== 0)
+      chimney(faces[4], roofStart, faces[0], paint, tiles, seed);
+    const trim = new T.Color(flat ? 0xaca192 : 0x724636);
+    for (const ring of rings) {
+      for (const [i, a] of ring.entries()) {
+        const b = ring[(i + 1) % ring.length];
+        const length = a.distanceTo(b);
+        const other = sides?.get(edgeKey(b, a));
+        if (other === undefined)
+          faces[0].wall(
+            a,
+            b,
+            low - 0.6,
+            floor,
+            stone,
+            0,
+            length / 5,
+            (floor - low + 0.6) / 5,
+          );
+        const cut = ends?.crossing(a, b);
+        // Use whole window bays on long walls and plain plaster on short returns.
+        const u =
+          length < 2.1 ? 0.04 : Math.max(1, Math.round(length / 3.3)) / 3;
+        const wall = faces[baseLevels];
+        if (other !== undefined) {
+          // Keep the first four metres above the adjacent eaves clear
+          // (the maximum gable rise). Only taller reveals get windows.
+          if (other < fascia) {
+            const rows = Math.max(0, Math.floor((fascia - other - 4) / 3.1));
+            const sill = fascia - rows * 3.1;
+            faces[6].wall(
+              a,
+              b,
+              other,
+              sill,
+              paint,
+              0,
+              length / 5,
+              (sill - other) / 5,
+              paint.clone().multiplyScalar(0.56),
+            );
+            if (rows) faces[5].wall(a, b, sill, fascia, paint, 0, u, rows);
+          }
+        } else if (fascia - floor < 1.8)
+          faces[0].wall(
+            a,
+            b,
+            floor,
+            fascia,
+            stone,
+            0,
+            length / 5,
+            (fascia - floor) / 5,
+          );
+        else wall.wall(a, b, floor, cornice, paint, 0, u, 1);
+        if (other === undefined && levels > baseLevels)
+          faces[5].wall(
+            a,
+            b,
+            cornice,
+            fascia,
+            paint,
+            0,
+            u,
+            levels - baseLevels,
+          );
+        if (other === undefined || other < eaves)
+          faces[0].wall(
+            a,
+            b,
+            Math.max(other ?? fascia, fascia),
+            eaves,
+            trim,
+            0,
+            length / 6,
+            0.03,
+          );
+        if (!ends) continue;
+        const { height } = ends;
+        // Keep windows level beneath the sloping roof. Sample plain plaster
+        // above the last window row for the gable infill.
+        const gable = (p: T.Vector2, q: T.Vector2) => {
+          const h1 = height(p),
+            h2 = height(q);
+          if (Math.max(h1, h2) <= eaves + 0.00001) return;
+          const g = faces[6],
+            i = g.positions.length / 3,
+            extent = p.distanceTo(q) / 5;
+          g.add(p, eaves, paint, 0, 0);
+          g.add(q, eaves, paint, extent, 0);
+          g.add(q, h2, paint, extent, (h2 - eaves) / 5);
+          g.add(p, h1, paint, 0, (h1 - eaves) / 5);
+          if (h2 > eaves + 0.00001) g.indices.push(i, i + 1, i + 2);
+          if (h1 > eaves + 0.00001) g.indices.push(i, i + 2, i + 3);
+        };
+        if (cut) {
+          gable(a, cut);
+          gable(cut, b);
+        } else gable(a, b);
+      }
+    }
+  }
+  for (const faces of sectors.values())
+    faces.forEach((f, i) => {
+      if (f.positions.length) group.add(f.mesh(materials[i]));
+    });
+  scene.add(group);
+  function near(x: number, y: number, clearance: number) {
+    for (let i = cell(x - clearance); i <= cell(x + clearance); i++)
+      for (let j = cell(y - clearance); j <= cell(y + clearance); j++) {
+        if (occupied.get(i + ":" + j)?.some((b) => touches(b, x, y, clearance)))
+          return true;
+      }
+    return false;
+  }
+  return { near, stats, omissions, details };
+}
