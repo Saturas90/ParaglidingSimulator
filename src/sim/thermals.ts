@@ -12,6 +12,7 @@ export type Source = {
 export type Convection = {
   sources: Source[];
   drift: Vec;
+  pulse?: { amplitude: number; period: number };
 };
 export type Section = {
   x: number;
@@ -77,7 +78,13 @@ export function thermalSections(
       const slice = clamp(1 - ((height - climb) / depth) ** 2);
       const fade =
         clamp(age / 12) * clamp(height / 30) * clamp((1600 - height) / 300);
-      const lift = strength * slice ** 2 * fade;
+      // Pulse the local updraft and width smoothly. Keep travel time and
+      // the bubble's rise based on mean strength, independent of the pilot.
+      const pulse = convection.pulse;
+      const change = pulse
+        ? pulse.amplitude * Math.sin((2 * Math.PI * age) / pulse.period)
+        : 0;
+      const lift = strength * (1 + change) * slice ** 2 * fade;
       if (lift <= 0) continue;
       // Transport by mean free wind and a midpoint estimate of valley
       // flow along the parcel path, independent of the pilot's position.
@@ -89,7 +96,8 @@ export function thermalSections(
       }
       const center = add(base, drift, age);
       const radius =
-        (source.radius + 0.1 * Math.min(climb, 750)) * Math.sqrt(slice);
+        (source.radius * (1 + change / 2) + 0.1 * Math.min(climb, 750)) *
+        Math.sqrt(slice);
       sections.push({ x: center.x, y: center.y, radius, lift });
     }
   }

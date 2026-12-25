@@ -5,8 +5,9 @@ import { center } from "./sim/area";
 import { Flight, KeyboardFlight } from "./sim/session";
 import type { Scenario } from "./sim/flight";
 import { score } from "./sim/score";
-import { centering, evaluateCentering } from "./sim/centering";
-import { TrainingLog, type Trial } from "./ui/centering";
+import { centering, evaluateCentering, trainerWeather } from "./sim/centering";
+import type { Trial } from "./ui/centering";
+import { Trainer } from "./ui/trainer";
 import { hz } from "./sim/input";
 import { graphicsOptions } from "./ui/graphics";
 import { Gamepads } from "./ui/gamepad";
@@ -86,7 +87,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     drag = false;
   const axis = disturbance(root, (ms, value) => keyboard.disturb(ms, value));
   const practice = defaultPractice();
-  const training = new TrainingLog();
+  const training = new Trainer(flight.state);
   const endTick = centering.seconds * hz;
   let trial: Trial | undefined,
     incomplete = false;
@@ -110,6 +111,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     | "wind"
     | "training"
     | "comparison"
+    | "progress"
     | "gamepad" = "menu";
   let from: "pause" | "menu" = "menu",
     last = performance.now();
@@ -225,7 +227,11 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     if (mode === "active") {
       layer.innerHTML = showHud
         ? (trial
-            ? '<div class="timer">' + t.training[trial] + " · <b></b></div>"
+            ? '<div class="timer">' +
+              t.training[training.level] +
+              " · " +
+              t.training[trial] +
+              " · <b></b></div>"
             : "") +
           '<div class="tools">' +
           sounds.map(speaker).join("") +
@@ -277,42 +283,20 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     let content = "";
     if (
       mode === "training" ||
+      mode === "progress" ||
       mode === "comparison" ||
       (mode === "result" && trial)
     ) {
-      const labels = t.training;
-      const briefing = mode === "training";
-      const failed = mode === "result" && incomplete;
-      const compare = !briefing && !failed;
-      const heading = briefing
-        ? labels.title
-        : failed
-          ? labels.invalid
-          : labels.results;
-      const title = briefing ? t.airStart : labels.title;
-      layer.innerHTML =
-        lang +
-        `<div class="panel training">
-        <div class="kicker">${title} · ${centering.seconds} s</div>
-        <h2>${heading}</h2>
-        ${
-          briefing
-            ? `<p>${labels.goal}</p><p>${labels.technique}</p><p>${labels.aid}</p>`
-            : failed
-              ? `<p>${labels.invalidHint}</p>`
-              : '<div class="comparison"></div>'
-        }
-        <div class="choices">${btn("guided", labels.guided, true)}${btn("plain", labels.plain)}</div>
-        ${!compare && training.available ? btn("comparison", labels.compare) : ""}
-        <div class="training-links">${!briefing ? btn("training", labels.intro) : ""}${btn("menu", t.menu)}</div>
-        <p class="history">${labels.history}</p>
-        </div>`;
-      if (compare)
-        training.compare(
-          layer.querySelector<HTMLElement>(".comparison")!,
-          labels,
-          document.documentElement.lang,
-        );
+      const page =
+        mode === "result" ? (incomplete ? "failed" : "comparison") : mode;
+      layer.innerHTML = lang + '<div class="panel training"></div>';
+      training.show(
+        layer.querySelector<HTMLElement>(".training")!,
+        page,
+        t,
+        btn,
+        render,
+      );
       return;
     }
     if (mode === "wind") {
@@ -375,7 +359,9 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         "<h2>" +
         t.controls +
         "</h2><p>" +
-        (trial ? t.training.goal : t.goal) +
+        (trial
+          ? t.training.goal + " " + t.training[`${training.level}Tip`]
+          : t.goal) +
         "</p><p>" +
         t.instrumentHelp +
         "</p><p>" +
@@ -532,6 +518,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
       drag = false;
       switch (name) {
         case "training":
+        case "progress":
         case "comparison":
         case "menu":
           mode = name;
@@ -586,7 +573,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
                       : "launch"
                   : name;
           const weather = trial
-            ? areaWeather(w, centering.wind)
+            ? trainerWeather(w, training.level)
             : name === "restart"
               ? flight.state.weather
               : name === "practice"
@@ -665,7 +652,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         action("restart", e.timeStamp);
       else if (
         e.code === "Escape" &&
-        (mode === "training" || mode === "comparison")
+        (mode === "training" || mode === "progress" || mode === "comparison")
       )
         action("menu", e.timeStamp);
       else if (
@@ -793,6 +780,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
       elapsed,
       mode === "menu" ||
         mode === "training" ||
+        mode === "progress" ||
         mode === "comparison" ||
         mode === "legal" ||
         ((mode === "help" || mode === "wind" || mode === "gamepad") &&

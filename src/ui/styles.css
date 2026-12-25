@@ -627,8 +627,9 @@ button[aria-pressed="false"] .waves {
 }
 .training .training-links {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 24px;
+  gap: 12px 20px;
 }
 .training-links button {
   padding: 2px 6px;
@@ -641,6 +642,58 @@ button[aria-pressed="false"] .waves {
   font-size: 13px;
   text-align: center;
 }
+.difficulty,
+.conditions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.difficulty button {
+  font-size: 15px;
+  padding: 8px 3px;
+}
+.difficulty button[aria-pressed="true"] {
+  color: #ffbf78;
+  border-color: #ffb561;
+  background: #ffb5611c;
+}
+.conditions {
+  padding: 12px 0;
+  border-radius: 12px;
+  background: #061b2a;
+  color: #bad1dc;
+  font-size: 14px;
+  text-align: center;
+}
+.conditions div + div {
+  border-left: 1px solid var(--line);
+}
+.conditions b {
+  display: block;
+  color: #fff;
+  font-size: clamp(16px, 3vw, 24px);
+  margin-block: 4px 1px;
+}
+.conditions + p small {
+  color: #a9c5d8;
+}
+.history .temporary {
+  color: #ffbe7b;
+}
+.profile rect {
+  fill: currentColor;
+}
+.training:has(.difficulty) .comparison table {
+  margin-bottom: 0;
+}
+.training:has(.difficulty) .comparison th,
+.training:has(.difficulty) .comparison td {
+  padding-block: 4px;
+}
+.comparison .empty {
+  text-align: center;
+  padding: 28px 14px;
+}
 @media (max-height: 750px) and (min-width: 720px) {
   .home .actions {
     gap: 8px;
@@ -648,6 +701,8 @@ button[aria-pressed="false"] .waves {
   .home .actions button {
     padding-block: 11px;
   }
+}
+@media (max-height: 810px) and (min-width: 720px) {
   .training {
     gap: 8px;
     padding-block: 15px;
@@ -743,5 +798,10 @@ button[aria-pressed="false"] .waves {
     left: 8px;
     padding: 6px;
     font-size: 13px;
+    max-width: 30vw;
+  }
+  .training .training-links {
+    font-size: 14px;
+    gap: 9px;
   }
 }

@@ -2,12 +2,48 @@ import { expect, it } from "vitest";
 import { area } from "../tools/areas";
 import { Flight, KeyboardFlight } from "../src/sim/session";
 import { areaWeather } from "../src/sim/air";
-import { centering, evaluateCentering } from "../src/sim/centering";
+import {
+  centering,
+  evaluateCentering,
+  trainerWeather,
+} from "../src/sim/centering";
+import { thermalSections } from "../src/sim/thermals";
 import { hz } from "../src/sim/input";
 
 const baldo = await area("monte-baldo");
 const attempt = () =>
   new Flight(baldo, "flight", areaWeather(baldo, centering.wind));
+
+it("preserves the original standard exercise and varies width, pulse and drift across levels", () => {
+  const standard = trainerWeather(baldo, "standard");
+  expect(standard).toEqual(areaWeather(baldo, centering.wind));
+  // Follow the centre of one released bubble through half a pulse cycle.
+  // At this altitude range, neither the ground nor the upper fade masks it.
+  function cut(weather: typeof standard, age: number) {
+    const convection = weather.convection!;
+    const first = convection.sources[0];
+    const height = first.base.z + age * (1.5 + 0.3 * first.strength);
+    return thermalSections(
+      convection,
+      undefined,
+      weather.seed,
+      height,
+      age - first.phase,
+    )[0];
+  }
+  const easy = trainerWeather(baldo, "easy");
+  const expert = trainerWeather(baldo, "expert");
+  const peak = cut(expert, 56.25),
+    weak = cut(expert, 68.75);
+  expect(peak.lift).toBeCloseTo(5.2);
+  expect(weak.lift).toBeCloseTo(2.8);
+  expect(weak.radius).toBeLessThan(peak.radius);
+  const original = cut(standard, 56.25);
+  expect(peak.radius).toBeLessThan(original.radius);
+  expect(cut(easy, 56.25).radius).toBeGreaterThan(original.radius);
+  expect(Math.hypot(weak.x - peak.x, weak.y - peak.y)).toBeCloseTo(3.2 * 12.5);
+  expect(cut(trainerWeather(baldo, "expert"), 56.25)).toEqual(peak);
+});
 
 it("scores the same 90 s when a late input crosses the deadline after pause and acceleration", () => {
   function fly(fast: boolean) {

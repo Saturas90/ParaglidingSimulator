@@ -15,7 +15,7 @@ import {
   rename,
 } from "node:fs/promises";
 import assert from "node:assert/strict";
-import { exercise } from "./exercise.mjs";
+import { exercise, savedProgress } from "./exercise.mjs";
 
 // Complementary test on a development host. CDP and a rejecting proxy
 // cannot establish a disconnected, clean Windows installation.
@@ -141,6 +141,7 @@ async function launch(folder) {
     });
     await page.reload();
     await page.getByText("Start flight", { exact: false }).waitFor();
+    await savedProgress(page);
     assert.deepEqual(
       assets.filter((p) => p.startsWith("/areas/")).sort(),
       [

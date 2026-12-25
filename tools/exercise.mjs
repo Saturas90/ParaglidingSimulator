@@ -1,6 +1,16 @@
 /* global requestAnimationFrame, window, document, CanvasRenderingContext2D, KeyboardEvent */
 import { writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
+
+// Check the totals after the game has reopened with the same local profile.
+export async function savedProgress(page) {
+  await page.locator('[data-action="training"]').click();
+  await page.locator('[data-action="progress"]').click();
+  const counts = page.locator(".comparison tbody tr:first-child td");
+  await counts.first().waitFor({ timeout: 10000 });
+  assert.deepEqual(await counts.allTextContents(), ["1", "3"]);
+  assert.equal(await page.locator('[data-action="comparison"]').count(), 0);
+}
 export async function exercise(page, build) {
   const click = (name) =>
     page.locator('[data-action="' + name + '"]').click({ timeout: 15000 });
@@ -869,5 +879,10 @@ export async function exercise(page, build) {
     "test-results/" + build + "-trace.json",
     JSON.stringify(outside, null, 2),
   );
+  await click("progress");
+  await page.locator(".comparison tbody").waitFor();
+  await page.locator('[data-level="expert"]').click();
+  await page.locator(".comparison .empty").waitFor();
+  assert.equal(await page.locator('[data-action="comparison"]').count(), 0);
   console.log(build, outside.result);
 }
