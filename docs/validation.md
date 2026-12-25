@@ -14,7 +14,7 @@ For reproduction use the README commands and `npm run test:browser`, `node tools
 
 The `lago/10` model with profile version 6 uses assumed game values, chosen from the owner's description of real behaviour. They are not measurements and no test flight is claimed.
 
-Values from headless 120 Hz runs: on the Lago B, pitch pulls of 0.7 with correct timing grow through about 25, 29 and 32 to 33 degrees and stay there, pulls with wrong timing stay below 20 degrees. One brake at 0.8 with weight shift reaches 16 m/s sink after about one and a half turns and settles near 19 m/s. One brake at 0.7 with 0.15 on the outside settles near 11 m/s. A pull straight to full brake spins at about 6 m/s sink. With the brakes open, large roll disturbances die out in all four classes; the slowest, class D, stays below 5 degrees after 16 s. These cases are covered in `tests/manoeuvres.test.ts`, `tests/rotation.test.ts` and `tests/wings.test.ts`.
+Values from headless 120 Hz runs: on the Lago B, pitch pulls of 0.7 with correct timing grow through about 25, 29 and 32 to 33 degrees and stay there, pulls every 4 s regardless of the swing stay below 20 degrees. Pulls that start already at the front turning point reach about 78 degrees. One brake at 0.8 with weight shift reaches 16 m/s sink after about one turn and settles near 19 m/s. One brake at 0.7 with 0.15 on the outside settles near 11 m/s. A pull straight to full brake spins at about 6 m/s sink. With the brakes open, large roll disturbances die out in all four classes; the slowest, class D, stays below 5 degrees after 16 s. These cases are covered in `tests/manoeuvres.test.ts`, `tests/rotation.test.ts` and `tests/wings.test.ts`.
 
 ## Version 0.2.0 local evidence
 

@@ -371,10 +371,10 @@ it.each([
         side > 0
           ? pull
             ? ["KeyD", "Digit1", "KeyE"]
-            : ["KeyE"]
+            : ["Digit1", "KeyE"]
           : pull
             ? ["KeyA", "Digit3", "KeyQ"]
-            : ["KeyQ"],
+            : ["Digit3", "KeyQ"],
       );
       step(s, keys.read(), world);
       peak = Math.max(peak, Math.abs(roll));

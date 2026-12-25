@@ -10,6 +10,7 @@ files:
   - dist-desktop/areas/*/*.bin
   - THIRD_PARTY_NOTICES.md
 asar: true
+electronLanguages: [de, en-US]
 electronFuses:
   runAsNode: false
   enableNodeOptionsEnvironmentVariable: false
@@ -21,6 +22,8 @@ win:
   signExecutable: false
   requestedExecutionLevel: asInvoker
 portable:
+  # The 7z package is unpacked twice on every start, a zip only once.
+  useZip: true
   artifactName: ParaglidingSimulator.exe
   requestExecutionLevel: user
   unpackDirName: false
