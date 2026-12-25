@@ -260,13 +260,12 @@ export function pilotBody(
   body: T.Group,
   head: T.Group,
   torso: T.Group,
-  collar: T.Group,
-  seat: T.Group,
+  pelvis: T.Group,
   fabric: Fabrics,
   belt: T.Material,
 ) {
   helmet(head, fabric, belt);
-  // The front torso and helmet are hidden in the cockpit, where they would clip the eye.
+  // Hide the collar with the chest and helmet so leaning into a run clears the cockpit view.
   part(
     torso,
     softForm(
@@ -296,7 +295,7 @@ export function pilotBody(
     fabric.jacketPanels,
   );
   part(
-    collar,
+    torso,
     softForm(
       [
         [1.09, 0.074, 0.058],
@@ -341,8 +340,8 @@ export function pilotBody(
     ),
     fabric.harness,
   );
-  part(
-    seat,
+  const cushion = part(
+    pelvis,
     softForm(
       [
         [0.395, 0, 0],
@@ -468,6 +467,7 @@ export function pilotBody(
       pull.y - 0.01,
       pull.z + 0.009,
     ).rotation.z = -0.25;
+  return cushion;
 }
 
 export function link(

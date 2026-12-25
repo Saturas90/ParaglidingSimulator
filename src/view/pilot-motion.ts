@@ -1,33 +1,29 @@
 import { Euler, MathUtils, Matrix4, Vector3 } from "three";
 import type { Frame } from "../sim/session";
 import { pilotControls } from "./pilot-controls";
+import { pilotStance, type StanceFrame } from "./stance";
 
 export type PilotMotionFrame = Pick<
   Frame,
   | "canopy"
   | "controls"
-  | "ground"
   | "heading"
-  | "height"
   | "launch"
   | "p"
   | "pitchRate"
   | "rollRate"
-  | "runDistance"
-  | "takeoffTick"
   | "tension"
-  | "tick"
   | "wing"
   | "yawRate"
->;
+> &
+  StanceFrame;
 
-const { clamp, smoothstep } = MathUtils;
+const { clamp, lerp } = MathUtils;
 const pelvis = new Vector3(0, 0.59, 0);
 const neck = new Vector3(0, 1.19, -0.025);
-// Ankle to boot origin plus the tread depth below that origin.
-const standingAnkle = 0.055 + 0.082;
+const panHinge = new Vector3(0, 0.49, 0.108);
 
-function legPose(side: number) {
+function legPose(side: -1 | 1) {
   const hip = new Vector3(side * 0.129, 0.59, 0);
   const knee = new Vector3(side * 0.228, 0.819 + side * 0.006, -0.51);
   const ankle = new Vector3(side * 0.148, 0.589 - side * 0.008, -0.97);
@@ -44,6 +40,7 @@ function legPose(side: number) {
   const target = new Vector3();
   const axis = new Vector3(),
     bend = new Vector3();
+  const standingBend = new Vector3(side * 0.18, 0, -1).normalize();
   const thighLength = thigh.length(),
     shinLength = shin.length();
   return (
@@ -51,10 +48,8 @@ function legPose(side: number) {
     lateral: number,
     fore: number,
     turn: number,
-    standing: number,
-    departing: number,
-    stride: number,
-    phase: number,
+    upright: number,
+    foot: ReturnType<typeof pilotStance>["left"],
   ) => {
     const brace = side * lateral;
     const thighPitch = 0.075 * fore - 0.09 * brace;
@@ -66,7 +61,7 @@ function legPose(side: number) {
       0.65 * Math.max(0, thighPitch);
     const thighYaw = -0.045 * lateral - 0.025 * turn - side * opening;
     const shinPitch = 0.22 * fore + 0.18 * brace;
-    result.hip.copy(hip).applyMatrix4(seat);
+    result.hip.copy(hip);
     result.knee
       .copy(thigh)
       .applyEuler(angles.set(thighPitch, thighYaw, 0))
@@ -74,26 +69,29 @@ function legPose(side: number) {
     result.ankle
       .copy(shin)
       .applyEuler(angles.set(shinPitch, thighYaw * 1.25, 0))
-      .add(result.knee)
-      .applyMatrix4(seat);
-    result.knee.applyMatrix4(seat);
+      .add(result.knee);
 
-    if (standing > departing) {
-      // Bring the heel under the seat. Find the knee on the circle where
-      // the thigh and shin can meet, on the side of the seated knee.
-      const lowering = (standing - departing) / (1 - departing);
-      result.ankle.lerp(
-        target.set(side * 0.14, standingAnkle, 0.045),
-        lowering,
+    if (upright > 0) {
+      // Move the ankle towards its standing or running target while the
+      // knee stays forward and slightly open. Both segments stay rigid.
+      result.ankle.lerp(target.set(foot.x, foot.y, foot.z), upright);
+      axis.subVectors(result.ankle, hip).normalize();
+      const distance = clamp(
+        result.ankle.distanceTo(hip),
+        Math.abs(thighLength - shinLength) + 1e-6,
+        thighLength + shinLength - 1e-6,
       );
-      axis.subVectors(result.ankle, result.hip);
-      const distance = axis.length();
-      axis.divideScalar(distance);
+      result.ankle.copy(hip).addScaledVector(axis, distance);
       const along =
         (distance ** 2 + thighLength ** 2 - shinLength ** 2) / (2 * distance);
-      bend.subVectors(result.knee, result.hip).projectOnPlane(axis).normalize();
+      bend
+        .subVectors(result.knee, hip)
+        .normalize()
+        .lerp(standingBend, upright)
+        .projectOnPlane(axis)
+        .normalize();
       result.knee
-        .copy(result.hip)
+        .copy(hip)
         .addScaledVector(axis, along)
         .addScaledVector(
           bend,
@@ -101,23 +99,11 @@ function legPose(side: number) {
         );
     }
 
-    const sweep = side * Math.sin(phase) * stride;
-    const lift = Math.max(0, side * Math.cos(phase)) * stride;
-    result.knee.lerp(
-      target.set(side * 0.145, 0.37 + lift * 0.12, -0.1 - sweep * 0.16),
-      departing,
-    );
-    result.ankle.lerp(
-      target.set(
-        side * 0.14,
-        standingAnkle + 0.16 * lift - 0.1 * sweep,
-        -0.29 * sweep,
-      ),
-      departing,
-    );
-    result.footPitch =
-      (1 - standing) * (0.9 + shinPitch * 0.7) + standing * sweep * 0.35;
-    result.footYaw = side * -0.052 + thighYaw * (1 - standing);
+    result.hip.applyMatrix4(seat);
+    result.knee.applyMatrix4(seat);
+    result.ankle.applyMatrix4(seat);
+    result.footPitch = lerp(0.9 + shinPitch * 0.7, foot.pitch, upright);
+    result.footYaw = side * -0.052 + thighYaw * (1 - upright);
     return result;
   };
 }
@@ -127,7 +113,8 @@ function legPose(side: number) {
 export function pilotMotion() {
   const torso = new Matrix4(),
     head = new Matrix4(),
-    seat = new Matrix4();
+    seat = new Matrix4(),
+    pan = new Matrix4();
   const left = legPose(-1),
     right = legPose(1);
   const angles = new Euler(0, 0, 0, "YXZ");
@@ -137,20 +124,16 @@ export function pilotMotion() {
   const leftArm = pilotControls(-1),
     rightArm = pilotControls(1);
   return (s: PilotMotionFrame) => {
-    const departing = s.launch
-      ? 1
-      : s.takeoffTick
-        ? 1 - smoothstep(s.tick - s.takeoffTick, 0, 100)
-        : 0;
-    const standing = Math.max(departing, 1 - smoothstep(s.height, 0.25, 2.1));
-    const seated = 1 - standing;
+    const stance = pilotStance(s);
+    const { upright } = stance;
+    const seated = 1 - upright;
     const dx = s.wing.x - s.p.x,
       dy = s.wing.y - s.p.y;
-    const rise = Math.max(3, s.wing.z - s.p.z);
+    const wingRise = Math.max(3, s.wing.z - s.p.z);
     const sin = Math.sin(s.heading),
       cos = Math.cos(s.heading);
-    const lateralSwing = (dx * cos - dy * sin) / rise;
-    const forwardSwing = (dx * sin + dy * cos) / rise;
+    const lateralSwing = (dx * cos - dy * sin) / wingRise;
+    const forwardSwing = (dx * sin + dy * cos) / wingRise;
     const lateral =
       clamp(
         0.82 * s.canopy.weight + 0.23 * s.rollRate - 0.38 * lateralSwing,
@@ -172,6 +155,17 @@ export function pilotMotion() {
         .add(pelvis)
         .add(shift.set(0.028 * lateral, -0.019 * compression, -0.013 * fore)),
     );
+    // Swing the front of the seat pan up and behind the hips.
+    pan.makeRotationX((Math.PI / 2 - 0.1) * upright);
+    pan.setPosition(
+      pivot
+        .copy(panHinge)
+        .negate()
+        .applyMatrix4(pan)
+        .add(panHinge)
+        .add(shift.set(0, 0, 0.095 * upright)),
+    );
+    pan.premultiply(seat);
     const pull = s.launch ? (s.controls.risers ?? 0) : 0;
     const clearsRiser = (arm: typeof leftArm, brake: number, side: number) => {
       shoulder.copy(arm.shoulder).applyMatrix4(torso);
@@ -183,13 +177,12 @@ export function pilotMotion() {
         side * (elbow.x - riserX) > 0.091
       );
     };
-    // Pivot about the loaded hip. If either arm would reach across a
-    // riser, counter the seat tilt with the torso, leaving both hands on
-    // their rails and the pilot's weight on the same side of the seat.
+    // Pivot about the loaded hip. Limit the torso lean and counter seat
+    // roll if either arm would reach across its riser.
     const lean = (amount: number) => {
       torso.makeRotationFromEuler(
         angles.set(
-          0.13 * fore * amount,
+          (0.13 * fore - stance.lean) * amount,
           -0.11 * turn * amount,
           -0.23 * lateral * amount - seatRoll * (1 - amount),
         ),
@@ -217,30 +210,22 @@ export function pilotMotion() {
 
     head.makeRotationFromEuler(
       angles.set(
-        -0.08 * fore,
+        -0.08 * fore + stance.lean * amount,
         -0.21 * turn - 0.06 * lateral,
         0.12 * lateral * amount,
       ),
     );
     head.setPosition(pivot.copy(neck).negate().applyMatrix4(head).add(neck));
 
-    const stride = departing * clamp(s.ground / 2.5, 0, 1);
-    const phase = s.runDistance * 3.8;
     return {
       torso,
       head,
       seat,
-      left: left(seat, lateral, fore, turn, standing, departing, stride, phase),
-      right: right(
-        seat,
-        lateral,
-        fore,
-        turn,
-        standing,
-        departing,
-        stride,
-        phase,
-      ),
+      pan,
+      upright,
+      rise: stance.rise,
+      left: left(seat, lateral, fore, turn, upright, stance.left),
+      right: right(seat, lateral, fore, turn, upright, stance.right),
     };
   };
 }

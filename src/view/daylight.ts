@@ -370,11 +370,13 @@ export function terrainMaterial(air: Atmosphere, layers: Layers = {}) {
   });
 }
 
-export function fieldMaterial(air: Atmosphere) {
+export function fieldMaterial(air: Atmosphere, pilot: T.IUniform<T.Vector3>) {
   return new T.ShaderMaterial({
     side: T.DoubleSide,
     lights: true,
-    uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.lights), ...air },
+    polygonOffset: true,
+    polygonOffsetUnits: -1,
+    uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.lights), ...air, pilot },
     vertexShader:
       shadowVertex +
       `
@@ -389,12 +391,15 @@ export function fieldMaterial(air: Atmosphere) {
       noise +
       `
       varying vec3 field;
+      uniform vec3 pilot;
       void main(){
         vec2 p=field.xz;
         float stripe=sin(dot(p,vec2(.37,-.93))*1.12);
         float a=.26*fb(p*.19)+.085*noise(p*4.)+.042*stripe;
         vec3 grass=vec3(.36,.473,.123)+vec3(a,a,.43*a);
         grass*=mix(vec3(1.),vec3(.855,.663,.555),warmth)*(.43+.57*directLight(field)*cloudShade(field));
+        vec2 shoe=p-pilot.xz;
+        grass*=1.-.46*exp(-dot(shoe,shoe)*4.)*clamp(1.-abs(field.y-pilot.y)*.5,0.,1.);
         gl_FragColor=vec4(grass,1.);
         ${output}
       }`,

@@ -1,3 +1,4 @@
+import { pilotStance, uprightFraction } from "./stance";
 import { Euler, Quaternion, Vector3 } from "three";
 import type { Frame } from "../sim/session";
 import { add, dot, forward, sub, v, type Vec } from "../sim/math";
@@ -11,19 +12,20 @@ export const straight = (): Head => ({
 export function attitude(s: Frame, seated = false) {
   if (seated && s.launch)
     return new Quaternion().setFromEuler(
-      new Euler(0, -s.heading - s.launch.turn, -0.1 * s.canopy.weight, "YXZ"),
+      new Euler(0, -s.heading - s.launch.turn, 0, "YXZ"),
     );
   const { trim, angle, east, north } = s.suspension;
-  const pitch = s.pitch * trim * (seated ? 0.45 : 1);
+  const freedom = seated ? 1 - uprightFraction(s) : 1;
+  const pitch = s.pitch * trim * (seated ? 0.45 : 1) * freedom;
   const bank = seated
     ? s.roll * trim * (0.24 + 0.58 * s.flow.spiral) + 0.11 * s.canopy.weight
     : s.roll * trim;
   const local = new Quaternion().setFromEuler(
-    new Euler(pitch, -s.heading - s.suspension.twist, -bank, "YXZ"),
+    new Euler(pitch, -s.heading - s.suspension.twist, -bank * freedom, "YXZ"),
   );
   const tilt = new Quaternion().setFromAxisAngle(
     new Vector3(-north, 0, -east),
-    angle,
+    angle * freedom,
   );
   return tilt.multiply(local);
 }
@@ -34,7 +36,7 @@ export function eyes(s: Frame, head: Head, seat = v(0, 0, 1.3)) {
   const local = new Vector3(offset.x, offset.z, -offset.y).applyQuaternion(
     rotation,
   );
-  const p = add(s.p, v(local.x, -local.z, local.y));
+  const p = add(s.p, v(local.x, -local.z, local.y + pilotStance(s).rise));
   // Follow the rise through the vertical. Keep the signed fore/aft
   // distance so a surge stays visible, with manual look still available.
   const lookUp = s.launch?.turn

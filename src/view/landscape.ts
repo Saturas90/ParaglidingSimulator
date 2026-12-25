@@ -76,8 +76,10 @@ export function landscape(
     scene.add(terrain);
   }
   const polygon = world.area.task.polygon;
+  // Keep the landing paint below the boot tread. A depth bias separates
+  // the thin layers at a distance without raising them above the ankles.
   const points = polygon.map(
-    ([x, y]) => new T.Vector3(x, world.surface(x, y).height + 0.075, -y),
+    ([x, y]) => new T.Vector3(x, world.surface(x, y).height + 0.008, -y),
   );
   const grass = new T.BufferGeometry().setFromPoints(points);
   grass.setIndex(
@@ -86,17 +88,18 @@ export function landscape(
       [],
     ).flat(),
   );
-  const field = new T.Mesh(grass, fieldMaterial(air));
+  const field = new T.Mesh(grass, fieldMaterial(air, mat.uniforms.pilot));
   field.receiveShadow = true;
   scene.add(field);
   const edges = new T.LineLoop(
     new T.BufferGeometry().setFromPoints(points),
     new T.LineBasicMaterial({ color: 0xfffcd3 }),
   );
+  edges.position.y = 0.067;
   scene.add(edges);
   const c = center(polygon),
     target = xyz(c);
-  target.y = world.surface(c.x, c.y).height + 0.15;
+  target.y = world.surface(c.x, c.y).height + 0.016;
   for (const [r, color] of [
     [4, 0xffffff],
     [2.65, 0xe27532],
@@ -104,7 +107,11 @@ export function landscape(
   ]) {
     const ring = new T.Mesh(
       new T.RingGeometry(r - 0.85, r, 40),
-      new T.MeshBasicMaterial({ color }),
+      new T.MeshBasicMaterial({
+        color,
+        polygonOffset: true,
+        polygonOffsetUnits: -2,
+      }),
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.copy(target);

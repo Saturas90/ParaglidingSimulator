@@ -36,6 +36,20 @@ export function frame(s: State, w: Terrain, controls: Controls) {
       w,
     );
   const canopy = Object.freeze({ ...s.canopy });
+  const ground = w.surface(p.x, p.y);
+  const { x, y, z } = ground.normal;
+  const heading = s.heading + (s.launch?.turn ?? s.twist);
+  const sin = Math.sin(heading),
+    cos = Math.cos(heading);
+  const hit = s.pilotHit;
+  const contact =
+    hit &&
+    Object.freeze({
+      age: (s.tick - hit.tick) * dt,
+      distance: Math.hypot(p.x - hit.position.x, p.y - hit.position.y),
+      normalSpeed: hit.normalSpeed,
+      water: hit.water,
+    });
   return Object.freeze({
     p: Object.freeze({ ...p }),
     wing: Object.freeze({ ...s.wing.p }),
@@ -66,7 +80,15 @@ export function frame(s: State, w: Terrain, controls: Controls) {
     tension: s.tension,
     canopy,
     controls: Object.freeze({ ...controls }),
-    height: p.z - w.surface(p.x, p.y).height,
+    height: p.z - ground.height,
+    // Velocity and downhill slope along the pilot's current axes.
+    travel: Object.freeze({
+      forward: velocity.x * sin + velocity.y * cos,
+      right: velocity.x * cos - velocity.y * sin,
+      grade: (x * sin + y * cos) / z,
+      cross: (x * cos - y * sin) / z,
+      contact,
+    }),
     vario: velocity.z,
     ground: Math.hypot(velocity.x, velocity.y),
     speed: Math.hypot(velocity.x - air.x, velocity.y - air.y),

@@ -84,29 +84,34 @@ export function glider(scene: T.Scene, world: Terrain) {
   const display = instrument(body, fabric, world);
   const cords = suspensionCords();
   const torso = new T.Group(),
-    front = new T.Group(),
+    pelvis = new T.Group(),
     head = new T.Group(),
     seat = new T.Group();
-  body.add(torso, seat);
-  torso.add(front);
-  front.add(head);
-  pilotBody(body, head, front, torso, seat, fabric, belt);
-  const fitHarness = fittedHarness(body, front, seat, fabric, belt);
+  body.add(torso, pelvis, seat);
+  torso.add(head);
+  const cushion = pilotBody(body, head, torso, pelvis, fabric, belt);
+  const fitHarness = fittedHarness(body, torso, seat, fabric, belt);
   const motion = pilotMotion();
   let pose: ReturnType<typeof motion>;
-  for (const group of [torso, head, seat]) group.matrixAutoUpdate = false;
+  for (const group of [torso, head, pelvis, seat])
+    group.matrixAutoUpdate = false;
   const limbs: ((s: Frame) => void)[] = [
       (s) => {
         pose = motion(s);
+        body.position.y += pose.rise;
+        // The soft bucket folds behind the thighs as the seat unloads.
+        cushion.scale.z = 1 - 0.44 * pose.upright;
+        cushion.position.z = 0.035 * pose.upright;
         for (const [group, matrix] of [
           [torso, pose.torso],
           [head, pose.head],
-          [seat, pose.seat],
+          [pelvis, pose.seat],
+          [seat, pose.pan],
         ] as const) {
           group.matrix.copy(matrix);
           group.matrixWorldNeedsUpdate = true;
         }
-        fitHarness(pose.torso, pose.seat, !front.visible);
+        fitHarness(pose.torso, pose.pan, !torso.visible);
       },
     ],
     lines: ((s: Frame) => void)[] = [];
@@ -118,6 +123,8 @@ export function glider(scene: T.Scene, world: Terrain) {
       fabric,
       belt,
     );
+    // The thighs rotate out of the padded bucket as the pilot stands.
+    pad(pelvis, fabric.pants, side * 0.129, 0.59, 0, 0.117, 0.132, 0.115);
     const joint = part(body, pilotKnee(side), fabric.knee);
     const thigh = tube(body, fabric.pants, pilotLimb("thigh", side));
     const shin = tube(body, fabric.pants, pilotLimb("shin", side));
@@ -228,7 +235,7 @@ export function glider(scene: T.Scene, world: Terrain) {
     if (s.launch) inverse.copy(canopy.quaternion).invert();
     const scale = scaleWing(s.fill);
     canopy.scale.set(scale.x, scale.y, scale.z);
-    front.visible = !first;
+    torso.visible = !first;
     cloth.update(s);
     const mesh = updateWing(s);
     display(s, nav);
