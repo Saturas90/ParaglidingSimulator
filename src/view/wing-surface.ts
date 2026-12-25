@@ -1,13 +1,15 @@
 import * as T from "three";
 import { foil, sections, slices } from "../sim/canopy";
 import type { Frame } from "../sim/session";
-import { cellCount, lineRows } from "./canopy-cloth";
+import { cellCount, clothTension, lineRows } from "./canopy-cloth";
+import type { Terrain } from "../sim/area";
+import { launchFabric } from "./launch-fabric";
+import { landingFabric } from "./landing-fabric";
 import { wingMotion } from "./wing-motion";
 
 export type MaterialPoint = (
   node: ReturnType<typeof foil>,
   s: Frame,
-  lift?: number,
 ) => T.Vector3;
 const skinSlices = slices * 2;
 const stride = skinSlices + 1;
@@ -81,6 +83,7 @@ export function wingSurface(
   group: T.Group,
   point: MaterialPoint,
   material: T.Material,
+  world?: Terrain,
 ) {
   const positions = [],
     cloth: { freeSkin: number; aft: number; fore: number; cellLift: number }[] =
@@ -146,9 +149,17 @@ export function wingSurface(
         0.76 + 0.07 * Math.sin((2 * Math.PI * j) / skinSlices),
       );
     }
-    for (let j = 1; j < skinSlices - 1; j++) {
-      if (side > 0) indices.push(first, first + j, first + j + 1);
-      else indices.push(first, first + j + 1, first + j);
+    // Sew across the local thickness. A fan from the nose would bridge
+    // whole folds when an ear crumples and expose the inside of the cap.
+    const sew = (a: number, b: number, c: number) => {
+      if (side > 0) indices.push(first + a, first + b, first + c);
+      else indices.push(first + a, first + c, first + b);
+    };
+    for (let j = 0; j < skinSlices / 2; j++) {
+      const next = j + 1,
+        lower = skinSlices - next;
+      if (next !== lower) sew(j, next, lower);
+      if (j) sew(j, lower, skinSlices - j);
     }
   }
   const geo = new T.BufferGeometry();
@@ -159,8 +170,8 @@ export function wingSurface(
   geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
   geo.setIndex(indices);
   const obj = new T.Mesh(geo, material);
-  // Keep the framing points identical to foil() and deform(). Camera fitting
-  // reads these coordinates even when air pressure changes the rendered skin.
+  // In free flight, small flutter and brake folds must not drive the camera.
+  // At ground level the footprint can be much wider than the collision skin.
   const fitGeometry = new T.BufferGeometry();
   const fitStride = slices + 1;
   const fitPoints = new T.BufferAttribute(
@@ -185,9 +196,15 @@ export function wingSurface(
     );
   }
 
+  const vertex = new T.Vector3(),
+    flat = new T.Vector3(),
+    inverse = new T.Quaternion(),
+    level = new T.Quaternion();
+  const up = new T.Vector3(0, 1, 0);
   let last = "";
   function update(s: Frame) {
-    const motion = wingMotion(s);
+    const tension = clothTension(s);
+    const motion = wingMotion(s, tension);
     const { left, right } = s.canopy,
       pressure = (fill: number, brake: number) =>
         T.MathUtils.smoothstep(
@@ -195,7 +212,7 @@ export function wingSurface(
           0.45,
           0.98,
         ) *
-        T.MathUtils.smoothstep(s.tension, 0.14, 0.65) *
+        T.MathUtils.smoothstep(tension, 0.14, 0.65) *
         (1 - 0.45 * brake) *
         (1 - Math.max(s.flow.frontal, s.flow.separation)),
       leftPressure = pressure(s.inflation.left, left),
@@ -214,8 +231,22 @@ export function wingSurface(
         s.launch?.drape,
         ...motion.key,
       ].join(" ");
-    if (last === key && !s.launch) return fit;
-    last = key;
+    const fabric = s.launch
+      ? launchFabric(s)
+      : s.wingContact || s.travel.contact
+        ? landingFabric(s)
+        : null;
+    if (!fabric && last === key) return fit;
+    // Grounding depends on attitude, location and time since impact.
+    last = fabric ? "" : key;
+    const rest = T.MathUtils.smoothstep(s.wingContact?.age ?? 0, 0, 0.8);
+    const laidOut = T.MathUtils.smoothstep(s.launch?.drape ?? 0, 0.84, 1);
+    const over =
+      1 - 2 * T.MathUtils.smoothstep(s.launch?.drape ?? 0, 0.47, 0.71);
+    if (fabric) {
+      inverse.copy(group.quaternion).invert();
+      level.setFromAxisAngle(up, -s.heading - s.suspension.twist);
+    }
     const softened = { ...s, canopy: { ...s.canopy } };
     for (let row = 0; row <= sections; row++) {
       const start = row * stride;
@@ -236,33 +267,72 @@ export function wingSurface(
         const { aft, fore, freeSkin, cellLift } = cloth[i];
         const lift = cellLift * pressure;
         const framing = j % 2 === 0;
-        // The fit keeps every original physics sample, including the end caps.
-        // During the run the extra cloth volume goes through the launch clamp.
-        let p = point(
-          node,
-          framing ? s : display,
-          s.launch && !framing ? lift : 0,
-        );
-        if (framing) {
-          fitPoints.setXYZ(row * fitStride + j / 2, p.x, p.y, p.z);
-          if (display !== s || (s.launch && lift))
-            p = point(node, display, s.launch ? lift : 0);
-        }
         if (j === skinSlices) {
           attr.setXYZ(i, attr.getX(start), attr.getY(start), attr.getZ(start));
+          const first = row * fitStride;
+          fitPoints.setXYZ(
+            first + slices,
+            fitPoints.getX(first),
+            fitPoints.getY(first),
+            fitPoints.getZ(first),
+          );
           continue;
+        }
+        let p = point(node, framing && !fabric ? s : display);
+        if (framing && !fabric) {
+          fitPoints.setXYZ(row * fitStride + j / 2, p.x, p.y, p.z);
+          if (display !== s) p = point(node, display);
         }
         const rise =
           bend +
           twist * (0.58 - node.nose) -
           curl * aft +
           (trailing * aft + leading * fore) * freeSkin;
-        attr.setXYZ(
-          i,
+        vertex.set(
           p.x,
-          s.launch ? p.y : p.y + lift + rise,
+          p.y + lift + rise,
           p.z - 0.44 * curl * aft + 0.09 * twist * (aft - fore),
         );
+        if (fabric) {
+          fabric(node, vertex);
+          if (world) {
+            // Let the settled shape follow the slope at each material point.
+            // In particular, keep the folds as relief above the local surface.
+            const relief = vertex.y;
+            if (rest) flat.copy(vertex).applyQuaternion(level);
+            vertex.applyQuaternion(group.quaternion);
+            if (rest) {
+              vertex.x = T.MathUtils.lerp(vertex.x, flat.x, rest);
+              vertex.z = T.MathUtils.lerp(vertex.z, flat.z, rest);
+            }
+            vertex.add(group.position);
+            const floor = world.surface(vertex.x, -vertex.z).height;
+            // Do not flatten both halves of a cell onto one plane.
+            const gap = Math.max(
+              0,
+              over * Math.sin((2 * Math.PI * j) / skinSlices),
+            );
+            const skinFloor = floor + 0.026 + 0.024 * gap;
+            const onSlope = T.MathUtils.lerp(
+              vertex.y,
+              floor + 0.065 + relief,
+              laidOut,
+            );
+            vertex.y = Math.max(
+              skinFloor,
+              T.MathUtils.lerp(onSlope, floor + relief, rest),
+            );
+            vertex.sub(group.position).applyQuaternion(inverse);
+          }
+          if (framing)
+            fitPoints.setXYZ(
+              row * fitStride + j / 2,
+              vertex.x,
+              vertex.y,
+              vertex.z,
+            );
+        }
+        attr.setXYZ(i, vertex.x, vertex.y, vertex.z);
       }
     }
     for (let tip = 0; tip < 2; tip++) {

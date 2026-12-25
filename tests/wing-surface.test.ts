@@ -2,6 +2,9 @@ import { expect, it } from "vitest";
 import * as T from "three";
 import { area } from "../tools/areas";
 import { deform, foil, sections, slices } from "../src/sim/canopy";
+import { neutral } from "../src/sim/input";
+import { attitude } from "../src/view/pose";
+import { bridle } from "../src/view/bridle";
 import { Flight } from "../src/sim/session";
 import { brakeStations, cellCount, lineRows } from "../src/view/canopy-cloth";
 import { wingSurface, type MaterialPoint } from "../src/view/wing-surface";
@@ -145,4 +148,80 @@ it("changes curvature under load and animates loose fabric by tick while keeping
   const laidOut = skin.array.slice();
   update({ ...launch, speed: 10, rollRate: -1, pitchRate: 1, tick: 135 });
   expect(skin.array).toEqual(laidOut);
+});
+
+it("keeps the visible footprint, sewn tabs and relaxed lines together on the slope and after landing", async () => {
+  const world = await area("monte-baldo");
+  const canopy = new T.Group(),
+    lines = new T.Scene();
+  const material = new T.MeshBasicMaterial();
+  const update = wingSurface(canopy, materialPoint, material, world);
+  const tabs = [0.8125, 0.9375];
+  const fan = bridle(lines, material, tabs, 0.875, 0.32, update.anchor, world);
+  const floorGap = (mesh: T.Mesh) => {
+    const positions = mesh.geometry.getAttribute("position");
+    let min = Infinity;
+    const point = new T.Vector3();
+    for (let i = 0; i < positions.count; i++) {
+      point.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld);
+      min = Math.min(min, point.y - world.surface(point.x, -point.z).height);
+    }
+    return min;
+  };
+  const landing = new Flight(world, "approach");
+  landing.advance(24, 1, neutral);
+  function render(s: Flight["current"]) {
+    canopy.position.set(s.wing.x, s.wing.z, -s.wing.y);
+    canopy.quaternion.copy(attitude(s));
+    const fit = update(s);
+    canopy.updateMatrixWorld(true);
+    return fit;
+  }
+  let previous: T.Vector3 | undefined;
+  for (let i = 0; i < 24; i++) {
+    landing.advance(1 / 120, 1, neutral);
+    render(landing.current);
+    const ear = update.anchor(1, 0.5, new T.Vector3());
+    if (previous) expect(ear.distanceTo(previous)).toBeLessThan(0.06);
+    previous = ear;
+  }
+  // An ear that is already folded must not invert as the cells empty.
+  const asymmetric = new Flight(world, "approach");
+  asymmetric.advance(2932 / 120, 1, (tick) =>
+    tick < 2700 ? neutral() : { ...neutral(), collapse: 1 },
+  );
+  expect(asymmetric.current.travel.contact).not.toBeNull();
+  expect(asymmetric.current.wingContact).toBeNull();
+  render(asymmetric.current);
+  const surfaceY = (slice: number) =>
+    update.anchor(0.84375, slice / 32, new T.Vector3()).y;
+  expect(surfaceY(6)).toBeGreaterThan(surfaceY(26));
+
+  landing.advance(3.8, 1, neutral);
+  expect(landing.current.wingContact).toBeTruthy();
+  for (const s of [new Flight(world, "launch").current, landing.current]) {
+    const fit = render(s);
+    fan(s, new T.Vector3(s.p.x, s.p.z + 1.8, -s.p.y), canopy.matrixWorld);
+    lines.updateMatrixWorld(true);
+    const skin = canopy.children[0] as T.Mesh;
+    const clearance = floorGap(skin);
+    expect(clearance).toBeGreaterThan(0.02);
+    expect(clearance).toBeLessThan(0.1);
+    expect(
+      new T.Box3()
+        .setFromBufferAttribute(
+          fit.geometry.getAttribute("position") as T.BufferAttribute,
+        )
+        .getSize(new T.Vector3()).x,
+    ).toBeGreaterThan(7.5);
+    for (const line of lines.children)
+      expect(floorGap(line as T.Mesh)).toBeGreaterThan(0.015);
+    for (const [i, u] of tabs.entries()) {
+      const tab = update
+        .anchor(u, 0.875, new T.Vector3())
+        .applyMatrix4(canopy.matrixWorld);
+      const end = lines.children[i + 1].localToWorld(new T.Vector3(0, 0.5, 0));
+      expect(tab.distanceTo(end)).toBeLessThan(1e-5);
+    }
+  }
 });

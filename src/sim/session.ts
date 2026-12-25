@@ -80,6 +80,13 @@ export function frame(s: State, w: Terrain, controls: Controls) {
     tension: s.tension,
     canopy,
     controls: Object.freeze({ ...controls }),
+    wingContact:
+      s.wingHit &&
+      Object.freeze({
+        age: (s.tick - s.wingHit.tick) * dt,
+        normalSpeed: s.wingHit.normalSpeed,
+        water: s.wingHit.water,
+      }),
     height: p.z - ground.height,
     // Velocity and downhill slope along the pilot's current axes.
     travel: Object.freeze({

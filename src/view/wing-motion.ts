@@ -20,7 +20,7 @@ const spanwise = Array.from({ length: sections + 1 }, (_, row) => {
   };
 });
 
-export function wingMotion(s: Frame) {
+export function wingMotion(s: Frame, tension: number) {
   const { left, right } = s.canopy;
   const { frontal, separation, spin, parachutal } = s.flow;
   // Fade with clearance and during takeoff. Pilot contact alone can happen
@@ -30,13 +30,13 @@ export function wingMotion(s: Frame) {
   const freedom = s.launch
     ? 0
     : smoothstep(clearance, 2.5, 5.2) * smoothstep(afterTakeoff, 0, 0.4);
-  const load = freedom * smoothstep(s.tension, 0.18, 0.82);
-  const heave = load * 0.16 * smoothstep(s.tension, 1, 2.1);
+  const load = freedom * smoothstep(tension, 0.18, 0.82);
+  const heave = load * 0.16 * smoothstep(tension, 1, 2.1);
   const roll = load * 0.14 * clamp(s.rollRate, -1.3, 1.3);
   const pitch = load * 0.11 * clamp(s.pitchRate, -1.4, 1.4);
   const yaw = load * 0.12 * clamp(s.yawRate, -1.2, 1.2);
   const movingAir = smoothstep(Math.hypot(s.speed, s.vario), 0.8, 6);
-  const slack = (1 - smoothstep(s.tension, 0.14, 0.65)) * 0.72;
+  const slack = (1 - smoothstep(tension, 0.14, 0.65)) * 0.72;
   function loose(fill: number, stalled: number) {
     const lostPressure = Math.max(
       slack,
