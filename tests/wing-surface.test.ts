@@ -1,10 +1,22 @@
 import { expect, it } from "vitest";
 import * as T from "three";
 import { area } from "../tools/areas";
-import { foil } from "../src/sim/canopy";
+import { deform, foil, sections, slices } from "../src/sim/canopy";
 import { Flight } from "../src/sim/session";
 import { brakeStations, cellCount, lineRows } from "../src/view/canopy-cloth";
-import { wingSurface } from "../src/view/wing-surface";
+import { wingSurface, type MaterialPoint } from "../src/view/wing-surface";
+
+const materialPoint: MaterialPoint = (node, s, lift = 0) => {
+  const side = node.u < 0 ? "left" : "right";
+  const { x, y, z } = deform(
+    node,
+    s.canopy[side],
+    s.inflation[side],
+    s.flow,
+    s.launch?.drape,
+  );
+  return new T.Vector3(x, y + lift, z);
+};
 
 it("rounds the loaded cloth between fixed suspension points without moving the framing samples", async () => {
   const parent = new T.Group();
@@ -59,4 +71,78 @@ it("rounds the loaded cloth between fixed suspension points without moving the f
     );
     expect(changed).toBe(tension === 0);
   }
+});
+
+it("forms a one-sided brake fan with a continuous centre and puts the anchors on the deformed cloth", async () => {
+  const parent = new T.Group();
+  const update = wingSurface(parent, materialPoint, new T.MeshBasicMaterial());
+  const state = new Flight(await area("test"), "flight").current;
+  const point = (u: number, turn = 0.5) =>
+    update.anchor(u, turn, new T.Vector3());
+  const tab = brakeStations[1];
+  update(state);
+  const rest = point(tab);
+  const otherSide = point(-tab);
+  const brake = 0.85;
+  const fit = update({ ...state, canopy: { ...state.canopy, right: brake } });
+  const skin = (parent.children[0] as T.Mesh).geometry.getAttribute("position");
+  const tabIndex = ((tab + 1) * sections * (slices * 2 + 1)) / 2 + slices;
+  expect(point(tab)).toEqual(
+    new T.Vector3().fromBufferAttribute(skin, tabIndex),
+  );
+  expect(point(tab).y).toBeLessThan(rest.y - 0.25);
+  expect(point(tab).z).toBeLessThan(rest.z - 0.05);
+  expect(point(-tab)).toEqual(otherSide);
+  expect(Math.abs(point(-2 / sections).y - point(0).y)).toBeLessThan(0.06);
+  const framing = fit.geometry.getAttribute("position");
+  const original = deform(foil(tab, Math.PI), brake, 1, state.flow);
+  const fitIndex = ((tab + 1) * sections * (slices + 1)) / 2 + slices / 2;
+  expect(framing.getY(fitIndex)).toBe(Math.fround(original.y));
+});
+
+it("changes curvature under load and animates loose fabric by tick while keeping sewn edges joined", async () => {
+  const parent = new T.Group();
+  const update = wingSurface(parent, materialPoint, new T.MeshBasicMaterial());
+  const world = await area("test");
+  const state = new Flight(world, "flight").current;
+  const fit = update(state).geometry.getAttribute("position");
+  const skin = (parent.children[0] as T.Mesh).geometry.getAttribute("position");
+  const trim = skin.array.slice();
+  const framing = fit.array.slice();
+  update({ ...state, tick: 121 });
+  expect(skin.array).toEqual(trim);
+  const tip = () => update.anchor(1, 0.5, new T.Vector3());
+  const rest = tip();
+  update({ ...state, tension: 2, rollRate: -0.75, pitchRate: 0.6 });
+  expect(tip().y).toBeGreaterThan(rest.y + 0.2);
+  expect(fit.array).toEqual(framing);
+
+  const loose = {
+    ...state,
+    inflation: { left: 1, right: 0.3 },
+    flow: { ...state.flow, frontal: 0.6 },
+    tension: 0.2,
+    tick: 62,
+  };
+  update(loose);
+  const collapsed = skin.array.slice();
+  update({ ...loose, tick: 83 });
+  expect(
+    skin.array.some((value, i) => Math.abs(value - collapsed[i]) > 0.02),
+  ).toBe(true);
+  update({ ...loose, airborne: false });
+  expect(skin.array).toEqual(collapsed);
+  const stride = 2 * slices + 1;
+  const tipStart = sections * stride;
+  const capStart = (sections + 1) * stride + 2 * slices;
+  const vertex = (i: number) => new T.Vector3().fromBufferAttribute(skin, i);
+  expect(vertex(tipStart)).toEqual(vertex(tipStart + stride - 1));
+  for (let j = 0; j < stride - 1; j++)
+    expect(vertex(capStart + j)).toEqual(vertex(tipStart + j));
+
+  const launch = new Flight(world, "launch").current;
+  update(launch);
+  const laidOut = skin.array.slice();
+  update({ ...launch, speed: 10, rollRate: -1, pitchRate: 1, tick: 135 });
+  expect(skin.array).toEqual(laidOut);
 });

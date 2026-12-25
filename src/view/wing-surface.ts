@@ -2,6 +2,7 @@ import * as T from "three";
 import { foil, sections, slices } from "../sim/canopy";
 import type { Frame } from "../sim/session";
 import { cellCount, lineRows } from "./canopy-cloth";
+import { wingMotion } from "./wing-motion";
 
 export type MaterialPoint = (
   node: ReturnType<typeof foil>,
@@ -9,6 +10,7 @@ export type MaterialPoint = (
   lift?: number,
 ) => T.Vector3;
 const skinSlices = slices * 2;
+const stride = skinSlices + 1;
 function innerRibs(parent: T.Group, skin: T.BufferAttribute) {
   const chords = skinSlices / 2 + 1;
   const pairs: [upper: number, lower: number][] = [];
@@ -81,8 +83,8 @@ export function wingSurface(
   material: T.Material,
 ) {
   const positions = [],
-    fitNodes: number[] = [],
-    cellLift: number[] = [],
+    cloth: { freeSkin: number; aft: number; fore: number; cellLift: number }[] =
+      [],
     indices = [],
     uv = [],
     nodes: ReturnType<typeof foil>[] = [];
@@ -93,7 +95,6 @@ export function wingSurface(
         idx = positions.length / 3;
       const node = foil(u, t);
       positions.push(node.x, node.y, node.z);
-      if (j % 2 === 0) fitNodes.push(idx);
       // Round off the deep valleys of the simulated skin between the nose
       // and the trailing hem. Fade the correction around suspension tabs.
       const chord = Math.sin(t);
@@ -108,37 +109,38 @@ export function wingSurface(
         0,
         0.65,
       );
-      cellLift.push(
-        (0.092 - 0.054 * bay) *
+      cloth.push({
+        freeSkin,
+        aft: T.MathUtils.smoothstep(1 - node.nose, 0.38, 1),
+        fore: T.MathUtils.smoothstep(node.nose, 0.38, 1),
+        cellLift:
+          (0.092 - 0.054 * bay) *
           chord *
           Math.abs(chord) *
           freeSkin *
           (1 - 0.48 * u ** 4),
-      );
+      });
       nodes.push(node);
       uv.push(i / sections, 1 - j / skinSlices);
       if (i < sections && j < skinSlices)
         indices.push(
           idx,
           idx + 1,
-          idx + skinSlices + 1,
+          idx + stride,
           idx + 1,
-          idx + skinSlices + 2,
-          idx + skinSlices + 1,
+          idx + stride + 1,
+          idx + stride,
         );
     }
   }
   // Duplicate the outer ribs to give the sewn end panels their own normals.
   // Match each ear's cloth, away from the intake and trailing hem.
   for (const side of [-1, 1]) {
-    const first = nodes.length;
-    const edge = side === -1 ? 0 : sections * (skinSlices + 1);
+    const first = positions.length / 3;
+    const edge = side === -1 ? 0 : sections * stride;
     for (let j = 0; j < skinSlices; j++) {
       const node = nodes[edge + j];
-      nodes.push(node);
       positions.push(node.x, node.y, node.z);
-      if (j % 2 === 0) fitNodes.push(first + j);
-      cellLift.push(cellLift[edge + j]);
       uv.push(
         side < 0 ? 0.01 + 0.012 * node.nose : 0.978 + 0.012 * node.nose,
         0.76 + 0.07 * Math.sin((2 * Math.PI * j) / skinSlices),
@@ -160,8 +162,9 @@ export function wingSurface(
   // Keep the framing points identical to foil() and deform(). Camera fitting
   // reads these coordinates even when air pressure changes the rendered skin.
   const fitGeometry = new T.BufferGeometry();
+  const fitStride = slices + 1;
   const fitPoints = new T.BufferAttribute(
-    new Float32Array(fitNodes.length * 3),
+    new Float32Array(((sections + 1) * fitStride + 2 * slices) * 3),
     3,
   );
   fitGeometry.setAttribute("position", fitPoints);
@@ -171,8 +174,20 @@ export function wingSurface(
   const updateRibs = innerRibs(group, attr);
   const noseNormal = new T.Vector3(),
     otherSide = new T.Vector3();
+
+  // Sewn tabs lie on the skin grid. Read the actual Float32 vertex the GPU draws.
+  function anchor(u: number, turn: number, out: T.Vector3) {
+    const span = T.MathUtils.clamp((u + 1) * 0.5, 0, 1) * sections;
+    const chord = T.MathUtils.clamp(turn, 0, 1) * skinSlices;
+    return out.fromBufferAttribute(
+      attr,
+      Math.round(span) * stride + Math.round(chord),
+    );
+  }
+
   let last = "";
-  return (s: Frame) => {
+  function update(s: Frame) {
+    const motion = wingMotion(s);
     const { left, right } = s.canopy,
       pressure = (fill: number, brake: number) =>
         T.MathUtils.smoothstep(
@@ -197,31 +212,82 @@ export function wingSurface(
         leftPressure,
         rightPressure,
         s.launch?.drape,
+        ...motion.key,
       ].join(" ");
     if (last === key && !s.launch) return fit;
     last = key;
-    let fitIndex = 0;
-    nodes.forEach((node, i) => {
-      const blend = T.MathUtils.smoothstep(node.u, -0.11, 0.11);
-      const lift =
-        cellLift[i] * T.MathUtils.lerp(leftPressure, rightPressure, blend);
-      // During inflation the extra cloth volume is also subject to
-      // the ground clearance applied to the unpressurised fabric.
-      const framing = i === fitNodes[fitIndex];
-      let p = point(node, s, s.launch && !framing ? lift : 0);
-      if (framing) {
-        fitPoints.setXYZ(fitIndex, p.x, p.y, p.z);
-        fitIndex++;
-        if (s.launch && lift) p = point(node, s, lift);
+    const softened = { ...s, canopy: { ...s.canopy } };
+    for (let row = 0; row <= sections; row++) {
+      const start = row * stride;
+      const { u } = nodes[start];
+      const { brakeAtCenter, curl, bend, twist, trailing, leading } =
+        motion.row(row);
+      const side = u < 0 ? "left" : "right";
+      softened.canopy[side] = brakeAtCenter;
+      const display = brakeAtCenter === s.canopy[side] ? s : softened;
+      const pressure = T.MathUtils.lerp(
+        leftPressure,
+        rightPressure,
+        T.MathUtils.smoothstep(u, -0.11, 0.11),
+      );
+      for (let j = 0; j <= skinSlices; j++) {
+        const i = start + j;
+        const node = nodes[i];
+        const { aft, fore, freeSkin, cellLift } = cloth[i];
+        const lift = cellLift * pressure;
+        const framing = j % 2 === 0;
+        // The fit keeps every original physics sample, including the end caps.
+        // During the run the extra cloth volume goes through the launch clamp.
+        let p = point(
+          node,
+          framing ? s : display,
+          s.launch && !framing ? lift : 0,
+        );
+        if (framing) {
+          fitPoints.setXYZ(row * fitStride + j / 2, p.x, p.y, p.z);
+          if (display !== s || (s.launch && lift))
+            p = point(node, display, s.launch ? lift : 0);
+        }
+        if (j === skinSlices) {
+          attr.setXYZ(i, attr.getX(start), attr.getY(start), attr.getZ(start));
+          continue;
+        }
+        const rise =
+          bend +
+          twist * (0.58 - node.nose) -
+          curl * aft +
+          (trailing * aft + leading * fore) * freeSkin;
+        attr.setXYZ(
+          i,
+          p.x,
+          s.launch ? p.y : p.y + lift + rise,
+          p.z - 0.44 * curl * aft + 0.09 * twist * (aft - fore),
+        );
       }
-      attr.setXYZ(i, p.x, s.launch ? p.y : p.y + lift, p.z);
-    });
+    }
+    for (let tip = 0; tip < 2; tip++) {
+      const row = tip * sections;
+      for (let j = 0; j < skinSlices; j++) {
+        const edge = row * stride + j;
+        const i = (sections + 1) * stride + tip * skinSlices + j;
+        attr.setXYZ(i, attr.getX(edge), attr.getY(edge), attr.getZ(edge));
+        if (j % 2 === 0) {
+          const sample = row * fitStride + j / 2;
+          fitPoints.setXYZ(
+            (sections + 1) * fitStride + tip * slices + j / 2,
+            fitPoints.getX(sample),
+            fitPoints.getY(sample),
+            fitPoints.getZ(sample),
+          );
+        }
+      }
+    }
     attr.needsUpdate = true;
     geo.computeVertexNormals();
     // Both sides of the UV seam share one smooth nose normal.
     const normals = geo.getAttribute("normal");
     for (let i = 0; i <= sections; i++) {
-      const first = i * (skinSlices + 1);
+      const first = i * stride;
       const last = first + skinSlices;
       noseNormal
         .fromBufferAttribute(normals, first)
@@ -233,5 +299,6 @@ export function wingSurface(
     geo.computeBoundingSphere();
     updateRibs();
     return fit;
-  };
+  }
+  return Object.assign(update, { anchor });
 }

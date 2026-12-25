@@ -42,9 +42,10 @@ export function pilotControls(side: number) {
     guide,
     direction,
     shoulder,
+    armReach: upperLength + forearmLength,
     gloveScale,
     knotInGlove,
-    pose(brake: number, pull: number) {
+    pose(brake: number, pull: number, currentShoulder = shoulder) {
       // The guide, line and grip share one rail offset to the outside of the
       // riser. Inflation raises the hands along the same rail.
       knot
@@ -70,7 +71,7 @@ export function pilotControls(side: number) {
 
       // Solve the elbow on the circle shared by the upper arm and forearm,
       // with the elbow pointing out and down. Both sleeve lengths stay fixed.
-      reach.subVectors(wrist, shoulder);
+      reach.subVectors(wrist, currentShoulder);
       const distance = reach.length();
       reach.divideScalar(distance);
       const along =
@@ -79,9 +80,12 @@ export function pilotControls(side: number) {
       bend.set(side, -0.75, 0.28);
       bend.addScaledVector(reach, -bend.dot(reach)).normalize();
       elbow
-        .copy(shoulder)
+        .copy(currentShoulder)
         .addScaledVector(reach, along)
-        .addScaledVector(bend, Math.sqrt(upperLength ** 2 - along ** 2));
+        .addScaledVector(
+          bend,
+          Math.sqrt(Math.max(0, upperLength ** 2 - along ** 2)),
+        );
 
       return { knot, hand, grip, elbow, wrist };
     },

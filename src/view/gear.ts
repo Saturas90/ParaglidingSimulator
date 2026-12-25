@@ -259,13 +259,16 @@ function helmet(head: T.Group, fabric: Fabrics, belt: T.Material) {
 export function pilotBody(
   body: T.Group,
   head: T.Group,
+  torso: T.Group,
+  collar: T.Group,
+  seat: T.Group,
   fabric: Fabrics,
   belt: T.Material,
 ) {
   helmet(head, fabric, belt);
-  // The front torso sits inside the near plane. Rear collar stays on the body.
+  // The front torso and helmet are hidden in the cockpit, where they would clip the eye.
   part(
-    head,
+    torso,
     softForm(
       [
         [0.76, 0.133, 0.11],
@@ -293,7 +296,7 @@ export function pilotBody(
     fabric.jacketPanels,
   );
   part(
-    body,
+    collar,
     softForm(
       [
         [1.09, 0.074, 0.058],
@@ -339,7 +342,7 @@ export function pilotBody(
     fabric.harness,
   );
   part(
-    body,
+    seat,
     softForm(
       [
         [0.395, 0, 0],

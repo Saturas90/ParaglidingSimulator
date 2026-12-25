@@ -58,12 +58,36 @@ function binding(
   return part(parent, geo, material);
 }
 
+// Let a continuous tape edge follow one moving attachment. The other end
+// keeps its original cross-section and stays on the fixed harness anchor.
+function followBindingStart(mesh: T.Mesh) {
+  const { geometry } = mesh;
+  const positions = geometry.getAttribute("position");
+  const rest = positions.clone();
+  const uv = geometry.getAttribute("uv");
+  const point = new T.Vector3(),
+    moved = new T.Vector3();
+  return (pose: T.Matrix4) => {
+    for (let i = 0; i < positions.count; i++) {
+      point.fromBufferAttribute(rest, i);
+      moved.copy(point).applyMatrix4(pose).lerp(point, uv.getY(i));
+      positions.setXYZ(i, moved.x, moved.y, moved.z);
+    }
+    positions.needsUpdate = true;
+    geometry.computeVertexNormals();
+    geometry.computeBoundingSphere();
+  };
+}
+
 export function fittedHarness(
   body: T.Group,
   torso: T.Group,
+  seat: T.Group,
   fabric: Fabrics,
   belt: T.Material,
 ) {
+  const seatBindings: ReturnType<typeof followBindingStart>[] = [];
+  const shoulderBindings: ((pose: T.Matrix4, first: boolean) => void)[] = [];
   // Rounded front container with a stitched lip underneath the flight deck.
   part(
     body,
@@ -113,7 +137,7 @@ export function fittedHarness(
   );
   // A contoured seat pan, with two load paths up each side to the karabiner.
   const pan = part(
-    body,
+    seat,
     new RoundedBoxGeometry(0.49, 0.094, 0.36, 5, 0.045),
     fabric.harness,
     0,
@@ -131,7 +155,9 @@ export function fittedHarness(
       out(0.31, 0.67, -0.234),
       hip,
     ];
-    binding(body, belt, lower, vec(0, 0, 1), 0.069);
+    seatBindings.push(
+      followBindingStart(binding(body, belt, lower, vec(0, 0, 1), 0.069)),
+    );
     const upper = [
       out(0.159, 0.904, 0.21),
       out(0.201, 0.864, 0.124),
@@ -146,17 +172,21 @@ export function fittedHarness(
       upper.map((p) => p.clone().add(out(0.006, 0.043, 0))),
       0.0042,
     );
-    binding(
-      body,
-      belt,
-      [
-        out(0.141, 0.496, -0.196),
-        out(0.244, 0.52, -0.193),
-        out(0.304, 0.626, -0.292),
-        hip,
-      ],
-      vec(0, 0, 1),
-      0.052,
+    seatBindings.push(
+      followBindingStart(
+        binding(
+          body,
+          belt,
+          [
+            out(0.141, 0.496, -0.196),
+            out(0.244, 0.52, -0.193),
+            out(0.304, 0.626, -0.292),
+            hip,
+          ],
+          vec(0, 0, 1),
+          0.052,
+        ),
+      ),
     );
     const halfRim = side < 0 ? rim.slice(0, 5) : rim.slice(6).reverse();
     binding(
@@ -185,8 +215,8 @@ export function fittedHarness(
       vec(1, 0, 0),
       0.046,
     );
-    binding(
-      torso,
+    const shoulderLoad = binding(
+      body,
       belt,
       [
         out(0.143, 0.97, -0.146),
@@ -197,6 +227,11 @@ export function fittedHarness(
       vec(1, 0, 0),
       0.044,
     );
+    const fitShoulder = followBindingStart(shoulderLoad);
+    shoulderBindings.push((pose, first) => {
+      shoulderLoad.visible = !first;
+      fitShoulder(pose);
+    });
     strap(body, belt, hip, out(0.117, 0.798, -0.598), 0.044);
     const adjust = part(
       torso,
@@ -250,6 +285,10 @@ export function fittedHarness(
     0.914,
     -0.19,
   );
+  return (torsoPose: T.Matrix4, seatPose: T.Matrix4, first: boolean) => {
+    for (const update of seatBindings) update(seatPose);
+    for (const update of shoulderBindings) update(torsoPose, first);
+  };
 }
 
 // Keep the leg loops on the upper thighs during the running-to-seated
@@ -287,11 +326,11 @@ export function loadStraps(
     start = new T.Vector3();
   const tie = strap(body, belt, leg, end, 0.042);
   const rest = leg.distanceTo(end);
-  return (knee: T.Vector3) => {
-    loop.position.lerpVectors(leg, knee, 0.48);
+  return (knee: T.Vector3, currentHip = leg) => {
+    loop.position.lerpVectors(currentHip, knee, 0.48);
     loop.quaternion.setFromUnitVectors(
       up,
-      axis.subVectors(knee, leg).normalize(),
+      axis.subVectors(knee, currentHip).normalize(),
     );
     // Face the carabiner even when the thigh swings through vertical.
     start
