@@ -242,16 +242,6 @@ export function pilotLimb(kind: keyof typeof garment, side: number) {
 }
 
 export function pilotCuff(side: number) {
-  const tabEdge = (angle: number, length: number) =>
-    Math.max(
-      Math.abs(
-        Math.atan2(
-          Math.sin(angle + side * 0.39),
-          Math.cos(angle + side * 0.39),
-        ),
-      ) / 0.57,
-      Math.abs(length - 0.59 - 0.08 * Math.sin(angle)) / 0.32,
-    );
   return softForm(
     [
       [-0.5, 0.065, 0.063],
@@ -264,18 +254,56 @@ export function pilotCuff(side: number) {
     ],
     (angle, length) =>
       0.002 * Math.cos(8 * length + 2 * Math.cos(angle + side)) +
-      0.0027 * crease(length - 0.82, 0.046) +
-      0.004 * Math.max(0, 1 - tabEdge(angle, length) ** 8),
+      0.0027 * crease(length - 0.82, 0.046),
     undefined,
     (angle, length) =>
       0.99 -
-      0.78 * Math.max(0, 1 - tabEdge(angle, length) ** 8) +
-      0.28 *
-        crease(tabEdge(angle, length) - 0.83, 0.098) *
-        (0.5 + 0.5 * Math.cos(105 * length)) -
       0.19 * crease(length - 0.82, 0.035) +
-      0.07 * crease(length - 0.77, 0.032),
+      0.07 * crease(length - 0.77, 0.032) +
+      0.02 * Math.cos(angle),
   );
+}
+
+// A hook-and-loop tab bent around a sleeve or wrist. Its rim dips below the
+// cloth, which leaves a crisp outline instead of a tint between vertices.
+export function closureTab(
+  radius: number,
+  middle: number,
+  halfAngle: number,
+  low: number,
+  high: number,
+  slant = 0,
+) {
+  const across = 20,
+    along = 8;
+  const vertices = [],
+    uv = [],
+    indices = [];
+  for (let i = 0; i <= along; i++)
+    for (let j = 0; j <= across; j++) {
+      const u = j / across,
+        v = i / along;
+      const angle = middle + (2 * u - 1) * halfAngle;
+      const rim = i === 0 || j === 0 || i === along || j === across;
+      const r = radius + (rim ? -0.004 : 0.0035);
+      vertices.push(
+        r * Math.sin(angle),
+        low + (high - low) * v + slant * (2 * u - 1),
+        r * Math.cos(angle),
+      );
+      uv.push(u, v * 0.4);
+      if (i < along && j < across) {
+        const k = i * (across + 1) + j,
+          next = k + across + 1;
+        indices.push(k, k + 1, next, next, k + 1, next + 1);
+      }
+    }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
+  geometry.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
 export function pilotKnee(side: number) {

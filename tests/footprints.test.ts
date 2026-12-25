@@ -106,6 +106,61 @@ it("matches the shipped omission record to buildings excluded by the current ter
   ).toBe(buildings!.counts.buildings);
 });
 
+it("finishes the castle keep in stone on its surveyed outline and height", async () => {
+  const { terrain, buildings, profiles } = await scenery("monte-baldo");
+  const keep = buildings!.buildings.find(({ id }) => id === "ven-848545-1")!;
+  // The survey itself describes the pentagonal plan of the tower.
+  expect(keep.rings[0]).toHaveLength(5);
+  const scene = new Scene();
+  const { stats, details } = buildFootprints(
+    scene,
+    terrain,
+    { ...buildings!, buildings: [keep] },
+    { profiles },
+  );
+  expect(stats.shown).toBe(1);
+  expect(details).toMatchObject({ flat: 1, hipped: 0, gable: 0 });
+  scene.updateMatrixWorld(true);
+  const ring = keep.rings[0];
+  const x = ring.reduce((sum, p) => sum + p[0], 0) / ring.length;
+  const y = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
+  const low = Math.min(
+    ...ring.flatMap((a, i) => {
+      const b = ring[(i + 1) % ring.length];
+      return Array.from({ length: 12 }, (_, k) => {
+        const t = k / 12;
+        return terrain.surface(
+          a[0] + (b[0] - a[0]) * t,
+          a[1] + (b[1] - a[1]) * t,
+        ).height;
+      });
+    }),
+  );
+  const down = (px: number, py: number) =>
+    new Raycaster(
+      new Vector3(px, 3000, -py),
+      new Vector3(0, -1, 0),
+    ).intersectObjects(scene.children, true)[0]?.point.y;
+  const deck = down(x, y);
+  const measured = profiles!.profiles.get(keep.id)!.height!;
+  expect(Math.abs(deck - low - measured)).toBeLessThan(0.25);
+  // The parapet rises from the deck and stays inside the surveyed outline.
+  for (const [i, a] of ring.entries()) {
+    const b = ring[(i + 1) % ring.length];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const inward = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
+    const at = (offset: number) =>
+      down(
+        (a[0] + b[0]) / 2 + inward[0] * offset,
+        (a[1] + b[1]) / 2 + inward[1] * offset,
+      );
+    expect(at(0.2) - deck).toBeGreaterThan(0.85);
+    expect(at(0.2) - deck).toBeLessThan(2.3);
+    expect(at(0.8)).toBeCloseTo(deck, 3);
+    expect(at(-0.2)).toBeUndefined();
+  }
+});
+
 it("keeps a terrain-only area independent of the building layer and rejects other asset paths", async () => {
   const { terrain, buildings } = await scenery("test");
   expect(buildings).toBeUndefined();

@@ -8,9 +8,9 @@ import type { Navigation } from "./navigation";
 import { navigationDisplay } from "./navigation-display";
 import { drawThermal } from "./thermal-display";
 import { drawDisplay, flightComputer } from "./flight-display";
-import { bentPadding, crease, softForm } from "./pilot-form";
+import { closureTab, bentPadding, crease, softForm } from "./pilot-form";
 
-export { pilotCuff, pilotKnee, pilotLimb } from "./pilot-form";
+export { closureTab, pilotCuff, pilotKnee, pilotLimb } from "./pilot-form";
 
 export const vec = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 const sphere = new T.SphereGeometry(1, 24, 16);
@@ -527,6 +527,15 @@ export function link(
     part(gate, knurl, fabric.anodized, 0, y - 0.011);
 }
 
+// Repeat the hide on large panels, so its grain keeps the size of leather
+// pores rather than stretching a single swatch around the whole hand.
+function fineGrain(geometry: T.BufferGeometry, around: number, along: number) {
+  const uv = geometry.getAttribute("uv");
+  for (let i = 0; i < uv.count; i++)
+    uv.setXY(i, uv.getX(i) * around, uv.getY(i) * along);
+  return geometry;
+}
+
 export function boot(body: T.Group, fabric: Fabrics) {
   const foot = new T.Group();
   body.add(foot);
@@ -574,6 +583,20 @@ export function boot(body: T.Group, fabric: Fabrics) {
     },
   ).rotateX(-Math.PI / 2);
   const vamp = part(foot, upper, fabric.leather, 0, -0.005);
+  // Rubber rand wrapped up from the sole over the front of the toes.
+  part(
+    foot,
+    softForm([
+      [0.092, 0.079, 0.012],
+      [0.12, 0.081, 0.026],
+      [0.152, 0.075, 0.032],
+      [0.178, 0.051, 0.027],
+      [0.192, 0, 0],
+    ]).rotateX(-Math.PI / 2),
+    fabric.rubber,
+    0,
+    -0.017,
+  );
   const collar = part(
     foot,
     softForm(
@@ -656,7 +679,7 @@ export function boot(body: T.Group, fabric: Fabrics) {
       const middle = a.clone().lerp(b, 0.53);
       const peak = atTop(middle.x, middle.z, [vamp, collar, tongue]);
       middle.y = Math.max(middle.y, peak?.y ?? 0) + 0.004 + side * 0.004;
-      seam(foot, fabric.lace, [a, middle, b], 0.0022);
+      seam(foot, fabric.lace, [a, middle, b], 0.0031);
     }
   const knot = vec(
     0.005,
@@ -675,7 +698,7 @@ export function boot(body: T.Group, fabric: Fabrics) {
         knot,
         knot.clone().add(vec(side * 0.016, -0.008, -0.025)),
       ],
-      0.002,
+      0.0028,
     );
   for (const side of [-1, 1]) {
     const stitchedToe = [
@@ -705,43 +728,48 @@ export function glove(
   const point = (x: number, y: number, z: number) => vec(side * x, y, z);
   const palm = part(
     hand,
-    softForm(
-      [
-        [-0.113, 0.038, 0.042],
-        [-0.089, 0.045, 0.045],
-        [-0.058, 0.049, 0.041],
-        [-0.02, 0.056, 0.044],
-        [0.014, 0.057, 0.041],
-        [0.043, 0.052, 0.032],
-        [0.06, 0.038, 0.024],
-        [0.064, 0, 0],
-      ],
-      (angle, t) =>
-        0.004 *
-        Math.sin(Math.PI * t) *
-        Math.cos(3 * angle + 31 * t) *
-        crease(t - 0.32, 0.22),
-      (t) => 0.006 * Math.sin(Math.PI * t),
-      (angle, t) =>
-        0.92 -
-        0.27 * crease(t - 0.47 - 0.12 * Math.cos(angle), 0.044) -
-        0.19 * crease(t - 0.27 - 0.065 * Math.cos(angle), 0.04) +
-        0.18 * Math.max(0, Math.cos(angle)) ** 4 * crease(t - 0.64, 0.16),
+    fineGrain(
+      softForm(
+        [
+          [-0.113, 0.038, 0.042],
+          [-0.089, 0.045, 0.045],
+          [-0.058, 0.049, 0.041],
+          [-0.02, 0.056, 0.044],
+          [0.014, 0.057, 0.041],
+          [0.043, 0.052, 0.032],
+          [0.06, 0.038, 0.024],
+          [0.064, 0, 0],
+        ],
+        (angle, t) =>
+          0.004 *
+          Math.sin(Math.PI * t) *
+          Math.cos(3 * angle + 31 * t) *
+          crease(t - 0.32, 0.22),
+        (t) => 0.006 * Math.sin(Math.PI * t),
+        (angle, t) =>
+          0.92 -
+          0.27 * crease(t - 0.47 - 0.12 * Math.cos(angle), 0.044) -
+          0.19 * crease(t - 0.27 - 0.065 * Math.cos(angle), 0.04) +
+          0.18 * Math.max(0, Math.cos(angle)) ** 4 * crease(t - 0.64, 0.16),
+      ),
+      3,
+      2,
     ),
     fabric.grip,
   );
   part(
     hand,
     softForm([
-      [-0.112, 0.044, 0.043],
+      [-0.152, 0.049, 0.048],
+      [-0.128, 0.047, 0.047],
       [-0.103, 0.047, 0.047],
       [-0.087, 0.049, 0.049],
       [-0.067, 0.051, 0.046],
-      [-0.056, 0.049, 0.041],
+      [-0.056, 0.04, 0.034],
     ]),
     fabric.glove,
   );
-  part(
+  const thumb = part(
     hand,
     bentPadding(
       [
@@ -754,11 +782,11 @@ export function glove(
       ],
       [
         [0, 0, 0],
-        [0.19, 0.024, 0.019],
-        [0.39, 0.023, 0.019],
-        [0.63, 0.017, 0.015],
-        [0.82, 0.014, 0.014],
-        [0.95, 0.011, 0.011],
+        [0.19, 0.02, 0.018],
+        [0.39, 0.0185, 0.017],
+        [0.58, 0.0145, 0.0135],
+        [0.8, 0.0145, 0.0135],
+        [0.95, 0.01, 0.01],
         [1, 0, 0],
       ],
       (angle, t) =>
@@ -819,22 +847,24 @@ export function glove(
     return surface ? [surface.point.add(vec(0, 0, 0.0007))] : [];
   });
   if (stitching.length >= 2) seam(hand, fabric.stitch, stitching, 0.00082);
-  const closure = part(
-    hand,
-    new RoundedBoxGeometry(0.077, 0.024, 0.008, 2, 0.004),
-    fabric.panel,
-    side * 0.004,
-    -0.086,
-    0.048,
-  );
-  closure.rotation.z = side * 0.15;
+  // The thumb is sewn in as a gusset with a seam along its outer face.
+  const gusset = new T.CatmullRomCurve3([
+    point(-0.026, -0.026, 0),
+    point(-0.035, -0.004, 0),
+    point(-0.044, 0.022, 0),
+    point(-0.053, 0.046, 0),
+  ])
+    .getPoints(16)
+    .flatMap(({ x, y }) => {
+      trace.ray.origin.set(x, y, 1);
+      const surface = trace.intersectObject(thumb, false)[0];
+      return surface ? [surface.point.add(vec(0, 0, 0.0004))] : [];
+    });
+  if (gusset.length >= 2) seam(hand, fabric.stitch, gusset, 0.0007);
   part(
-    closure,
-    new RoundedBoxGeometry(0.016, 0.019, 0.004, 1, 0.002),
-    fabric.glove,
-    side * 0.027,
-    0,
-    0.005,
+    hand,
+    closureTab(0.0505, side * 0.1, 0.85, -0.102, -0.077, side * 0.004),
+    fabric.panel,
   );
   const p = [
     knot.clone(),
@@ -876,9 +906,9 @@ export function instrument(parent: T.Group, fabric: Fabrics, world: Terrain) {
   let chart: ReturnType<typeof navigationDisplay> | undefined;
   let track: Navigation["track"] | undefined;
   const panel = new T.Group();
-  panel.position.set(0, 0.915, -0.481);
-  panel.scale.setScalar(0.69);
-  panel.rotation.x = -0.64;
+  panel.position.set(0, 0.885, -0.475);
+  panel.scale.setScalar(0.56);
+  panel.rotation.x = -0.7;
   parent.add(panel);
   // The cradle sits between the knees and is pitched toward the eye.
   // Leave the entire LCD visible in the close instrument view.

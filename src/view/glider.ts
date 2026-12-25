@@ -27,6 +27,7 @@ import {
   pilotLimb,
   pilotKnee,
   pilotCuff,
+  closureTab,
   vec,
 } from "./gear";
 import { suspensionCords, webbing } from "./harness-materials";
@@ -150,6 +151,11 @@ export function glider(scene: T.Scene, world: Terrain) {
     const elbowJoint = pad(body, fabric.jacket, 0, 0, 0, 0.071, 0.068, 0.074);
     const forearm = tube(body, fabric.jacketPanels, pilotLimb("forearm", side));
     const cuff = tube(body, fabric.cuff, pilotCuff(side));
+    const tab = tube(
+      body,
+      fabric.glove,
+      closureTab(0.0645, -side * 0.39, 0.5, -0.12, 0.27),
+    );
     const cuffBase = vec(0, 0, 0);
     const cuffEnd = vec(0, 0, 0);
     const shoulderPoint = vec(0, 0, 0);
@@ -196,9 +202,10 @@ export function glider(scene: T.Scene, world: Terrain) {
       elbowJoint.position.copy(elbow);
       forearm(elbow, wrist);
       cuff(
-        cuffBase.lerpVectors(elbow, wrist, 0.83),
-        cuffEnd.lerpVectors(elbow, wrist, 1.025),
+        cuffBase.lerpVectors(elbow, wrist, 0.78),
+        cuffEnd.lerpVectors(elbow, wrist, 0.975),
       );
+      tab(cuffBase, cuffEnd);
       control(knot, rig.guide);
     });
     for (let i = 1; i < cellCount / 2; i += 4) {

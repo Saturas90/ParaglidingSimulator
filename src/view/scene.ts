@@ -139,10 +139,10 @@ export function createScene(
           // Look at the mounted screen even during a reverse inflation.
           // Allow room for the entire housing in portrait windows.
           camera.quaternion.copy(harness(s));
-          camera.rotateX(-0.62);
+          camera.rotateX(-0.7);
           camera.fov = Math.max(
-            32,
-            (2 * Math.atan(0.33 / camera.aspect)) / rad,
+            26,
+            (2 * Math.atan(0.265 / camera.aspect)) / rad,
           );
         } else {
           camera.quaternion.copy(pose.rotation);

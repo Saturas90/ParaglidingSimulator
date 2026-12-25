@@ -26,7 +26,7 @@ const panHinge = new Vector3(0, 0.49, 0.108);
 function legPose(side: -1 | 1) {
   const hip = new Vector3(side * 0.129, 0.59, 0);
   const knee = new Vector3(side * 0.228, 0.819 + side * 0.006, -0.51);
-  const ankle = new Vector3(side * 0.148, 0.589 - side * 0.008, -0.97);
+  const ankle = new Vector3(side * 0.185, 0.66 - side * 0.008, -1.003);
   const thigh = knee.clone().sub(hip);
   const shin = ankle.clone().sub(knee);
   const result = {

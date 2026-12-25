@@ -314,9 +314,9 @@ export function pilotFabrics(reflection: T.Texture) {
     knee: material(knee, 0x56575f, 1, 0.95, true),
     glove: material(grip, 0x353639, 0.94, 0.91),
     grip: material(grip, 0x3c3936, 0.92, 1, true),
-    leather: material(leather, 0x736757, 0.94, 0.93, true),
+    leather: material(leather, 0x8b8370, 0.94, 0.93, true),
     sole: material(stretch, 0x514b42, 1, 0.48),
-    lace: material(stretch, 0xab997b, 1, 0.52),
+    lace: material(stretch, 0xcdbb8a, 1, 0.52),
     shell: new T.MeshPhysicalMaterial({
       ...shell,
       color: 0xf7f5ea,

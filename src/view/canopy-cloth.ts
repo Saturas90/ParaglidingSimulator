@@ -237,20 +237,20 @@ export function canopyCloth() {
     dye.addColorStop(stop, colour);
   cloth.fillStyle = dye;
   cloth.fillRect(0, 0, width, height);
-  for (const [x, colour] of [
-    [0.829, "#f9edd8"],
-    [0.862, "#f26414"],
-    [0.91, "#172a46"],
+  // Each edge runs outward from the leading edge to the trailing hem and
+  // on in the same direction across the lower skin. From behind the stripe
+  // reads as one diagonal; the two skins only part at the inlet seam.
+  for (const [leading, trailing, inlet, colour] of [
+    [0.675, 0.8, 0.885, "#f9edd8"],
+    [0.725, 0.85, 0.925, "#f26414"],
+    [0.862, 0.885, 0.935, "#172a46"],
   ] as const) {
     cloth.fillStyle = colour;
     cloth.beginPath();
     cloth.moveTo(width, 0);
-    for (let y = 0; y <= height; y++) {
-      cloth.lineTo(
-        width * (x + 0.038 * Math.cos((y * 2 * Math.PI) / height)),
-        y,
-      );
-    }
+    cloth.lineTo(width * leading, 0);
+    cloth.lineTo(width * trailing, height / 2);
+    cloth.lineTo(width * inlet, height);
     cloth.lineTo(width, height);
     cloth.fill();
   }

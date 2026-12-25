@@ -447,6 +447,148 @@ function chimney(
   box(0.395, 0.325, cap + 0.165, cap + 0.285, tiles, true);
 }
 
+// The pentagonal keep and the plain volumes beside it on the castle rock of
+// Malcesine. Outlines and heights stay those of the survey, only the finish
+// differs from a town house. The choice of the side buildings is by eye.
+const fortress = new Set([
+  "ven-848545-1",
+  "ven-81186-1",
+  "ven-1035503-1",
+  "ven-1997272-1",
+  "ven-600362-1",
+]);
+
+// Bare stone walls, a flat deck and a parapet with swallow-tail merlons.
+function fortify(
+  rings: T.Vector2[][],
+  stone: Faces,
+  low: number,
+  deck: number,
+  sides?: Map<string, number>,
+) {
+  const pale = new T.Color(0xe6dcc6);
+  const foot = pale.clone().multiplyScalar(0.72);
+  const quad = (points: [T.Vector2, number][], color = pale) => {
+    const start = stone.positions.length / 3;
+    const [origin, base] = points[0];
+    for (const [p, height] of points)
+      stone.add(
+        p,
+        height,
+        color,
+        origin.distanceTo(p) / 5,
+        (height - base) / 5,
+      );
+    stone.indices.push(
+      start,
+      start + 1,
+      start + 2,
+      start,
+      start + 2,
+      start + 3,
+    );
+  };
+  flatRoof(rings, stone, deck, pale.clone().multiplyScalar(0.8));
+  const parapet = deck + 0.9;
+  const thickness = 0.45;
+  for (const ring of rings)
+    for (const [i, a] of ring.entries()) {
+      const b = ring[(i + 1) % ring.length];
+      const length = a.distanceTo(b);
+      const other = sides?.get(edgeKey(b, a));
+      if (other !== undefined && other >= deck) continue;
+      const bottom = other ?? low - 0.6;
+      stone.wall(
+        a,
+        b,
+        bottom,
+        parapet,
+        pale,
+        0,
+        length / 5,
+        (parapet - bottom) / 5,
+        other === undefined ? foot : pale,
+      );
+      const along = b.clone().sub(a).divideScalar(length);
+      const inward = new T.Vector2(-along.y, along.x).multiplyScalar(thickness);
+      const at = (s: number, inside = false) => {
+        const p = a.clone().addScaledVector(along, s);
+        return inside ? p.add(inward) : p;
+      };
+      quad([
+        [at(length, true), deck],
+        [at(0, true), deck],
+        [at(0, true), parapet],
+        [at(length, true), parapet],
+      ]);
+      quad([
+        [at(0), parapet],
+        [at(length), parapet],
+        [at(length, true), parapet],
+        [at(0, true), parapet],
+      ]);
+      // Arrow slits, set a hand's breadth in front of the wall plane.
+      if (length > 3.5)
+        for (let h = deck - 3.2; h > low + 5; h -= 6.4) {
+          const middle = length / 2;
+          const slit = (s: number) => at(s).addScaledVector(inward, -0.08);
+          quad(
+            [
+              [slit(middle - 0.24), h - 0.8],
+              [slit(middle + 0.24), h - 0.8],
+              [slit(middle + 0.24), h + 0.8],
+              [slit(middle - 0.24), h + 0.8],
+            ],
+            new T.Color(0x2b2622),
+          );
+        }
+      const count = Math.max(1, Math.round(length / 2.1));
+      const pitch = length / count;
+      for (let k = 0; k < count; k++) {
+        const from = (k + 0.21) * pitch;
+        const to = (k + 0.79) * pitch;
+        const middle = (from + to) / 2;
+        const horn = parapet + 1.35;
+        const notch = horn - 0.5;
+        for (const [s, e, hs, he] of [
+          [from, middle, horn, notch],
+          [middle, to, notch, horn],
+        ]) {
+          quad([
+            [at(s), parapet],
+            [at(e), parapet],
+            [at(e), he],
+            [at(s), hs],
+          ]);
+          quad([
+            [at(e, true), parapet],
+            [at(s, true), parapet],
+            [at(s, true), hs],
+            [at(e, true), he],
+          ]);
+          quad([
+            [at(s), hs],
+            [at(e), he],
+            [at(e, true), he],
+            [at(s, true), hs],
+          ]);
+        }
+        quad([
+          [at(from, true), parapet],
+          [at(from), parapet],
+          [at(from), horn],
+          [at(from, true), horn],
+        ]);
+        quad([
+          [at(to), parapet],
+          [at(to, true), parapet],
+          [at(to, true), horn],
+          [at(to), horn],
+        ]);
+      }
+    }
+}
+
 function variation(id: string) {
   let seed = 0;
   for (const c of id) seed = (Math.imul(seed, 31) + c.charCodeAt(0)) >>> 0;
@@ -585,6 +727,11 @@ export function buildFootprints(
       details.parts += units.length;
       for (const unit of units) {
         if (unit.raised) details.raised++;
+        if (fortress.has(building.id)) {
+          fortify(unit.rings, faces[0], unit.low, unit.eaves, sides);
+          details.flat++;
+          continue;
+        }
         renderVolume(unit, faces, layers.partRoofs?.get(unit.id), sides);
       }
     } else {
@@ -594,6 +741,11 @@ export function buildFootprints(
       const rise = profile?.height ?? estimated * (2.9 + (seed % 13) * 0.035);
       const eaves = Math.max(low + rise, high + 0.9);
       if (eaves > low + rise) details.raised++;
+      if (fortress.has(building.id)) {
+        fortify(rings, faces[0], low, eaves);
+        details.flat++;
+        continue;
+      }
       renderVolume(
         { id: building.id, rings, low, eaves, rise },
         faces,
