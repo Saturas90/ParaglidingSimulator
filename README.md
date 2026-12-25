@@ -6,11 +6,17 @@ This test version is a game and is neither a certified simulator nor flight trai
 
 Fliege allein über den Gardasee, suche Aufwind am Monte Baldo und lande deinen Schirm selbst auf der Landewiese. Das Spiel ist eine Testversion und dient weder als zertifizierter Simulator noch als Flugausbildung. Gelände, Wetter und Instrumente sind vereinfacht und nicht für die reale Navigation geeignet. Du brauchst kein Konto, persönliche Flugdaten bleiben lokal. Ein öffentliches Spiel und ein Download sind noch nicht veröffentlicht.
 
+[Quick start / Schnellstart](#quick-start--schnellstart)
+
+![Paraglider flying above Monte Baldo and Lake Garda / Gleitschirm über Monte Baldo und Gardasee](docs/screenshots/monte-baldo.jpg)
+
+*Monte Baldo and Lake Garda / Monte Baldo und Gardasee*
+
 ## Quick start / Schnellstart
 
-Install Git and Node.js **24.14.0 or newer** with npm. You also need a browser with **WebGL 2** and graphics acceleration. The `main` branch contains only this guide. Run the commands below in a terminal to clone the code branch into a free `ParaglidingSimulator` folder.
+Install Git and Node.js **24.14.0 or newer** with npm. You also need a browser with **WebGL 2** and graphics acceleration. The `main` branch contains this guide and screenshots. Run the commands below in a terminal to clone the code branch into a free `ParaglidingSimulator` folder.
 
-Installiere Git und Node.js **ab 24.14.0** mit npm. Du brauchst außerdem einen Browser mit **WebGL 2** und aktivierter Grafikbeschleunigung. Der Branch `main` enthält nur diese Anleitung. Führe die Befehle im Terminal aus, um den Code-Branch in einen freien Ordner `ParaglidingSimulator` zu klonen.
+Installiere Git und Node.js **ab 24.14.0** mit npm. Du brauchst außerdem einen Browser mit **WebGL 2** und aktivierter Grafikbeschleunigung. Der Branch `main` enthält diese Anleitung und Screenshots. Führe die Befehle im Terminal aus, um den Code-Branch in einen freien Ordner `ParaglidingSimulator` zu klonen.
 
 ```sh
 git clone --branch issue-0008-thermal-assistant --single-branch https://github.com/Saturas90/ParaglidingSimulator.git
@@ -24,6 +30,15 @@ Open the local address printed by Vite, including `/ParaglidingSimulator/`. For 
 Öffne die lokale Adresse, die Vite im Terminal ausgibt, einschließlich `/ParaglidingSimulator/`. Lass das Terminal beim Spielen geöffnet. Für einen späteren Start öffne ein Terminal im geklonten Ordner und führe `npm run dev` aus.
 
 ## First flight / Erster Flug
+
+<table>
+<tr>
+<td><a href="docs/screenshots/thermal-map.jpg"><img src="docs/screenshots/thermal-map.jpg" alt="Thermal flight with harness map / Thermikflug mit Gurtzeugkarte"></a><br>Thermals and map / Thermik und Karte</td>
+<td><a href="docs/screenshots/evening-approach.jpg"><img src="docs/screenshots/evening-approach.jpg" alt="Evening approach to the lakeside landing field / Abendlicher Anflug auf die Landewiese am See"></a><br>Evening approach / Anflug am Abend</td>
+</tr>
+</table>
+
+Gameplay 0.23.0 · [Scenery credits / Quellen der Landschaftsdaten](https://github.com/Saturas90/ParaglidingSimulator/blob/issue-0008-thermal-assistant/THIRD_PARTY_NOTICES.md) · © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · Regione del Veneto · Modified elevation data / veränderte Höhendaten – TINITALY 1.1 (INGV), Copernicus GLO-30
 
 If the game opens in German, select EN to switch to English, then choose **Start flight in the air** or **Practice landing**. Try a gentle turn with Q or E. Hold 1, 3 or S to release the brakes until you reach the desired setting. Releasing a brake key keeps its current setting.
 
