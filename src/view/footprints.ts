@@ -491,8 +491,22 @@ function fortify(
   flatRoof(rings, stone, deck, pale.clone().multiplyScalar(0.8));
   const parapet = deck + 0.9;
   const thickness = 0.45;
-  for (const ring of rings)
+  for (const ring of rings) {
+    // Mitred inner corners, so neighbouring parapets meet without overlap.
+    const inner = ring.map((p, i) => {
+      const before = p
+        .clone()
+        .sub(ring[(i + ring.length - 1) % ring.length])
+        .normalize();
+      const after = ring[(i + 1) % ring.length].clone().sub(p).normalize();
+      const scale = thickness / Math.max(0.35, 1 + before.dot(after));
+      return new T.Vector2(-before.y - after.y, before.x + after.x)
+        .multiplyScalar(scale)
+        .add(p);
+    });
     for (const [i, a] of ring.entries()) {
+      const innerA = inner[i];
+      const innerB = inner[(i + 1) % ring.length];
       const b = ring[(i + 1) % ring.length];
       const length = a.distanceTo(b);
       const other = sides?.get(edgeKey(b, a));
@@ -516,16 +530,16 @@ function fortify(
         return inside ? p.add(inward) : p;
       };
       quad([
-        [at(length, true), deck],
-        [at(0, true), deck],
-        [at(0, true), parapet],
-        [at(length, true), parapet],
+        [innerB, deck],
+        [innerA, deck],
+        [innerA, parapet],
+        [innerB, parapet],
       ]);
       quad([
         [at(0), parapet],
         [at(length), parapet],
-        [at(length, true), parapet],
-        [at(0, true), parapet],
+        [innerB, parapet],
+        [innerA, parapet],
       ]);
       // Arrow slits, set a hand's breadth in front of the wall plane.
       if (length > 3.5)
@@ -542,6 +556,8 @@ function fortify(
             new T.Color(0x2b2622),
           );
         }
+      // Rounded walls consist of short facets, too narrow for a merlon.
+      if (length < 1.2) continue;
       const count = Math.max(1, Math.round(length / 2.1));
       const pitch = length / count;
       for (let k = 0; k < count; k++) {
@@ -587,6 +603,7 @@ function fortify(
         ]);
       }
     }
+  }
 }
 
 function variation(id: string) {

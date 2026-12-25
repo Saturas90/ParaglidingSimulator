@@ -119,7 +119,7 @@ export function glider(scene: T.Scene, world: Terrain) {
     const thigh = tube(body, fabric.pants, pilotLimb("thigh", side));
     const shin = tube(body, fabric.pants, pilotLimb("shin", side));
     const foot = boot(body, fabric);
-    const restAxis = vec(side * 0.019, -side * 0.008, -0.97).normalize();
+    const restAxis = vec(side * 0.056, 0.07 - side * 0.008, -1.003).normalize();
     const ankleAxis = vec(0, 0, 0);
     limbs.push(() => {
       const { hip, knee, ankle, footPitch, footYaw } =

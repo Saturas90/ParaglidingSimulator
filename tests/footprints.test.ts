@@ -161,6 +161,54 @@ it("finishes the castle keep in stone on its surveyed outline and height", async
   }
 });
 
+it("leaves out the castle parapet where a lower part meets a higher one", async () => {
+  const { terrain, buildings, profiles, parts } = await scenery("monte-baldo");
+  const id = "ven-81186-1";
+  const units = parts!.get(id)!;
+  expect(units).toHaveLength(2);
+  const scene = new Scene();
+  buildFootprints(
+    scene,
+    terrain,
+    {
+      ...buildings!,
+      buildings: buildings!.buildings.filter((b) => b.id === id),
+    },
+    { profiles, parts },
+  );
+  scene.updateMatrixWorld(true);
+  const down = (x: number, y: number) =>
+    new Raycaster(
+      new Vector3(x, 3000, -y),
+      new Vector3(0, -1, 0),
+    ).intersectObjects(scene.children, true)[0].point.y;
+  // Sample both sides of the longest wall shared by the two parts.
+  const edges = units.map(({ rings: [ring] }) =>
+    ring.map((a, i) => [a, ring[(i + 1) % ring.length]] as const),
+  );
+  const same = (p: readonly number[], q: readonly number[]) =>
+    p[0] === q[0] && p[1] === q[1];
+  const shared = edges[0]
+    .filter(([a, b]) => edges[1].some(([c, d]) => same(a, d) && same(b, c)))
+    .sort(
+      ([a, b], [c, d]) =>
+        Math.hypot(d[0] - c[0], d[1] - c[1]) -
+        Math.hypot(b[0] - a[0], b[1] - a[1]),
+    );
+  expect(shared.length).toBeGreaterThan(0);
+  const [[a, b]] = shared;
+  const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const at = (offset: number) =>
+    down(
+      (a[0] + b[0]) / 2 - ((b[1] - a[1]) / length) * offset,
+      (a[1] + b[1]) / 2 + ((b[0] - a[0]) / length) * offset,
+    );
+  const [low, high] = at(0.8) < at(-0.8) ? [1, -1] : [-1, 1];
+  expect(at(high * 0.8) - at(low * 0.8)).toBeGreaterThan(1);
+  expect(at(low * 0.2)).toBeCloseTo(at(low * 0.8), 3);
+  expect(at(high * 0.2) - at(high * 0.8)).toBeGreaterThan(0.85);
+});
+
 it("keeps a terrain-only area independent of the building layer and rejects other asset paths", async () => {
   const { terrain, buildings } = await scenery("test");
   expect(buildings).toBeUndefined();
