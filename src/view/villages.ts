@@ -28,7 +28,7 @@ type LaneKind = "road" | "alley" | "promenade";
 
 const box = new T.BoxGeometry();
 const wallColors = [
-  0xe8c99b, 0xd2a27d, 0xd9c3a8, 0xf0dfc4, 0xc9907c, 0xcdad83, 0xe5ddd0,
+  0xe8cdab, 0xe5b78f, 0xd9c3a8, 0xf0e3ce, 0xd1a190, 0xd7b18b, 0xe5ddd0,
 ];
 const roofColors = [0xbb653d, 0xb15336, 0xcc8050, 0x895746, 0xb77858, 0xc88d65];
 const up = [0, 0.18, 0.42, 0.61, 0.82, 1];
@@ -54,7 +54,7 @@ function ridgeRoof(ridge: number) {
     for (const i of useX ? [a, b, d, a, d, rest[0]] : [a, b, d]) {
       const [x, y, z] = points[i];
       positions.push(x, y, z);
-      uvs.push((useX ? x : z) + 0.5, y);
+      uvs.push(((useX ? x : z) + 0.5) * (useX ? 1.65 : 1.25) + ridge, y * 0.92);
     }
   }
   const geo = new T.BufferGeometry();

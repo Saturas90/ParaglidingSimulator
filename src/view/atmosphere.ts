@@ -25,6 +25,9 @@ function cloudTexture() {
 export function atmosphere() {
   return {
     quality: new T.Uniform(2),
+    distantMatrix: new T.Uniform(new T.Matrix4()),
+    distantMap: new T.Uniform<T.DepthTexture | null>(null),
+    distantTexel: new T.Uniform(0),
     sunDir: new T.Uniform(new T.Vector3(-0.465, 0.714, 0.524).normalize()),
     warmth: new T.Uniform(0),
     time: new T.Uniform(0),
@@ -73,10 +76,10 @@ export function sunlight(
     right.set(dir.z, 0, -dir.x).normalize();
     up.crossVectors(dir, right);
     sun.color.setHex(morning ? 0xffd2a6 : evening ? 0xffac68 : 0xffeed7);
-    sun.intensity = evening ? 2.75 : 2.48;
-    ambient.color.setHex(morning ? 0xffede5 : evening ? 0xffddda : 0xfffafa);
+    sun.intensity = evening ? 3.08 : 2.96;
+    ambient.color.setHex(morning ? 0xe7ebff : evening ? 0xf3dded : 0xdeeaff);
     ambient.groundColor.setHex(evening ? 0x8c86ab : 0x9ca5c3);
-    ambient.intensity = morning ? 1.89 : evening ? 1.52 : 2.07;
+    ambient.intensity = morning ? 1.78 : evening ? 1.41 : 1.84;
     scene.fog?.color.setHex(evening ? 0xd4b4ac : morning ? 0xc1ccda : 0xaccce2);
     sun.castShadow = renderer.shadowMap.enabled = sky.quality.value >= 2;
     const resolution = Math.min(

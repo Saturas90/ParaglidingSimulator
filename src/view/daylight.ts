@@ -6,6 +6,7 @@ import { airShader, skyShader, type Atmosphere } from "./atmosphere";
 import { slopeShader } from "./slopes";
 import { lakeShader } from "./lake";
 import { forestShader } from "./vegetation";
+import { distantShadowShader } from "./distant-shadows";
 import { reliefTexture } from "./relief";
 
 // The sky, terrain and field shaders share an sRGB palette. All noise is
@@ -49,8 +50,11 @@ const shadowFragment = `
   uniform bool receiveShadow;
   #include <shadowmap_pars_fragment>
   #include <shadowmask_pars_fragment>
+  ${distantShadowShader}
   float directLight(vec3 worldPoint){
-    return mix(getShadowMask(),1.,smoothstep(80.,108.,distance(cameraPosition,worldPoint)));
+    float farWeight=smoothstep(80.,108.,distance(cameraPosition,worldPoint));
+    float light=farWeight>0. ? 1.-.78*wideShadow(worldPoint) : 1.;
+    return mix(getShadowMask(),light,farWeight);
   }
 `;
 
@@ -313,8 +317,8 @@ export function terrainMaterial(air: Atmosphere, layers: Layers = {}) {
           ground*=1.-.33*yard;
         }
         float sunlight=cloudShade(pos)*directLight(pos);
-        vec3 direct=mix(vec3(.905,.829,.692),vec3(1.47,.823,.413),warmth)*sun*sunlight;
-        vec3 ambient=mix(vec3(.363,.423,.498),vec3(.385,.336,.414),warmth);
+        vec3 direct=mix(vec3(.997,.91,.763),vec3(1.47,.823,.413),warmth)*sun*sunlight;
+        vec3 ambient=mix(vec3(.323,.385,.48),vec3(.385,.336,.414),warmth);
         vec3 colour=ground*(ambient+direct)*min(relief,1.08);
         colour+=vec3(.029,.059,.11)*(1.-sun);
         if(wet>-1.8) {
@@ -471,8 +475,8 @@ export function roadMaterial(air: Atmosphere) {
           }
         }
         float sun=max(0.,dot(normalize(norm+vec3(0.,.00001,0.)),sunDir));
-        vec3 ambient=mix(vec3(.427,.468,.535),vec3(.388,.336,.414),warmth);
-        vec3 light=mix(vec3(.89,.84,.73),vec3(1.43,.83,.44),warmth);
+        vec3 ambient=mix(vec3(.385,.435,.521),vec3(.388,.336,.414),warmth);
+        vec3 light=mix(vec3(.95,.9,.78),vec3(1.43,.83,.44),warmth);
         vec3 color=base*(ambient+light*sun*cloudShade(pos)*directLight(pos));
         float haze=1.-exp(-distance(pos,cameraPosition)*.0001);
         gl_FragColor=vec4(mix(color,vec3(.38,.54,.76),haze),alpha);

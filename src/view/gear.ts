@@ -7,6 +7,7 @@ import { navigationDisplay } from "./navigation-display";
 import { drawThermal } from "./thermal-display";
 import { drawDisplay, flightComputer } from "./flight-display";
 import { softForm } from "./pilot-form";
+import type { pilotControls } from "./pilot-controls";
 
 export { pilotCuff, pilotKnee, pilotLimb } from "./pilot-form";
 
@@ -491,41 +492,64 @@ function buckle(body: T.Group, fabric: Fabrics, a: T.Vector3, b: T.Vector3) {
 
 export function risers(
   body: T.Group,
-  ring: T.Vector3,
+  rig: ReturnType<typeof pilotControls>,
   side: number,
   fabric: Fabrics,
   belt: T.Material,
 ) {
+  const { hip, ring, brakeLead, guideMount, guide, direction } = rig;
   const base = vec(side * 0.289, 0.681, -0.387);
-  const hip = vec(side * 0.348, 0.822, -0.456);
-  const junction = vec(side * 0.506, 1.245, -0.527);
-  const upper = ring.clone().add(vec(side * -0.021, -0.105, -0.019));
+  const upper = ring.clone().addScaledVector(direction, -0.105);
   strap(body, belt, base, hip, 0.055);
   strap(body, fabric.thread, base.clone().lerp(hip, 0.34), hip, 0.032, 0.016);
   buckle(body, fabric, base, hip);
   link(body, fabric, hip.x, hip.y, hip.z, -side * 0.37, 1.02);
-  strap(body, belt, hip, junction.clone().lerp(upper, 0.038), 0.041);
-  strap(body, belt, junction.clone().lerp(hip, 0.038), upper, 0.04);
+  strap(body, belt, hip, upper, 0.041);
+  const binding = vec(side * 0.011, 0, -0.012);
   strap(
     body,
     belt,
-    hip
-      .clone()
-      .lerp(junction, 0.74)
-      .add(vec(side * 0.011, 0, -0.012)),
-    upper,
+    hip.clone().lerp(upper, 0.43).add(binding),
+    upper.clone().add(binding),
     0.024,
   );
+  strap(
+    body,
+    fabric.thread,
+    guideMount
+      .clone()
+      .addScaledVector(direction, -0.05)
+      .add(vec(0, 0, 0.007)),
+    guideMount.clone().add(vec(0, 0, 0.007)),
+    0.019,
+    0.006,
+  );
   link(body, fabric, upper.x, upper.y + 0.034, upper.z, -side * 0.23, 0.8);
+  strap(
+    body,
+    belt,
+    guideMount,
+    guide.clone().add(vec(-side * 0.015, 0, 0)),
+    0.024,
+  );
   const keeper = part(
     body,
-    new T.TorusGeometry(0.013, 0.004, 6, 12),
+    new T.TorusGeometry(0.012, 0.0045, 6, 12),
     fabric.steel,
-    junction.x - side * 0.028,
-    junction.y,
-    junction.z + 0.018,
+    guide.x,
+    guide.y,
+    guide.z,
   );
-  keeper.rotation.y = side * 0.35;
+  keeper.quaternion.setFromUnitVectors(vec(0, 0, 1), direction);
+  const fairlead = part(
+    body,
+    new T.TorusGeometry(0.007, 0.0025, 6, 12),
+    fabric.anodized,
+    brakeLead.x,
+    brakeLead.y,
+    brakeLead.z,
+  );
+  fairlead.quaternion.copy(keeper.quaternion);
   for (const [offset, terminal] of [
     [-0.015, fabric.thread],
     [0.002, fabric.steel],
@@ -541,7 +565,6 @@ export function risers(
       0.017,
     );
   }
-  return keeper.position;
 }
 
 export function boot(body: T.Group, fabric: Fabrics) {
@@ -622,10 +645,10 @@ export function glove(
   side: number,
   fabric: Fabrics,
   belt: T.Material,
+  knot: T.Vector3,
 ) {
   const hand = new T.Group();
   body.add(hand);
-  hand.rotation.set(-0.2, -side * 0.2, side * 0.28);
   part(
     hand,
     softForm([
@@ -695,7 +718,7 @@ export function glove(
   );
   closure.rotation.z = side * 0.15;
   const p = [
-    vec(-side * 0.043, 0.061, 0.015),
+    knot.clone(),
     vec(-side * 0.058, -0.018, 0.017),
     vec(-side * 0.106, -0.089, 0.02),
     vec(-side * 0.088, -0.132, 0.027),
@@ -723,7 +746,7 @@ export function glove(
   part(hand, ribbon, web);
   seam(hand, fabric.thread, edges[1], 0.0028, true);
   seam(hand, fabric.harness, edges[0], 0.0026, true);
-  link(hand, fabric, -side * 0.041, 0.072, 0.012, 0, 0.35);
+  link(hand, fabric, knot.x, knot.y, knot.z, 0, 0.35);
   return hand;
 }
 

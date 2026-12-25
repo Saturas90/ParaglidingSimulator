@@ -116,7 +116,7 @@ it("keeps a terrain-only area independent of the building layer and rejects othe
   ).rejects.toThrow("Invalid building asset");
 });
 
-it("places the eave at the surveyed height and slopes the roof inward from all four sides", async () => {
+it("keeps the surveyed eave, slopes the roof inward and sets windows into the facade", async () => {
   const { terrain, buildings, profiles } = await scenery("monte-baldo");
   const ground = new Terrain(
     terrain.area,
@@ -186,6 +186,14 @@ it("places the eave at the surveyed height and slopes the roof inward from all f
   ])
     expect(height(x, y)).toBeCloseTo(106.57, 1);
   expect(height(505, 4.95)).toBeGreaterThan(108);
+  const facade = (x: number, height: number) =>
+    new Raycaster(
+      new Vector3(x, height, 2),
+      new Vector3(0, 0, -1),
+    ).intersectObjects(scene.children, true)[0].point.z;
+  expect(facade(505, 105)).toBeCloseTo(-0.135, 3);
+  expect(facade(506, 105)).toBeCloseTo(0, 3);
+  expect(facade(505, 104)).toBeCloseTo(0, 3);
 });
 
 it.each(["profiles", "roofs"])(

@@ -1,5 +1,7 @@
 # Architecture and model
 
+Version 0.28.0 refines building facades, vegetation and lighting in the local scene. Facade and plant details remain procedural approximations, with vegetation detail varying by distance and graphics quality. High and Ultra use a second shadow map for the settlement and its surroundings. The renderer reuses it until the sun direction or the resolution changes. The pilot model places arms outside the risers and moves the brake grips down parallel to the risers. The pose follows the existing control inputs and has no effect on flight dynamics.
+
 Version 0.24.0 adds an optional local `ortho.bin` to the display layers. The browser and desktop verify the package before decoding its five WebP images. Command-line area checks verify the same package without a browser. The terrain shader samples each layer in local east/north metres, blending from the regional overview to the finest available photograph. Procedural materials remain visible outside the imagery and on steep rock or near shore. Height, water, collision, lift and flight controls continue to use the simulation data alone.
 
 Version 0.22.0 adds local Veneto-derived `vegetation.bin` data for Monte Baldo scenery. Forest and agricultural polygons guide estimated density and rows. Individual mapped points retain their positions where clearance permits. Outside coverage vegetation remains procedural. Existing protected areas and clearances from ways and buildings apply. Vegetation does not affect flight physics. See [area data](area-data.md).

@@ -40,51 +40,103 @@ function texture(
   return map;
 }
 
+const bayWidth = 80;
+const stuccoHeight = 240;
+
+// Pixel bounds of the glazing shared with the mapped facade geometry.
+export const windowOpening = {
+  left: 31 / bayWidth,
+  right: 49 / bayWidth,
+  bottom: 0.31,
+  top: 0.83,
+};
+
 export function stucco(storeys: number, shutterColor = 0, upper = false) {
   return new T.MeshLambertMaterial({
-    map: texture(192, 192, (x, y) => {
-      const tone = 9 * grain(x, y) + 23 * patina(x, y, 13);
-      const bay = x % 64;
-      const floor = Math.floor(y / (192 / storeys));
-      const sill = (y % (192 / storeys)) / (192 / storeys);
-      if (!upper && floor === 0 && x >= 64 && x < 128) {
-        if (bay >= 21 && bay <= 43 && sill < 0.73) {
-          if (bay < 23 || bay > 41 || sill > 0.69) return [186, 172, 148];
-          if (bay === 32 || sill < 0.05) return [74, 56, 41];
-          return [103 + tone, 76 + tone, 61 + tone];
+    map: texture(3 * bayWidth, stuccoHeight, (x, y) => {
+      const bay = Math.floor(x / bayWidth);
+      const u = (x % bayWidth) / bayWidth;
+      const column = Math.abs(u - 0.5);
+      const row = y / (stuccoHeight / storeys);
+      const floor = Math.floor(row);
+      const v = row - floor;
+      const tone = 8 * grain(x, y) + 17 * patina(x, y, 17);
+      const airStain = 11 * patina(x, y, 52);
+      const door = !upper && floor === 0 && bay === 1;
+      const full = (bay === 2 && floor % 2 === 0) || (bay === 1 && floor === 2);
+
+      if (door && column < 0.25 && v < 0.86) {
+        const rise = Math.max(0, v - 0.68) / 0.18;
+        const arch = Math.hypot(column / 0.25, rise);
+        if (arch < 1) {
+          if (arch > 0.82) {
+            const joint =
+              v > 0.68 && Math.floor(10 * Math.atan2(rise, u - 0.5)) % 3 === 0;
+            const stone = 170 + tone - (joint ? 21 : 0);
+            return [stone, stone - 8, stone - 20];
+          }
+          if (column < 0.015 || v < 0.05 || arch > 0.76) return [62, 46, 37];
+          const wood = 72 + tone + (x % 6 === 0 ? 8 : 0);
+          return [wood + 24, wood, wood - 13];
         }
+      } else if (!door) {
+        const { left, right, bottom, top } = windowOpening;
+        const shutters = column < (full ? 0.25 : bay === 0 ? 0.29 : 0.34);
+        if (v > 0.252 && v <= bottom && column < 0.33) {
+          const sill = v > 0.276 ? 212 + tone : 165 + tone;
+          return [sill, sill - 8, sill - 20];
+        }
+        if (v > bottom && v < top && shutters) {
+          const glass = u > left && u < right;
+          if (glass && !full) {
+            if (column < 0.015 || Math.abs(v - 0.585) < 0.019)
+              return [143, 126, 104];
+            const reveal = Math.min(u - left, right - u, top - v);
+            if (reveal < 0.015) return [48, 47, 42];
+            const curtain = bay === 1 && u > 0.54;
+            const reflection = curtain
+              ? 94 + tone
+              : 30 + 28 * (1 - v) + 16 * patina(x + 97, y, 5);
+            return [
+              reflection + (curtain ? 13 : -4),
+              reflection + 1,
+              reflection + (curtain ? -10 : 9),
+            ];
+          }
+          const board = (y + bay + floor) % 4;
+          const wood = (board === 0 ? 49 : board === 1 ? 76 : 64) + tone;
+          if (full && column < 0.017) return [59, 58, 46];
+          if (shutterColor) return [wood + 14, wood - 1, wood - 12];
+          if (bay === 1) return [wood - 9, wood + 13, wood + 20];
+          return [wood - 12, wood + 16, wood - 1];
+        }
+        if (v >= top && v < 0.868 && column < (bay === 1 ? 0.33 : 0.28))
+          return [204 + tone, 196 + tone, 183 + tone];
       }
-      if (sill > 0.32 && sill < 0.79 && bay > 22 && bay < 42) {
-        if (bay === 31 || bay === 32 || (sill > 0.6 && sill < 0.636))
-          return [150, 140, 123];
-        const reflection = (sill - 0.32) * 28 + (bay < 31 ? 5 : 0);
-        return [38 + reflection, 46 + reflection, 53 + reflection];
+      // Lime render is warmer beside wet masonry and darker below each
+      // sill and where the wall meets the sheltered underside of the roof.
+      const plinth = !upper && floor === 0 && v < 0.17;
+      if (plinth) {
+        const course = Math.floor(y / 7);
+        const block = x + (course % 2) * 11;
+        const joint = block % 22 < 2 || y % 7 === 0;
+        const ashlar = 194 + 20 * grain(block >> 3, course) - (joint ? 26 : 0);
+        return [ashlar, ashlar - 4, ashlar - 11];
       }
-      if (sill > 0.29 && sill < 0.805 && bay > 12 && bay < 51) {
-        if (sill < 0.335 || sill > 0.78) return [216, 207, 183];
-        const shutter = y % 4 === 0 ? 48 : 65 + tone * 0.6;
-        return shutterColor
-          ? [shutter + 24, shutter + 1, shutter - 6]
-          : [shutter - 21, shutter + 15, shutter];
-      }
-      if (sill > 0.238 && sill < 0.29 && bay >= 10 && bay < 54)
-        return [187, 176, 154];
-      if ((!upper && y < 14) || x < 10 || x > 181) {
-        const course = Math.floor(y / 5);
-        const block = x + (course % 2) * 6;
-        const edge = block % 12 === 0 || y % 5 === 0;
-        const ashlar = edge ? 184 : 211 + 18 * grain(block >> 2, course);
-        return [ashlar, ashlar - 3, ashlar - 7];
-      }
-      const damp = upper ? 0 : 31 * (1 - T.MathUtils.smoothstep(y, 8, 39));
-      const eave = 28 * T.MathUtils.smoothstep(y, 183, 191);
-      const streak = 12 * patina(x, 0, 4) * T.MathUtils.smoothstep(y, 154, 191);
-      const shaded = 225 + tone - damp - eave - streak;
-      return [shaded, shaded, shaded - 3];
+      const damp = upper ? 0 : 33 * (1 - T.MathUtils.smoothstep(y, 4, 43));
+      const eave =
+        44 * T.MathUtils.smoothstep(y, 0.925 * stuccoHeight, stuccoHeight);
+      const drip = !door
+        ? 20 *
+          (1 - T.MathUtils.smoothstep(column, 0.26, 0.37)) *
+          T.MathUtils.smoothstep(v, 0.12, 0.245) *
+          (v < 0.252 ? 1 : 0)
+        : 0;
+      const shaded = 225 + tone - damp - eave - drip - airStain;
+      return [shaded, shaded, shaded - 4];
     }),
   });
 }
-
 // Broad, weathered party walls exposed above a neighbouring roof.
 // Sample in metres so a tall blank gable never stretches a window texture.
 export function limewash() {
@@ -99,23 +151,46 @@ export function limewash() {
 }
 
 export function roofTile() {
-  return new T.MeshLambertMaterial({
-    map: texture(256, 128, (x, y) => {
-      const tile = x + 0.55 * Math.sin(y * 0.46) + 1;
-      const column = Math.floor(tile / 6);
-      const row = y + (column % 2) * 2;
-      const course = Math.floor(row / 5);
-      const curve = Math.max(0, Math.sin(Math.PI * ((tile % 6) / 6)));
-      const joint = row % 5 === 0 ? 29 : 0;
-      const worn = 53 * patina(x, y, 19);
-      const soot = 21 * patina(x + 67, y + 29, 8);
+  const columns = 32;
+  const courses = 16;
+  const width = columns * 10;
+  const height = courses * 12;
+  const material = new T.MeshLambertMaterial({
+    map: texture(width, height, (x, y) => {
+      // Over-and-under clay tiles. The crowns run downhill and the dark
+      // lip marks the overlap of two courses, rather than a masonry joint.
+      const tile = x / 10;
+      const column = Math.floor(tile);
+      const wave = 0.9 * Math.sin(2 * Math.PI * tile);
+      const stagger = 1.6 * (grain(column, 29) - 0.5);
+      const row = T.MathUtils.euclideanModulo(y + wave + stagger, height);
+      const course = Math.floor(row / 12);
+      const run = (row % 12) / 12;
+      const crown = Math.abs(tile - column - (0.44 + 0.08 * run));
+      const curve = 26 * (1 - T.MathUtils.smoothstep(crown, 0.02, 0.45));
+      const trough = 19 * T.MathUtils.smoothstep(crown, 0.28, 0.54);
+      const lip =
+        26 * (1 - T.MathUtils.smoothstep(run, 0.012, 0.16)) * (1 - crown);
+      const repair = grain(column + 13, course);
+      const patch = patina(x, y, 41);
+      const salt = 15 * patina(x + 73, y + 22, 16);
       const tone =
-        150 + 28 * curve + 45 * grain(column, course) + worn - soot - joint;
-      return [tone, tone - 3 + 0.09 * worn, tone - 5 + 0.24 * worn];
+        170 +
+        curve -
+        trough -
+        lip +
+        18 * repair +
+        32 * patch -
+        12 * (1 - T.MathUtils.smoothstep(repair, 0, 0.11)) +
+        6 * grain(x, y) +
+        salt;
+      const pale = salt * 0.45 + 11 * T.MathUtils.smoothstep(repair, 0.89, 1);
+      return [tone, tone - 3 + pale, tone - 9 + 1.55 * pale];
     }),
   });
+  material.map!.wrapS = material.map!.wrapT = T.RepeatWrapping;
+  return material;
 }
-
 export function masonry() {
   return new T.MeshLambertMaterial({
     map: texture(128, 192, (x, y) => {

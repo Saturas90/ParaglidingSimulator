@@ -78,6 +78,9 @@ export function finishImage(renderer: T.WebGLRenderer, air: Atmosphere) {
           vec2 r=1.85*pixel;
           vec3 adjacent=texture(image,screen+r).rgb+texture(image,screen-r).rgb+
             texture(image,screen+vec2(r.x,-r.y)).rgb+texture(image,screen+vec2(-r.x,r.y)).rgb;
+          // Mild, bounded local contrast preserves fine roof and foliage
+          // detail without bright outlines at high-contrast boundaries.
+          c+=.16*clamp(c-.25*adjacent,vec3(-.055),vec3(.055));
           c+=.053*max(adjacent-vec3(2.42),vec3(0.));
           c*=1.-.39*occlusion();
         }
@@ -88,7 +91,7 @@ export function finishImage(renderer: T.WebGLRenderer, air: Atmosphere) {
           float edge=min(min(sunScreen.x,sunScreen.y),min(1.-sunScreen.x,1.-sunScreen.y));
           c+=vec3(1.,.616,.314)*visibility*smoothstep(0.,.09,edge)*(.11*exp(-dot(delta,delta)*12.));
         }
-        c=mix(vec3(brightness(c)),c,1.065);
+        c=mix(vec3(brightness(c)),c,1.04);
         c*=mix(vec3(1.015,1.,.986),vec3(1.066,.959,.919),warmth);
         c=mix(c,vec3(.012,.024,.051),.062*(1.-smoothstep(.0,.32,brightness(c))));
         gl_FragColor=vec4(clamp(c,0.,1.),1.);

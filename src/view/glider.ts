@@ -6,6 +6,7 @@ import type { Terrain } from "../sim/area";
 import type { Navigation } from "./navigation";
 import { xyz } from "./landscape";
 import { canopyCloth, cellCount, lineRows } from "./canopy-cloth";
+import { pilotControls } from "./pilot-controls";
 import {
   boot,
   fabrics,
@@ -278,46 +279,55 @@ export function glider(scene: T.Scene, world: Terrain) {
       foot.position.copy(heel).add(vec(0, 0.02, -0.05));
       foot.rotation.x = (1 - walking) * 0.34 + walking * sweep * 0.35;
     });
-    const elbow = vec(side * 0.46, 0.79, -0.205),
-      hand = glove(body, side, fabric, belt);
-    const wrist = tube(body, fabric.jacket, pilotLimb("forearm", side)),
-      cuff = tube(body, fabric.jacketTrim, pilotCuff(side));
-    pad(body, fabric.jacket, elbow.x, elbow.y, elbow.z, 0.074, 0.068, 0.074);
-    tube(
-      body,
-      fabric.jacket,
-      pilotLimb("upperArm", side),
-    )(vec(side * 0.165, 1.055, 0), elbow);
-    const ring = vec(side * 0.56, 1.61, -0.485);
-    const guide = risers(body, ring, side, fabric, belt);
+    const rig = pilotControls(side);
+    const { ring, shoulder } = rig;
+    risers(body, rig, side, fabric, belt);
+    const hand = glove(body, side, fabric, belt, rig.knotInGlove);
+    hand.scale.setScalar(rig.gloveScale);
+    const upperArm = tube(body, fabric.jacket, pilotLimb("upperArm", side));
+    const elbowJoint = pad(body, fabric.jacket, 0, 0, 0, 0.071, 0.068, 0.074);
+    const forearm = tube(body, fabric.jacket, pilotLimb("forearm", side));
+    const cuff = tube(body, fabric.jacketTrim, pilotCuff(side));
+    const cuffBase = vec(0, 0, 0);
+    const cuffEnd = vec(0, 0, 0);
     const control = tube(body, cords[1], 0.0038);
-    tube(
-      body,
-      cords[1],
-      0.0032,
-    )(guide, ring.clone().add(vec(-side * 0.023, 0, 0.022)));
+    tube(body, cords[1], 0.0032)(rig.guide, rig.brakeLead);
+    const leader = tube(scene, cords[1], 0.0032, true);
+    const brakeTabs = [0.21875, 0.4375, 0.65625].map((rib) => ({
+      node: foil(side * rib, Math.PI),
+      anchor: vec(0, 0, 0),
+      branch: tube(scene, cords[1], 0.0025, true),
+    }));
+    const brakeFrom = vec(0, 0, 0);
+    const brakeFork = vec(0, 0, 0);
+    lines.push((s) => {
+      brakeFrom.copy(rig.brakeLead).applyMatrix4(body.matrixWorld);
+      brakeFork.set(0, 0, 0);
+      for (const { node, anchor } of brakeTabs) {
+        anchor.copy(point(node, s)).applyMatrix4(canopy.matrixWorld);
+        brakeFork.add(anchor);
+      }
+      brakeFork.multiplyScalar(1 / brakeTabs.length).lerp(brakeFrom, 0.38);
+      const slack = Math.max(0, 1 - s.tension / 0.32);
+      brakeFork.y -= 0.32 * slack;
+      leader(brakeFrom, brakeFork, 0.24 * slack);
+      for (const { anchor, branch } of brakeTabs)
+        branch(brakeFork, anchor, 0.09 * slack);
+    });
     limbs.push((s: Frame) => {
       const brake = side === 1 ? s.controls.right : s.controls.left;
       const pull = s.launch ? (s.controls.risers ?? 0) : 0;
-      const p = vec(
-        side * (0.414 - 0.07 * brake),
-        1.135 - brake * 0.32 + 0.18 * pull,
-        -0.484 + 0.125 * brake,
+      const { knot, hand: palm, grip, elbow, wrist } = rig.pose(brake, pull);
+      hand.position.copy(palm);
+      hand.quaternion.copy(grip);
+      upperArm(shoulder, elbow);
+      elbowJoint.position.copy(elbow);
+      forearm(elbow, wrist);
+      cuff(
+        cuffBase.lerpVectors(elbow, wrist, 0.83),
+        cuffEnd.lerpVectors(elbow, wrist, 1.025),
       );
-      hand.position.copy(p);
-      hand.rotation.set(
-        -0.25 + 0.22 * brake - 0.1 * pull,
-        -side * (0.25 + 0.13 * brake),
-        side * (0.32 - 0.17 * brake),
-      );
-      wrist(elbow, p.clone().lerp(elbow, 0.21));
-      cuff(p.clone().lerp(elbow, 0.095), p.clone().lerp(elbow, 0.245));
-      control(
-        vec(-side * 0.041, 0.072, 0.012)
-          .applyQuaternion(hand.quaternion)
-          .add(p),
-        guide,
-      );
+      control(knot, rig.guide);
     });
     // Two neighbouring rib tabs share a lower suspension line. Compute the
     // fork in world space so the loaded and folded sides can move separately.

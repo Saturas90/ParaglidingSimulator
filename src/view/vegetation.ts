@@ -334,8 +334,36 @@ function treeGeometry(species: Species, detailed: boolean) {
 
 // A repeating leaf-scale relief samples softened cell edges at a distance.
 // It is stored as linear scalar data so it can also modulate bark.
+// A small repeating volume gives the canopy a porous, irregular surface.
+// RGB encodes the outward density gradient, alpha the amount of foliage.
+// Both are sampled in metres, so the tufts stay put when the view changes.
+function leafClusters() {
+  const n = 32;
+  const data = new Uint8Array(4 * n ** 3);
+  const index = (x: number, y: number, z: number) =>
+    4 * (((x + n) % n) + n * (((y + n) % n) + n * ((z + n) % n)));
+  for (let i = 3; i < data.length; i += 4)
+    data[i] = Math.floor(256 * hash(i, 8, 207));
+  const density = (x: number, y: number, z: number) => data[index(x, y, z) + 3];
+  for (let z = 0; z < n; z++)
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        const i = index(x, y, z);
+        data[i] = 128 + 0.5 * (density(x - 1, y, z) - density(x + 1, y, z));
+        data[i + 1] = 128 + 0.5 * (density(x, y - 1, z) - density(x, y + 1, z));
+        data[i + 2] = 128 + 0.5 * (density(x, y, z - 1) - density(x, y, z + 1));
+      }
+  const map = new T.Data3DTexture(data, n, n, n);
+  map.wrapS = map.wrapT = map.wrapR = T.RepeatWrapping;
+  map.generateMipmaps = true;
+  map.minFilter = T.LinearMipmapLinearFilter;
+  map.magFilter = T.LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
+
 function leafTexture() {
-  const size = 128;
+  const size = 256;
   const pixels = new Uint8Array(size * size * 2);
   function periodic(x: number, y: number, cells: number) {
     const u = (x * cells) / size;
@@ -366,39 +394,64 @@ function leafTexture() {
             0.05 * hash(x, y, 671)),
       );
     }
-  // Stamp pointed leaves along five curling shoots into the second channel.
-  for (let i = 0; i < 80; i++) {
-    const stem = i % 5;
-    const depth = 0.11 + 0.8 * hash(i, stem, 500);
-    const a = 0.14 + stem * 0.708 + (hash(i, stem, 937) - 0.5) * 0.63;
-    const x = (0.5 + 0.38 * Math.cos(a) * depth) * size;
-    const y = (0.13 + (0.65 * Math.sin(a) + 0.12) * depth) * size;
-    const radius = (0.036 + 0.03 * hash(i, stem, 219)) * size;
-    const angle = a + (i % 2 ? 0.71 : -0.73);
-    const u = Math.cos(angle);
-    const v = Math.sin(angle);
-    for (
-      let j = Math.max(0, Math.floor(y - radius));
-      j <= Math.min(size - 1, y + radius);
-      j++
-    )
-      for (
-        let k = Math.max(0, Math.floor(x - radius));
-        k <= Math.min(size - 1, x + radius);
-        k++
-      ) {
+  // The red channel tiles across the big lobes. Stamp leaves in pairs
+  // along a stem, with a bright fold down the midrib. Green is a separate
+  // cutout for the shoots that break up the outer edge of the canopy.
+  function blade(
+    x: number,
+    y: number,
+    a: number,
+    radius: number,
+    light: number,
+    cutout: boolean,
+  ) {
+    const u = Math.cos(a),
+      v = Math.sin(a);
+    for (let j = Math.floor(y - radius); j <= y + radius; j++)
+      for (let k = Math.floor(x - radius); k <= x + radius; k++) {
         const along = ((k - x) * u + (j - y) * v) / radius;
         const across = ((j - y) * u - (k - x) * v) / radius;
-        const leaf =
-          1 -
-          T.MathUtils.smoothstep(
-            Math.abs(along) + 3.35 * across * across,
-            0.7,
-            1,
+        const rim = Math.abs(along) + 3.8 * across * across;
+        if (rim >= 1) continue;
+        const opacity = 1 - T.MathUtils.smoothstep(rim, 0.72, 1);
+        const index = 2 * (((k + size) % size) + ((j + size) % size) * size);
+        if (cutout) {
+          pixels[index + 1] = Math.max(
+            pixels[index + 1],
+            Math.round(255 * opacity),
           );
-        const index = 2 * (k + j * size) + 1;
-        pixels[index] = Math.max(pixels[index], Math.round(255 * leaf));
+        } else {
+          const fold = Math.abs(across) < 0.085 ? 40 : across > 0 ? 14 : -14;
+          pixels[index] = Math.round(
+            T.MathUtils.lerp(pixels[index], light + fold, 0.68 * opacity),
+          );
+        }
       }
+  }
+  for (let i = 0; i < 180; i++) {
+    const a = hash(i, 8, 57) * Math.PI * 2;
+    const x = size * hash(i, 1, 39),
+      y = size * hash(i, 5, 85);
+    for (let j = 0; j < 7; j++) {
+      const radius = 5 + hash(i, j, 61) * 6;
+      const tilt = a + (j % 2 ? 0.77 : -0.77);
+      const cx = x + j * 3 * Math.cos(a) + radius * 0.82 * Math.cos(tilt);
+      const cy = y + j * 3 * Math.sin(a) + radius * 0.82 * Math.sin(tilt);
+      blade(cx, cy, tilt, radius, 38 + 168 * hash(i, j, 9), false);
+    }
+  }
+  for (let i = 0; i < 5; i++) {
+    const angle = 0.29 + i * 0.637;
+    for (let j = 0; j < 20; j++) {
+      const t = 0.07 + j * 0.041;
+      const a = angle + 0.13 * Math.sin(4 * t + i);
+      const tilt = a + (j % 2 ? 0.76 : -0.77);
+      const radius = 0.035 + 0.027 * hash(i, j, 219);
+      const x = 0.5 + 0.38 * Math.cos(a) * t + 0.8 * radius * Math.cos(tilt);
+      const y =
+        0.12 + (0.68 * Math.sin(a) + 0.11) * t + 0.8 * radius * Math.sin(tilt);
+      blade(x * size, y * size, tilt, radius * size, 0, true);
+    }
   }
   const map = new T.DataTexture(pixels, size, size, T.RGFormat);
   map.wrapS = map.wrapT = T.RepeatWrapping;
@@ -413,7 +466,7 @@ function leafTexture() {
 // aligned as these meshes give way to a single distant quad.
 const atlasAzimuths = 4;
 const atlasElevations = 6;
-const atlasSize = 64;
+const atlasSize = 96;
 const atlasGutter = 4;
 
 function crownAtlas(species: Species) {
@@ -507,7 +560,7 @@ function crownAtlas(species: Species) {
               wb * position.getY(vertex + 1) +
               wc * position.getY(vertex + 2);
             const canopyLight = T.MathUtils.smoothstep(height, 0.16, 0.88);
-            const leafDetail = 0.7 * patch(x, y, 4) + 0.3 * hash(x, y, 415);
+            const leafDetail = 0.52 * patch(x, y, 5) + 0.48 * hash(x, y, 415);
             const index =
               4 * (col * atlasSize + x + (row * atlasSize + y) * stride);
             data[index] = Math.round(127.5 * (1 + n.dot(right)));
@@ -516,7 +569,7 @@ function crownAtlas(species: Species) {
             data[index + 3] =
               128 +
               Math.round(
-                127 * (0.5 * canopyLight + 0.23 * shade + 0.27 * leafDetail),
+                127 * (0.46 * canopyLight + 0.16 * shade + 0.38 * leafDetail),
               );
           }
         }
@@ -558,10 +611,10 @@ function crownAtlas(species: Species) {
 }
 
 const palette = {
-  wood: { shade: 0x263823, light: 0x648440, bark: 0x635342, scale: 0.85 },
-  fir: { shade: 0x1d3430, light: 0x50684c, bark: 0x584d42, scale: 1.32 },
-  olive: { shade: 0x444c35, light: 0x9ca886, bark: 0x776a57, scale: 1.1 },
-  cypress: { shade: 0x243b2b, light: 0x626e43, bark: 0x594a35, scale: 1.45 },
+  wood: { shade: 0x1e3329, light: 0x6a8548, bark: 0x635342, scale: 0.85 },
+  fir: { shade: 0x18312e, light: 0x507049, bark: 0x584d42, scale: 1.32 },
+  olive: { shade: 0x334538, light: 0x9ca780, bark: 0x776a57, scale: 1.1 },
+  cypress: { shade: 0x182b24, light: 0x5e733f, bark: 0x594a35, scale: 1.45 },
   vine: { shade: 0x374726, light: 0x808d47, bark: 0x65523b, scale: 0.73 },
 };
 
@@ -584,14 +637,18 @@ const foliageLighting = `
   uniform vec3 foliageShade;
   uniform vec3 foliageLight;
   ${airShader}
-  vec3 crownColour(vec3 normal,vec3 tint,float dapple,float exposure){
+  vec3 crownColour(vec3 normal,vec3 viewDir,vec3 tint,float dapple,float exposure){
     float incidence=dot(normal,sunDir);
-    float direct=smoothstep(-.30,.84,incidence+.48*(dapple-.5));
-    float through=smoothstep(-.35,.67,normal.y)*smoothstep(.42,.85,dapple);
-    vec3 shaded=foliageShade*(.82+.31*dapple);
-    vec3 lit=foliageLight*(.86+.25*dapple);
-    lit+=vec3(.039,.035,.01)*through;
-    return mix(shaded,lit,.13+.87*direct)*tint*exposure;
+    float direct=smoothstep(-.28,.88,incidence+.72*(dapple-.5));
+    float againstSun=pow(max(0.,dot(-viewDir,sunDir)),3.);
+    float rim=1.-abs(dot(viewDir,normal));
+    float through=(.13+.87*againstSun)*smoothstep(.2,.94,rim)*(.3+.7*dapple);
+    float sky=smoothstep(-.67,.67,normal.y);
+    vec3 shaded=foliageShade*(.66+.3*sky+.34*dapple);
+    vec3 lit=foliageLight*(.72+.54*dapple);
+    lit+=vec3(.09,.076,.027)*sky*smoothstep(.57,1.,dapple);
+    vec3 leaves=mix(shaded,lit,.09+.91*direct)*tint;
+    return (leaves+vec3(.32,.23,.062)*through)*exposure;
   }
   vec3 crownAir(vec3 colour,vec3 position,float distanceToTree){
     colour*=.52+.48*cloudShade(position);
@@ -617,6 +674,7 @@ function distantMaterial(species: Species, air: Atmosphere) {
     vertexShader: `
       uniform float quality;
       ${atlasGrid}
+      uniform vec3 sunDir;
       attribute vec4 batchBounds;
       varying vec3 crownPoint;
       varying vec3 crownRight;
@@ -626,17 +684,23 @@ function distantMaterial(species: Species, air: Atmosphere) {
       varying vec2 atlasUV;
       varying vec2 horizontalOffset;
       void main(){
+        #ifndef SUN_VIEW
         float distanceToGroup=length(cameraPosition-batchBounds.xyz)-.34*batchBounds.w;
         float geometryRange=420.+100.*quality;
         if(distanceToGroup<geometryRange || distanceToGroup>4700.+1133.*quality){
           gl_Position=vec4(0.,0.,2.,1.);
           return;
         }
+        #endif
         vec3 center=(instanceMatrix*vec4(0.,.5,0.,1.)).xyz;
         mat3 basis=mat3(instanceMatrix);
         vec3 dimensions=vec3(length(basis[0]),length(basis[1]),length(basis[2]));
         vec3 invSquare=1./(dimensions*dimensions);
-        vec3 eye=normalize((cameraPosition-center)*basis*invSquare);
+        #ifdef SUN_VIEW
+          vec3 eye=normalize(sunDir*basis*invSquare);
+        #else
+          vec3 eye=normalize((cameraPosition-center)*basis*invSquare);
+        #endif
         vec3 axis=vec3(eye.z,0.,-eye.x);
         vec3 right=length(axis)>.0001 ? normalize(axis) : vec3(1.,0.,0.);
         vec3 up=cross(eye,right);
@@ -667,21 +731,26 @@ function distantMaterial(species: Species, air: Atmosphere) {
       void main(){
         vec4 texel=texture2D(atlas,atlasUV);
         if(texel.a<.32 || dot(horizontalOffset,horizontalOffset)>${atlasRadius * atlasRadius}) discard;
+        #ifdef SUN_VIEW
+          gl_FragColor=vec4(1.);
+        #else
         vec3 shape=texel.rgb*2.-1.;
         vec3 normal=normalize(shape.x*crownRight+shape.y*crownUp+shape.z*crownEye);
         float exposure=mix(.66,.99,smoothstep(.48,.93,texel.a));
-        float detail=clamp((texel.a-.53)*2.1,0.,1.);
-        vec3 colour=crownColour(normal,tint,detail,exposure);
+        float detail=clamp((texel.a-.69)*2.7,0.,1.);
+        vec3 colour=crownColour(normal,normalize(cameraPosition-crownPoint),tint,detail,exposure);
         colour=crownAir(colour,crownPoint,length(crownPoint-cameraPosition));
         gl_FragColor=vec4(colour,1.);
         gl_FragColor.rgb=sRGBTransferEOTF(gl_FragColor).rgb;
         #include <colorspace_fragment>
+        #endif
       }`,
   });
 }
 
 function crownMaterial(
   texture: T.DataTexture,
+  clusters: T.Data3DTexture,
   species: Species,
   air: Atmosphere,
 ) {
@@ -689,6 +758,7 @@ function crownMaterial(
     side: T.DoubleSide,
     uniforms: {
       leaf: { value: texture },
+      clusters: { value: clusters },
       ...foliageUniforms(species, air),
     },
     vertexShader: `
@@ -718,6 +788,7 @@ function crownMaterial(
       }`,
     fragmentShader: `
       uniform sampler2D leaf;
+      uniform highp sampler3D clusters;
       uniform vec3 barkColour;
       uniform float leafScale;
       ${foliageLighting}
@@ -747,10 +818,19 @@ function crownMaterial(
             float triplanar=dot(blend,vec3(texture2D(leaf,p.zy).r,detail,texture2D(leaf,p.xy).r));
             detail=mix(triplanar,detail,smoothstep(165.+47.*quality,210.+47.*quality,distanceToTree));
           }
-          float dapple=smoothstep(.25,.74,detail);
+          vec3 viewDir=normalize(cameraPosition-treePosition);
+          vec4 tuft=texture(clusters,treePosition*(.248*leafScale));
+          float edge=1.-abs(dot(n,viewDir));
+          float resolved=1.-smoothstep(95.,285.,distanceToTree);
+          // Loose outer leaves partly reveal the darker inner branches.
+          float density=.67*tuft.a+.33*detail;
+          if(tone.x<1.5 && density < resolved*(.311+.221*edge*edge)) discard;
+          vec3 slope=tuft.rgb*2.-1.;
+          n=normalize(n+1.36*(slope-n*dot(n,slope)));
+          float dapple=smoothstep(.3,.72,.64*detail+.36*tuft.a);
           float occlusion=.65+.35*smoothstep(.16,.88,height);
           if(tone.x>1.5) n=normalize(mix(n,vec3(0.,1.,0.),.23));
-          colour=crownColour(n,tint,dapple,occlusion*tone.y);
+          colour=crownColour(n,viewDir,tint,dapple,occlusion*tone.y);
         }
         colour=crownAir(colour,treePosition,distanceToTree);
         gl_FragColor=vec4(colour,1.);
@@ -1254,8 +1334,9 @@ function groundShadows(
   world: Terrain,
   trees: Tree[],
   sunDir: T.Vector3,
-  quality: T.Uniform<number>,
+  air: Atmosphere,
 ) {
+  const { quality, distantMatrix, distantTexel } = air;
   const coords: number[] = [];
   const shade: number[] = [];
   const contact: number[] = [];
@@ -1352,9 +1433,11 @@ function groundShadows(
       transparent: true,
       depthWrite: false,
       side: T.DoubleSide,
-      uniforms: { quality },
+      uniforms: { quality, distantMatrix, distantTexel },
       vertexShader: `
         uniform float quality;
+        uniform mat4 distantMatrix;
+        uniform float distantTexel;
         attribute float opacity;
         attribute float contact;
         varying float shadow;
@@ -1362,6 +1445,11 @@ function groundShadows(
           float distanceToCamera=length(position-cameraPosition);
           float range=630.+207.*quality;
           float baked=(1.-step(2.,quality))+.99*step(2.,quality)*smoothstep(75.,126.,distanceToCamera);
+          if(distantTexel>0.){
+            vec2 uv=(distantMatrix*vec4(position,1.)).xy*.5+.5;
+            vec2 inset=min(uv,1.-uv);
+            baked*=1.-smoothstep(0.,.027,min(inset.x,inset.y));
+          }
           shadow=opacity*(1.-smoothstep(.42*range,range,distanceToCamera))*mix(baked,1.,contact);
           gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
         }`,
@@ -1430,10 +1518,12 @@ export function plantTrees(
     sunDir: { value: sunDir },
   } = air;
   const texture = leafTexture();
+  const clumps = leafClusters();
   const types = Object.keys(crowns) as Species[];
   const materials = Object.fromEntries(
     types.map(
-      (species) => [species, crownMaterial(texture, species, air)] as const,
+      (species) =>
+        [species, crownMaterial(texture, clumps, species, air)] as const,
     ),
   );
   const depth = foliageDepth(texture);
@@ -1513,10 +1603,20 @@ export function plantTrees(
       dummy.scale.set(tree.width, tree.height, tree.depth ?? tree.width);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
-      const variant = (tree.tint - 0.96) * 0.53;
+      // Share a local hue between neighbours, with variation inside
+      // each stand. The same tint follows the tree through every LOD.
+      const stand = patch(tree.x, tree.y, 85) - 0.5;
+      const variant =
+        (tree.tint - 0.97) * 0.48 +
+        stand * 0.25 +
+        0.125 * (hash(tree.x, tree.y, 93) - 0.5);
       mesh.setColorAt(
         i,
-        tint.setRGB(tree.tint + variant, tree.tint, tree.tint - variant),
+        tint.setRGB(
+          tree.tint + variant,
+          tree.tint - 0.032 * stand,
+          tree.tint - variant * 0.86,
+        ),
       );
       far.mesh.setMatrixAt(far.mesh.count, dummy.matrix);
       far.mesh.setColorAt(far.mesh.count++, tint);
@@ -1531,7 +1631,7 @@ export function plantTrees(
     batches.push({ mesh, lod, bounds });
   }
   const printedSun = sunDir.clone();
-  let shadows = groundShadows(world, trees, printedSun, quality);
+  let shadows = groundShadows(world, trees, printedSun, air);
   canopy.add(shadows);
   scene.add(canopy);
   function update(camera: T.Camera) {
@@ -1542,7 +1642,7 @@ export function plantTrees(
       canopy.remove(shadows);
       shadows.geometry.dispose();
       shadows.material.dispose();
-      shadows = groundShadows(world, trees, printedSun, quality);
+      shadows = groundShadows(world, trees, printedSun, air);
       canopy.add(shadows);
     }
     for (const { mesh, lod, bounds } of batches) {

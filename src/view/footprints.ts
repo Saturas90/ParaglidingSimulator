@@ -5,7 +5,13 @@ import { edgeKey, leanTo, subdivide } from "./volumes";
 import type { Roof } from "./roof-data";
 import { roofTint } from "./photo-fit";
 import type { BuildingData } from "./building-data";
-import { limewash, masonry, roofTile, stucco } from "./village-materials";
+import {
+  limewash,
+  masonry,
+  roofTile,
+  stucco,
+  windowOpening,
+} from "./village-materials";
 
 type Footprint = BuildingData["buildings"][number];
 
@@ -60,10 +66,11 @@ class Faces {
     u1: number,
     v: number,
     baseTint = color,
+    v0 = 0,
   ) {
     const i = this.positions.length / 3;
-    this.add(a, low, baseTint, u0, 0);
-    this.add(b, low, baseTint, u1, 0);
+    this.add(a, low, baseTint, u0, v0);
+    this.add(b, low, baseTint, u1, v0);
     this.add(b, top, color, u1, v);
     this.add(a, top, color, u0, v);
     this.indices.push(i, i + 1, i + 2, i, i + 2, i + 3);
@@ -82,6 +89,100 @@ class Faces {
   }
 }
 
+// Build the middle storey's openings in the wall batch. A narrow web,
+// corner or courtyard can make an inset unsafe, so check the back of each
+// opening against its volume before adding the jambs, head and stone sill.
+function recessedStorey(
+  plaster: Faces,
+  reveal: Faces,
+  a: T.Vector2,
+  b: T.Vector2,
+  outline: Point[],
+  low: number,
+  high: number,
+  paint: T.Color,
+  levels: number,
+  bays: number,
+  phase: number,
+) {
+  const edge = b.clone().sub(a);
+  const inward = new T.Vector2(-edge.y, edge.x).setLength(0.135);
+  const dy = (high - low) / levels;
+  const bottom = (1 + windowOpening.bottom) / levels;
+  const top = (1 + windowOpening.top) / levels;
+  const y0 = low + (1 + windowOpening.bottom) * dy;
+  const y1 = low + (1 + windowOpening.top) * dy;
+  function plasterPanel(
+    from: number,
+    to: number,
+    y0: number,
+    y1: number,
+    v0: number,
+    v1: number,
+  ) {
+    plaster.wall(
+      a.clone().addScaledVector(edge, from / bays),
+      a.clone().addScaledVector(edge, to / bays),
+      y0,
+      y1,
+      paint,
+      (phase + from) / 3,
+      (phase + to) / 3,
+      v1,
+      paint,
+      v0,
+    );
+  }
+  const shade = paint.clone().multiplyScalar(0.63);
+  const stone = new T.Color(0xcabda6);
+  for (let bay = 0; bay < bays; bay++) {
+    const left = bay + windowOpening.left;
+    const right = bay + windowOpening.right;
+    const p = a.clone().addScaledVector(edge, left / bays);
+    const q = a.clone().addScaledVector(edge, right / bays);
+    const back = p.clone().add(inward);
+    const far = q.clone().add(inward);
+    const safe = [back, far].every(({ x, y }) => inside(outline, x, y));
+    if (!safe) {
+      plasterPanel(bay, bay + 1, low, high, 0, 1);
+      continue;
+    }
+    plasterPanel(bay, left, low, high, 0, 1);
+    plasterPanel(right, bay + 1, low, high, 0, 1);
+    plasterPanel(left, right, low, y0, 0, bottom);
+    plasterPanel(left, right, y1, high, top, 1);
+    plaster.wall(
+      back,
+      far,
+      y0,
+      y1,
+      paint,
+      (phase + left) / 3,
+      (phase + right) / 3,
+      top,
+      paint,
+      bottom,
+    );
+    reveal.wall(p, back, y0, y1, shade, 0, 0.026, (y1 - y0) / 5);
+    reveal.wall(far, q, y0, y1, shade, 0, 0.026, (y1 - y0) / 5);
+    for (const [y, outline, color] of [
+      [y0, [p, q, far, back], stone],
+      [y1, [q, p, back, far], shade],
+    ] as const) {
+      const first = reveal.positions.length / 3;
+      for (const point of outline)
+        reveal.add(point, y, color, point.x / 5, point.y / 5);
+      reveal.indices.push(
+        first,
+        first + 1,
+        first + 2,
+        first,
+        first + 2,
+        first + 3,
+      );
+    }
+  }
+}
 // A straight skeleton gives a separate drainage plane for each eave,
 // including returns around inner courts. Its time coordinate is the run
 // from that eave, so adjacent faces agree exactly along hips and valleys.
@@ -221,7 +322,7 @@ function pitchedRoof(
           height(p),
           color,
           direction.dot(p) / 8,
-          Math.abs(offset(p)) / 5,
+          ((hi - lo) / 2 - Math.abs(offset(p))) / 5,
         );
       for (let j = 2; j < polygon.length; j++)
         roof.indices.push(start, start + j - 1, start + j);
@@ -546,7 +647,7 @@ export function buildFootprints(
     const gabled = simple && !tower && (length > 1.65 * width || area < 48);
     const mono = sides && !flat ? leanTo(rings, sides, eaves, area) : undefined;
     const colour = layers.ortho && roofTint(layers.ortho, rings);
-    if (colour && !flat) tiles.lerp(colour, 0.43);
+    if (colour && !flat) tiles.lerp(colour, 0.61);
     const roofStart = faces[4].indices.length;
     const surface = flat ? faces[0] : faces[4];
     const roofVertex = surface.positions.length;
@@ -581,10 +682,28 @@ export function buildFootprints(
       ends = pitchedRoof(rings, faces[4], eaves, tiles, direction, pitch);
       details.gable++;
     }
+    if (!flat) {
+      // Break up coincident tile patterns across adjoining houses, keeping
+      // the courses coherent on all planes of an individual roof.
+      const offset = ((seed >>> 17) % 31) / 31;
+      for (let i = (roofVertex / 3) * 2; i < surface.uv.length; i += 2)
+        surface.uv[i] += offset;
+    }
     if (sides) shadeJunctions(surface, roofVertex, rings, sides, eaves);
     if (!flat && !mono && !tower && area > 54 && rise > 4 && seed % 4 !== 0)
       chimney(faces[4], roofStart, faces[0], paint, tiles, seed);
-    const trim = new T.Color(flat ? 0xaca192 : 0x724636);
+    const trim = new T.Color(flat ? 0xaca192 : 0x9b7a58);
+    const footing = stone.clone().multiplyScalar(0.63);
+    const outer = rings[0];
+    const convex =
+      rings.length === 1 &&
+      outer.length <= 6 &&
+      outer.every((p, i) => {
+        const q = outer[(i + 1) % outer.length];
+        const r = outer[(i + 2) % outer.length];
+        return q.clone().sub(p).cross(r.clone().sub(q)) >= 0;
+      });
+    const recessOutline = convex ? outer.map((p) => p.toArray()) : undefined;
     for (const ring of rings) {
       for (const [i, a] of ring.entries()) {
         const b = ring[(i + 1) % ring.length];
@@ -600,12 +719,17 @@ export function buildFootprints(
             0,
             length / 5,
             (floor - low + 0.6) / 5,
+            footing,
           );
         const cut = ends?.crossing(a, b);
-        // Use whole window bays on long walls and plain plaster on short returns.
-        const u =
-          length < 2.1 ? 0.04 : Math.max(1, Math.round(length / 3.3)) / 3;
+        // Shift the shutter sequence per facade. Tight returns have plain
+        // render rather than a single window compressed across a corner.
+        const bays = Math.max(1, Math.round(length / 3.2));
+        const phase = ((seed >>> 16) + i) % 3;
+        const u0 = phase / 3;
+        const u1 = (phase + bays) / 3;
         const wall = faces[baseLevels];
+        const short = length < 2.65;
         if (other !== undefined) {
           // Keep the first four metres above the adjacent eaves clear
           // (the maximum gable rise). Only taller reveals get windows.
@@ -623,7 +747,17 @@ export function buildFootprints(
               (sill - other) / 5,
               paint.clone().multiplyScalar(0.56),
             );
-            if (rows) faces[5].wall(a, b, sill, fascia, paint, 0, u, rows);
+            if (rows)
+              (short ? faces[6] : faces[5]).wall(
+                a,
+                b,
+                sill,
+                fascia,
+                paint,
+                short ? 0 : u0,
+                short ? length / 5 : u1,
+                short ? (fascia - sill) / 5 : rows,
+              );
           }
         } else if (fascia - floor < 1.8)
           faces[0].wall(
@@ -636,17 +770,48 @@ export function buildFootprints(
             length / 5,
             (fascia - floor) / 5,
           );
-        else wall.wall(a, b, floor, cornice, paint, 0, u, 1);
+        else if (short)
+          faces[6].wall(
+            a,
+            b,
+            floor,
+            cornice,
+            paint,
+            a.x / 5,
+            a.x / 5 + length / 5,
+            (cornice - floor) / 5,
+          );
+        else if (
+          baseLevels > 1 &&
+          recessOutline &&
+          length >= 5 &&
+          length <= 19 &&
+          Math.hypot(a.x - target.x, a.y - target.y) < 2250
+        )
+          recessedStorey(
+            wall,
+            faces[6],
+            a,
+            b,
+            recessOutline,
+            floor,
+            cornice,
+            paint,
+            baseLevels,
+            bays,
+            phase,
+          );
+        else wall.wall(a, b, floor, cornice, paint, u0, u1, 1);
         if (other === undefined && levels > baseLevels)
-          faces[5].wall(
+          (short ? faces[6] : faces[5]).wall(
             a,
             b,
             cornice,
             fascia,
             paint,
-            0,
-            u,
-            levels - baseLevels,
+            short ? 0 : u0,
+            short ? length / 5 : u1,
+            short ? (fascia - cornice) / 5 : levels - baseLevels,
           );
         if (other === undefined || other < eaves)
           faces[0].wall(

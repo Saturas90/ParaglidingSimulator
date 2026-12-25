@@ -9,6 +9,7 @@ import { shore, shelf } from "./shore";
 import { vessels } from "./vessels";
 import { plantTrees } from "./vegetation";
 import { mountainReflection } from "./reflection";
+import { distantShadows } from "./distant-shadows";
 import { reliefLight } from "./relief";
 import { center, contains, inside, type Terrain } from "../sim/area";
 import { type Vec } from "../sim/math";
@@ -132,6 +133,7 @@ export function landscape(
   mat.uniforms.surveyCover.value = vegetation.survey ?? null;
   const ships = vessels(scene, world);
   reflection?.collect();
+  const drawShadows = distantShadows(scene, air);
   return (camera: T.Camera, s: Frame, renderer?: T.WebGLRenderer) => {
     if (!sun.equals(air.sunDir.value)) {
       sun.copy(air.sunDir.value);
@@ -146,7 +148,10 @@ export function landscape(
     air.time.value = s.tick / hz;
     vegetation.update(camera);
     ships(air.time.value);
-    if (renderer) reflection?.draw(camera, renderer);
+    if (renderer) {
+      drawShadows?.(renderer);
+      reflection?.draw(camera, renderer);
+    }
     mat.uniforms.pilot.value.copy(xyz(s.p));
     mat.uniforms.wing.value.copy(xyz(s.wing));
     mat.uniforms.span.value.set(Math.cos(s.heading), Math.sin(s.heading));
