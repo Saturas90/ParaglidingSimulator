@@ -5,6 +5,8 @@ import { center } from "./sim/area";
 import { Flight, KeyboardFlight } from "./sim/session";
 import type { Scenario } from "./sim/flight";
 import { score } from "./sim/score";
+import { centering, evaluateCentering } from "./sim/centering";
+import { TrainingLog, type Trial } from "./ui/centering";
 import { hz } from "./sim/input";
 import { graphicsOptions } from "./ui/graphics";
 import { Gamepads } from "./ui/gamepad";
@@ -84,6 +86,12 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     drag = false;
   const axis = disturbance(root, (ms, value) => keyboard.disturb(ms, value));
   const practice = defaultPractice();
+  const training = new TrainingLog();
+  const endTick = centering.seconds * hz;
+  let trial: Trial | undefined,
+    incomplete = false;
+  let priorView = { first: scene.first, assistant, mapOpen, mapNear };
+  const remaining = () => Math.ceil((endTick - flight.state.tick) / hz) + " s";
   const pads = new Gamepads();
   let previewPad: (() => void) | undefined;
   const vario = new Vario();
@@ -100,6 +108,8 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     | "help"
     | "legal"
     | "wind"
+    | "training"
+    | "comparison"
     | "gamepad" = "menu";
   let from: "pause" | "menu" = "menu",
     last = performance.now();
@@ -214,7 +224,10 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     }
     if (mode === "active") {
       layer.innerHTML = showHud
-        ? '<div class="tools">' +
+        ? (trial
+            ? '<div class="timer">' + t.training[trial] + " · <b></b></div>"
+            : "") +
+          '<div class="tools">' +
           sounds.map(speaker).join("") +
           btn("view", "C · " + t.view) +
           btn("pause", "Ⅱ  " + t.more) +
@@ -241,6 +254,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         '</span></div><div class="actions">' +
         btn("launch", t.launch, true, "↗") +
         btn("wind", t.windPractice, false, "↝") +
+        btn("training", t.training.title, false, "◎") +
         btn("flight", t.flight, false, "→") +
         btn("approach", t.approach, false, "⚑") +
         '<div class="pad-links"><button class="link" data-action="help"><span>⌨</span>' +
@@ -261,6 +275,46 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
       return;
     }
     let content = "";
+    if (
+      mode === "training" ||
+      mode === "comparison" ||
+      (mode === "result" && trial)
+    ) {
+      const labels = t.training;
+      const briefing = mode === "training";
+      const failed = mode === "result" && incomplete;
+      const compare = !briefing && !failed;
+      const heading = briefing
+        ? labels.title
+        : failed
+          ? labels.invalid
+          : labels.results;
+      const title = briefing ? t.airStart : labels.title;
+      layer.innerHTML =
+        lang +
+        `<div class="panel training">
+        <div class="kicker">${title} · ${centering.seconds} s</div>
+        <h2>${heading}</h2>
+        ${
+          briefing
+            ? `<p>${labels.goal}</p><p>${labels.technique}</p><p>${labels.aid}</p>`
+            : failed
+              ? `<p>${labels.invalidHint}</p>`
+              : '<div class="comparison"></div>'
+        }
+        <div class="choices">${btn("guided", labels.guided, true)}${btn("plain", labels.plain)}</div>
+        ${!compare && training.available ? btn("comparison", labels.compare) : ""}
+        <div class="training-links">${!briefing ? btn("training", labels.intro) : ""}${btn("menu", t.menu)}</div>
+        <p class="history">${labels.history}</p>
+        </div>`;
+      if (compare)
+        training.compare(
+          layer.querySelector<HTMLElement>(".comparison")!,
+          labels,
+          document.documentElement.lang,
+        );
+      return;
+    }
     if (mode === "wind") {
       layer.innerHTML =
         lang +
@@ -278,10 +332,13 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         "<h2>" +
         t.pause +
         "</h2>" +
+        (trial ? row(t.training[trial], remaining()) : "") +
         btn("resume", t.resume, true, "→") +
         volumeRows +
         btn("restart", t.restart) +
-        btn("wind", t.windPractice) +
+        (trial
+          ? btn("training", t.training.title)
+          : btn("wind", t.windPractice)) +
         '<div class="pad-links">' +
         btn("help", t.controls) +
         padButton +
@@ -306,7 +363,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         ["I", t.instrument],
         ["M", t.mapPage],
         ["N", t.mapScale],
-        ["B", t.thermalPage],
+        ...(trial === "plain" ? [] : [["B", t.thermalPage]]),
         ["H", t.hud],
         ["V", t.varioSound],
         ["G", t.flightSound],
@@ -318,13 +375,13 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         "<h2>" +
         t.controls +
         "</h2><p>" +
-        t.goal +
+        (trial ? t.training.goal : t.goal) +
         "</p><p>" +
         t.instrumentHelp +
         "</p><p>" +
         t.mapHelp +
         "</p><p>" +
-        t.thermalHelp +
+        (trial === "plain" ? t.training.aid : t.assistantHelp) +
         "</p><p>" +
         t.launchHelp +
         "</p><p>" +
@@ -334,9 +391,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         " " +
         t.airHelp +
         "</p><p>" +
-        t.thermalHelp +
-        " " +
-        t.valleyHelp +
+        (trial ? t.training.technique : t.thermalHelp + " " + t.valleyHelp) +
         "</p><p>" +
         t.varioHelp +
         "</p><p>" +
@@ -437,6 +492,17 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         "\n\n" +
         [notes, threeLicense, zodLicense].join("\n\n");
   }
+  function ended() {
+    return flight.state.finished || (!!trial && flight.state.tick >= endTick);
+  }
+  function finish() {
+    mode = "result";
+    if (trial) {
+      const result = evaluateCentering(flight);
+      incomplete = !result;
+      if (result) training.add(trial, result);
+    }
+  }
   function action(name: string, ms = performance.now()) {
     const sound = sounds.find((s) => s.action === name);
     if (sound) return toggleSound(sound.channel);
@@ -453,15 +519,29 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
       axis.release(ms);
       showHud = !showHud;
     } else {
-      if (name === "restart") axis.release(ms);
+      if (name === "restart") {
+        axis.release(ms);
+        // A restart may be the first event at or after the deadline.
+        if (trial && mode === "active") {
+          keyboard.advanceTo(ms);
+          if (ended()) finish();
+        }
+      }
       for (const { channel } of sounds) channel.stop();
       if (name === "pause") keyboard.pause(ms);
       drag = false;
       switch (name) {
+        case "training":
+        case "comparison":
         case "menu":
-          mode = "menu";
-          flight = new Flight(w, "flight");
+          mode = name;
           scene.reset();
+          if (trial) {
+            trial = undefined;
+            ({ assistant, mapOpen, mapNear } = priorView);
+            if (scene.first !== priorView.first) scene.toggle();
+          }
+          flight = new Flight(w, "flight");
           break;
         case "help":
         case "legal":
@@ -474,36 +554,56 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
           mode = from;
           break;
         case "pause":
-          mode = flight.state.finished ? "result" : "pause";
+          if (ended()) finish();
+          else mode = "pause";
           break;
         case "resume":
           keyboard.resume(ms);
           mode = "active";
           break;
+        case "guided":
+        case "plain":
         case "restart":
         case "practice":
         case "launch":
         case "flight":
         case "approach": {
+          if (name === "guided" || name === "plain") {
+            if (!trial)
+              priorView = { first: scene.first, assistant, mapOpen, mapNear };
+            trial = name;
+          }
           const scenario: Scenario =
-            name === "restart"
-              ? flight.state.scenario
-              : name === "practice"
-                ? practice.start === "air"
-                  ? "flight"
-                  : practice.start === "reverse"
-                    ? "reverse"
-                    : "launch"
-                : name;
-          const weather =
-            name === "restart"
+            name === "guided" || name === "plain"
+              ? "flight"
+              : name === "restart"
+                ? flight.state.scenario
+                : name === "practice"
+                  ? practice.start === "air"
+                    ? "flight"
+                    : practice.start === "reverse"
+                      ? "reverse"
+                      : "launch"
+                  : name;
+          const weather = trial
+            ? areaWeather(w, centering.wind)
+            : name === "restart"
               ? flight.state.weather
               : name === "practice"
                 ? areaWeather(w, practice)
                 : undefined;
           flight = new Flight(w, scenario, weather);
-          keyboard = new KeyboardFlight(flight, ms);
+          keyboard = new KeyboardFlight(
+            flight,
+            ms,
+            trial ? endTick : undefined,
+          );
           scene.reset();
+          if (trial) {
+            assistant = trial === "guided";
+            mapOpen = false;
+            if (!scene.first) scene.toggle();
+          }
           mode = "active";
           break;
         }
@@ -565,6 +665,11 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         action("restart", e.timeStamp);
       else if (
         e.code === "Escape" &&
+        (mode === "training" || mode === "comparison")
+      )
+        action("menu", e.timeStamp);
+      else if (
+        e.code === "Escape" &&
         (mode === "help" ||
           mode === "legal" ||
           mode === "wind" ||
@@ -614,6 +719,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         if (cmd === "center") scene.recenter();
         else if (cmd === "instrument") scene.instrument();
         else if (cmd === "assistant") {
+          if (trial === "plain") return;
           assistant = !assistant;
           if (!scene.first) scene.instrument();
         } else if (cmd === "map") {
@@ -680,12 +786,14 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
       : axes
         ? keyboard.sample(now, axes)
         : keyboard.advanceTo(now);
-    if (active && !flight.state.finished)
-      for (const { channel } of sounds) channel.update(s);
+    if (active && !ended()) for (const { channel } of sounds) channel.update(s);
+    const thermalMap = !trial && practice.thermalMap;
     scene.draw(
       s,
       elapsed,
       mode === "menu" ||
+        mode === "training" ||
+        mode === "comparison" ||
         mode === "legal" ||
         ((mode === "help" || mode === "wind" || mode === "gamepad") &&
           from === "menu"),
@@ -693,27 +801,31 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         ? {
             track: flight.track,
             assistant: assistant ? t.thermalLabels : undefined,
-            thermals: practice.thermalMap,
+            thermals: thermalMap,
             near: mapNear,
             mass: flight.state.load.pilot + flight.state.load.equipment,
           }
         : undefined,
     );
     if (active && showHud) {
+      if (trial) {
+        const timer = layer.querySelector(".timer b")!;
+        if (timer.textContent !== remaining()) timer.textContent = remaining();
+      }
       drawHUD(
         s,
         t,
         keyboard.rate,
         scene.mark(mark),
         flight.track,
-        practice.thermalMap,
+        thermalMap,
         pads.indicator,
       );
       axis.draw(s, t);
     }
-    if (active && flight.state.finished) {
+    if (active && ended()) {
       for (const { channel } of sounds) channel.stop();
-      mode = "result";
+      finish();
       render();
     }
     requestAnimationFrame(animate);

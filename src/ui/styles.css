@@ -496,7 +496,7 @@ button[aria-pressed="false"] .waves {
     overflow-y: auto;
   }
   .home .foot {
-    top: max(500px, calc(100% - 55px));
+    top: max(565px, calc(100% - 55px));
     bottom: auto;
   }
   .home h1 {
@@ -590,4 +590,158 @@ button[aria-pressed="false"] .waves {
   background: #101e28;
   color: inherit;
   user-select: text;
+}
+.timer {
+  position: absolute;
+  top: 20px;
+  left: 22px;
+  border-radius: 12px;
+  padding: 9px 14px;
+  font-weight: 600;
+  background: #061b2ad9;
+  font-variant-numeric: tabular-nums;
+}
+.timer b {
+  color: #ffbc65;
+}
+.training {
+  width: min(702px, 92vw);
+  gap: 12px;
+  padding: 23px 30px;
+}
+.training h2 {
+  margin: 0;
+  line-height: 1.1;
+}
+.training [data-action="guided"] {
+  background: #72e7c7;
+  border-color: #9af9df;
+  box-shadow: none;
+}
+.training [data-action="guided"]:hover {
+  background: #9af9df;
+}
+.training [data-action="plain"] {
+  border-color: #ffb561;
+  color: #ffbf78;
+}
+.training .training-links {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+}
+.training-links button {
+  padding: 2px 6px;
+  border: none;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.training .history {
+  font-size: 13px;
+  text-align: center;
+}
+@media (max-height: 750px) and (min-width: 720px) {
+  .home .actions {
+    gap: 8px;
+  }
+  .home .actions button {
+    padding-block: 11px;
+  }
+  .training {
+    gap: 8px;
+    padding-block: 15px;
+  }
+  .profile {
+    max-height: 132px;
+  }
+}
+.profile {
+  width: 100%;
+  display: block;
+  background: #061b2a;
+  border-radius: 10px;
+}
+.profile text {
+  font-size: 14px;
+  fill: #c1d5e0;
+}
+.profile path {
+  stroke: white;
+}
+.profile polyline {
+  stroke: currentColor;
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+  fill: none;
+}
+.profile .plain {
+  stroke-dasharray: 8 4;
+}
+.comparison .guided {
+  color: #72e7c7;
+}
+.comparison .plain {
+  color: #ffb561;
+}
+.comparison table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 10px 0;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.comparison th,
+.comparison td {
+  text-align: right;
+  padding: 5px 0;
+  border-bottom: 1px solid #ffffff24;
+}
+.comparison th:first-child {
+  text-align: left;
+}
+.comparison th {
+  vertical-align: top;
+  font-weight: 600;
+}
+.comparison thead th {
+  color: #b7cfde;
+}
+.comparison select {
+  display: block;
+  margin: 4px 0 0 auto;
+  font: inherit;
+  color: inherit;
+  background: #0c3047;
+  border: 1px solid #ffffff40;
+  border-radius: 5px;
+  padding: 2px;
+}
+.comparison p {
+  font-size: 14px;
+}
+.comparison .try-other {
+  font-weight: 600;
+  color: #ffb561;
+}
+@media (max-width: 810px) {
+  .training {
+    padding: 16px;
+    gap: 9px;
+    max-height: 80vh;
+    margin-top: 9vh;
+  }
+  .training .choices button {
+    padding: 12px 4px;
+  }
+  .comparison table {
+    font-size: clamp(11px, 2.8vw, 15px);
+    table-layout: fixed;
+  }
+  .timer {
+    top: 10px;
+    left: 8px;
+    padding: 6px;
+    font-size: 13px;
+  }
 }

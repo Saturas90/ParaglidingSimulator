@@ -1,4 +1,5 @@
 import type { WindSettings } from "../sim/air";
+import { centering } from "../sim/centering";
 import type de from "./de.json";
 
 type Language = typeof de;
@@ -20,14 +21,7 @@ type Range = (typeof ranges)[number];
 const demos = {
   ridge: { speed: 5, from: 0, gust: 0, terrain: true, thermals: 0, valley: 0 },
   lee: { speed: 5, from: 180, gust: 0, terrain: true, thermals: 0, valley: 0 },
-  thermal: {
-    speed: 1.5,
-    from: 0,
-    gust: 0,
-    terrain: false,
-    thermals: 4,
-    valley: 0,
-  },
+  thermal: centering.wind,
   valley: { speed: 0, from: 0, gust: 0, terrain: true, thermals: 0, valley: 4 },
 };
 export const defaultPractice = (): Practice => ({

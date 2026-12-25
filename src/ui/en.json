@@ -1,4 +1,28 @@
 {
+  "training": {
+    "title": "Centre a thermal",
+    "goal": "Gain as much height as possible in 90 seconds. Both flights start in the air with a 1.5 m/s headwind and the same drifting thermal.",
+    "technique": "Fly straight at first. Once the vario shows lift, circle using Q or E. Shift your circle towards the strongest climb.",
+    "aid": "With the assistant, a gold arrow can suggest where to shift your circle after the first turn. I zooms in and B switches pages. B is disabled without the assistant. The thermal map stays off on both flights.",
+    "guided": "With assistant",
+    "plain": "No assistant",
+    "results": "Flight comparison",
+    "header": "Height from start",
+    "delta": "With − without",
+    "gain": "Height gain",
+    "mean": "Mean climb",
+    "best": "Best 20 s",
+    "climbing": "In lift",
+    "core": "In core",
+    "tryOther": "Fly the other version to compare the results side by side.",
+    "note": "In core measures time within half the thermal radius at pilot altitude. All values include the approach.",
+    "history": "The last five completed flights per mode are available until you reload or close the game.",
+    "invalid": "Exercise ended early",
+    "invalidHint": "Ground contact or leaving the flight area ends the attempt without a score. Earlier results are kept.",
+    "attempt": "Flight",
+    "compare": "Compare previous flights",
+    "intro": "Back to exercise"
+  },
   "pad": {
     "title": "Flight controls",
     "separate": "Separate USB devices",
@@ -172,7 +196,7 @@
   "mapPage": "Flight data / map",
   "mapScale": "Local map / overview",
   "thermalPage": "Thermal assistant and back",
-  "thermalHelp": "B shows the thermal assistant even with the thermal map off. Wing heading is up. The white arrow shows your position. Larger green dots indicate stronger climb, red dots indicate sink. The trail drifts with the measured wind. After a circle with sustained, uneven lift, the gold ring marks the estimated core. The gold arrow on the right suggests where to shift the whole circle. Metres are measured from the blue centre of the turn. Gusts, ridge lift and manoeuvres can distort the estimate.",
+  "assistantHelp": "B shows the thermal assistant even with the thermal map off. Wing heading is up. The white arrow shows your position. Larger green dots indicate stronger climb, red dots indicate sink. The trail drifts with the measured wind. After a circle with sustained, uneven lift, the gold ring marks the estimated core. The gold arrow on the right suggests where to shift the whole circle. Metres are measured from the blue centre of the turn. Gusts, ridge lift and manoeuvres can distort the estimate.",
   "thermalLabels": {
     "title": "THERMAL",
     "mean": "TURN AVG",

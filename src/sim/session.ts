@@ -6,7 +6,7 @@ import {
   type State,
 } from "./flight";
 import { type Terrain } from "./area";
-import { Clock, Keys, dt, neutral, type Controls } from "./input";
+import { Clock, Keys, dt, hz, neutral, type Controls } from "./input";
 import { mix, type Vec } from "./math";
 import { atCanopy, sampleAtmosphere, type Weather } from "./air";
 import { suspension } from "./canopy";
@@ -140,12 +140,18 @@ export class KeyboardFlight {
   constructor(
     public flight: Flight,
     private last: number,
+    private readonly endTick = Infinity,
   ) {}
   advanceTo(ms: number) {
     if (this.paused) return this.flight.current;
-    const elapsed = Math.max(0, ms - this.last);
+    // Clip the last input interval as well as the last display frame.
+    const remaining = Math.max(0, this.endTick - this.flight.state.tick);
+    const elapsed = Math.min(
+      Math.max(0, ms - this.last) / 1000,
+      remaining / (hz * this.rate),
+    );
     this.last = Math.max(ms, this.last);
-    return this.flight.advance(elapsed / 1000, this.rate, () => {
+    return this.flight.advance(elapsed, this.rate, () => {
       const keys = this.keys.read();
       return this.analog ? { ...keys, ...this.analog } : keys;
     });

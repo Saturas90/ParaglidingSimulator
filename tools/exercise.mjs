@@ -718,6 +718,56 @@ export async function exercise(page, build) {
           result: document.querySelector(".panel")?.innerText,
         });
       }
+      const choose = (name) => {
+        const click = new window.MouseEvent("click", { bubbles: true });
+        Object.defineProperty(click, "timeStamp", { value: now });
+        document
+          .querySelector('[data-action="' + name + '"]')
+          .dispatchEvent(click);
+      };
+      choose("menu");
+      choose("training");
+      for (const mode of ["guided", "plain"]) {
+        choose(mode);
+        key("KeyR");
+        display(21000);
+        key("KeyE");
+        if (mode === "plain") key("KeyB");
+        panel = [];
+        display(44000);
+        const cue = panel.some((label) => /^~\d+ m$/.test(label));
+        if (!panel.length || cue !== (mode === "guided"))
+          throw Error("Wrong centring aid in exercise");
+        panel = undefined;
+        display(26000);
+        if (!document.querySelector('[data-trial="' + mode + '"]'))
+          throw Error("No timed score");
+      }
+      const sameScores = () => {
+        const rows = [...document.querySelectorAll(".comparison tbody tr")];
+        return (
+          rows.length > 0 &&
+          rows.every(
+            (r) =>
+              r.cells[1].textContent === r.cells[2].textContent &&
+              r.cells[1].textContent !== "—",
+          )
+        );
+      };
+      if (!sameScores()) throw Error("Different scores for identical flights");
+      choose("plain");
+      // An input reaches the deadline, then restart before the next frame.
+      now += 90000;
+      key("KeyE");
+      key("KeyR");
+      display(90000);
+      if (sameScores()) throw Error("New attempt missing");
+      const attempts = document.querySelector('[data-trial="plain"]');
+      if (attempts.length !== 3)
+        throw Error("Lost completed attempt on immediate restart");
+      attempts.selectedIndex = 2;
+      attempts.dispatchEvent(new Event("change"));
+      if (!sameScores()) throw Error("Could not compare a previous flight");
       return {
         runs,
         pictures,

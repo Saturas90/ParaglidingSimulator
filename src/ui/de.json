@@ -1,4 +1,28 @@
 {
+  "training": {
+    "title": "Thermik zentrieren",
+    "goal": "Gewinne in 90 Sekunden möglichst viel Höhe. Beide Flüge beginnen in der Luft mit 1,5 m/s Gegenwind und derselben wandernden Thermik.",
+    "technique": "Fliege zunächst geradeaus. Wenn das Vario Steigen anzeigt, kreise mit Q oder E ein. Verlagere deinen Kreis dorthin, wo du am stärksten steigst.",
+    "aid": "Mit Assistenz kann dir nach dem ersten Kreis ein goldener Pfeil die Richtung zum Versetzen zeigen. I vergrößert das Gerät, B wechselt die Seite. Ohne Assistenz ist B gesperrt. Die Thermikkarte bleibt in beiden Flügen aus.",
+    "guided": "Mit Assistenz",
+    "plain": "Ohne Assistenz",
+    "results": "Flugvergleich",
+    "header": "Höhe ab Start",
+    "delta": "Mit − ohne",
+    "gain": "Höhengewinn",
+    "mean": "Ø Steigen",
+    "best": "Beste 20 s",
+    "climbing": "Im Steigen",
+    "core": "Im Kern",
+    "tryOther": "Fliege jetzt die andere Variante für den direkten Vergleich.",
+    "note": "„Im Kern“ zählt die Zeit in der inneren Hälfte des Thermikradius auf Pilotenhöhe. Alle Werte enthalten den Anflug.",
+    "history": "Die letzten fünf vollständigen Flüge je Variante bleiben bis zum Neuladen oder Schließen verfügbar.",
+    "invalid": "Übung vorzeitig beendet",
+    "invalidHint": "Bei Bodenkontakt oder Verlassen des Fluggebiets zählt der Versuch nicht. Deine bisherigen Ergebnisse bleiben erhalten.",
+    "attempt": "Flug",
+    "compare": "Bisherige Flüge vergleichen",
+    "intro": "Zur Übung"
+  },
   "pad": {
     "title": "Steuergeräte",
     "separate": "Separate USB-Geräte",
@@ -172,7 +196,7 @@
   "mapPage": "Flugdaten / Karte",
   "mapScale": "Karte nah / Übersicht",
   "thermalPage": "Thermikassistent und zurück",
-  "thermalHelp": "B zeigt den Thermikassistenten, auch ohne Thermikkarte. Oben ist deine Schirmrichtung. Der weiße Pfeil zeigt deine Position. Große grüne Punkte bedeuten stärkeres Steigen, rote Punkte Sinken. Die Spur wandert mit dem gemessenen Wind. Nach einem Kreis mit anhaltendem, unterschiedlich starkem Steigen markiert der goldene Ring den geschätzten Kern. Der goldene Pfeil rechts zeigt, wohin du den ganzen Kreis verschieben kannst. Die Meterangabe gilt ab dem blauen Kreismittelpunkt. Böen, Hangaufwind und Flugmanöver können die Schätzung verfälschen.",
+  "assistantHelp": "B zeigt den Thermikassistenten, auch ohne Thermikkarte. Oben ist deine Schirmrichtung. Der weiße Pfeil zeigt deine Position. Große grüne Punkte bedeuten stärkeres Steigen, rote Punkte Sinken. Die Spur wandert mit dem gemessenen Wind. Nach einem Kreis mit anhaltendem, unterschiedlich starkem Steigen markiert der goldene Ring den geschätzten Kern. Der goldene Pfeil rechts zeigt, wohin du den ganzen Kreis verschieben kannst. Die Meterangabe gilt ab dem blauen Kreismittelpunkt. Böen, Hangaufwind und Flugmanöver können die Schätzung verfälschen.",
   "thermalLabels": {
     "title": "THERMIK",
     "mean": "KREIS Ø",
