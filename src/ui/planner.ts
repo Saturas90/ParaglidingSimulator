@@ -1,3 +1,4 @@
+import { perWing, type Wing } from "../sim/canopy";
 import "./planner.css";
 import { RouteMap } from "./route-map";
 import { RouteHistory } from "./route-history";
@@ -64,12 +65,16 @@ export class Planner {
   constructor({ world, state }: Flight) {
     this.world = world;
     this.map = new RouteMap(world);
-    this.history = new RouteHistory(world, [
-      state.area,
-      state.model,
-      state.profile,
-      routeVersion,
-    ]);
+    this.history = perWing(
+      (wing) =>
+        new RouteHistory(world, [
+          state.area,
+          state.model,
+          state.profile,
+          routeVersion,
+          "wing-" + wing,
+        ]),
+    );
   }
   get plan() {
     return this.drafts[this.kind];
@@ -81,14 +86,15 @@ export class Planner {
     panel: HTMLElement,
     flight: Flight,
     lang: Labels,
-    report = this.history.read(),
+    wing: Wing,
+    report = this.history(wing).read(),
   ) {
     const t = lang.route,
       plan = this.plan;
     const error = planIssue(this.world, plan);
     const lengths = legs(this.world, plan);
     const scroll = panel.scrollTop;
-    const refresh = () => this.edit(panel, flight, lang, report);
+    const refresh = () => this.edit(panel, flight, lang, wing, report);
     const controls = (name: string, text: string, disabled = false) =>
       `<button data-tool="${name}" ${disabled ? "disabled" : ""}>${text}</button>`;
     const points = plan.points
@@ -106,7 +112,7 @@ export class Planner {
       })
       .join("");
     const full = plan.points.length === (plan.kind === "open" ? maxPoints : 3);
-    panel.innerHTML = `<div class="plan-top"><div><div class="kicker">Monte Baldo · ${lang.airStart}</div><h2>${t.title}</h2></div>${button("logbook", t.logbook + " ↗")}</div>
+    panel.innerHTML = `<div class="plan-top"><div><div class="kicker">Monte Baldo · Lago ${wing} · ${lang.airStart}</div><h2>${t.title}</h2></div>${button("logbook", t.logbook + " ↗")}</div>
     <div class="planner-grid"><div class="plan-left">
     <div class="map-box"><canvas aria-label="${t.map}" width="960" height="640"></canvas><div class="map-tools">
       <button data-tool="out" aria-label="${t.zoomOut}">−</button><button data-tool="in" aria-label="${t.zoomIn}">+</button>${controls("fit", t.fit)}</div></div>
@@ -187,10 +193,10 @@ export class Planner {
     note.textContent = temporary ? t.temporary : t.saved;
     note.classList.toggle("temporary", temporary);
   }
-  async log(panel: HTMLElement, lang: Labels, load: () => void) {
+  async log(panel: HTMLElement, lang: Labels, wing: Wing, load: () => void) {
     const t = lang.route;
-    panel.innerHTML = `<div class="kicker">Monte Baldo</div><h2>${t.logbook}</h2><p>${lang.training.loading}</p>`;
-    const { recent, temporary } = await this.history.read();
+    panel.innerHTML = `<div class="kicker">Monte Baldo · Lago ${wing}</div><h2>${t.logbook}</h2><p>${lang.training.loading}</p>`;
+    const { recent, temporary } = await this.history(wing).read();
     if (!panel.isConnected) return;
     let kind: Plan["kind"] | "all" = "all";
     const show = () => {
@@ -198,7 +204,7 @@ export class Planner {
         .filter((r) => kind === "all" || kind === r.plan.kind)
         .reverse();
       const wins = rows.filter((r) => r.outcome === "success");
-      panel.innerHTML = `<div class="kicker">Monte Baldo</div><div class="plan-top"><h2>${t.logbook}</h2>${button("planner", t.planner)}</div>
+      panel.innerHTML = `<div class="kicker">Monte Baldo · Lago ${wing}</div><div class="plan-top"><h2>${t.logbook}</h2>${button("planner", t.planner)}</div>
       <div class="plan-tabs">${(["all", ...kinds] as const).map((k) => `<button data-filter="${k}" aria-pressed="${kind === k}">${t[k]}</button>`).join("")}</div>
       <p>${t.recent}</p>
       <div class="conditions">${meter(t.rate, wins.length + " / " + rows.length)}${meter(t.total, km(sum(rows.map((r) => this.credited(r)))))}${meter(t.longest, km(Math.max(0, ...wins.map((r) => this.credited(r)))))}</div>
@@ -227,13 +233,13 @@ export class Planner {
     };
     show();
   }
-  async debrief(panel: HTMLElement, run: RouteRun, lang: Labels) {
+  async debrief(panel: HTMLElement, run: RouteRun, lang: Labels, wing: Wing) {
     const r = run.result!,
       t = lang.route;
     const lengths = legs(this.world, r.plan);
     const timed = r.entry !== null || r.plan.kind === "open";
     panel.dataset.result = r.outcome;
-    panel.innerHTML = `<div class="kicker">${t[r.plan.kind]} · ${t[r.plan.weather]}</div><h2>${lang.xc[r.outcome]}</h2>
+    panel.innerHTML = `<div class="kicker">Lago ${wing} · ${t[r.plan.kind]} · ${t[r.plan.weather]}</div><h2>${lang.xc[r.outcome]}</h2>
     <div class="conditions">${meter(t.reached, r.reached + " / " + run.targets.length)}${meter(t.distance, km(this.credited(r)))}${meter(t.time, duration(r.elapsed))}</div>
     <div class="comparison"><table><thead><tr><th>${t.points}</th><th>${t.route}</th><th>${t.time}</th></tr></thead><tbody>${routePoints(
       r.plan,
@@ -249,7 +255,7 @@ export class Planner {
     <div class="choices">${button("restart", lang.restart, true)}${button("planner", t.planner)}</div>
     <div class="training-links">${button("logbook", t.logbook)}${button("menu", lang.menu)}</div>
     <p class="plan-note">${lang.training.loading}</p>`;
-    const { recent, temporary } = await this.history.read();
+    const { recent, temporary } = await this.history(wing).read();
     if (!panel.isConnected) return;
     const best = recent
       .filter(

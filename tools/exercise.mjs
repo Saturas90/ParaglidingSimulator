@@ -535,12 +535,12 @@ export async function exercise(page, build) {
         hold(105, "Space");
         await capture("stall", 255);
         key("KeyR");
-        for (let i = 0; i < 7; i++) {
-          if (i) display((80 * 1000) / 120);
-          if (i % 2) hold(90, "KeyA", "KeyQ", "Digit3");
-          else hold(90, "KeyD", "KeyE", "Digit1");
+        for (let i = 0; i < 8; i++) {
+          if (i) display((72 * 1000) / 120);
+          if (i % 2) hold(98, "KeyA", "KeyQ", "Digit3");
+          else hold(98, "KeyD", "KeyE", "Digit1");
         }
-        await capture("wingover", 250);
+        await capture("wingover", 262);
         // The short approach has too little clearance for sustained turns.
         // Switch scenarios using the same menu as the player.
         const select = (scenario, demo, wing = "B") => {
@@ -576,13 +576,15 @@ export async function exercise(page, build) {
         };
         // Only the lively class folds its nose when pumped this hard.
         select("flight", undefined, "D");
-        for (let i = 0; i < 4; i++) {
-          hold(85, "Space");
-          hold(85, "KeyS");
-          if (i === 1) await capture("pitch", 180);
-          else if (i === 3) await capture("front", 174);
-          else display((180 * 1000) / 120);
+        for (let i = 0; i < 3; i++) {
+          hold(92, "Space");
+          hold(92, "KeyS");
+          if (i === 1) await capture("pitch", 105);
+          display(((i === 1 ? 45 : 150) * 1000) / 120);
         }
+        key("Space");
+        await capture("front", 52);
+        key("Space", "keyup");
         select("launch");
         await capture("laid", 0);
         key("KeyW");
@@ -820,9 +822,9 @@ export async function exercise(page, build) {
       key("KeyR");
       display(29000);
       for (const [direction, turn, glide] of [
-        ["KeyE", 39700, 116500],
-        ["KeyQ", 41600, 111750],
-        ["KeyQ", 40950, 121000],
+        ["KeyE", 39700, 116750],
+        ["KeyQ", 41600, 111250],
+        ["KeyQ", 41150, 121000],
       ]) {
         key(direction);
         display(turn);

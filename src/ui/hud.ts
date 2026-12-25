@@ -166,8 +166,9 @@ export function instruments(canvas: HTMLCanvasElement, w: Terrain) {
       const x = compact ? 141 : narrow ? mid : 151,
         y = compact ? 80 : narrow ? 125 : 20;
       const running = turn === 0 && !!s.controls.run;
-      const braking =
-        Math.max(s.controls.left, s.controls.right) > (running ? 0 : 0.32);
+      // Standing, the wing itself decides, so shorter brake travel warns sooner.
+      const { left, right } = running ? s.controls : s.canopy;
+      const braking = Math.max(left, right) > (running ? 0 : 0.32);
       const tilted = Math.abs(lean) > 0.14;
       let state = lang.rising;
       if (drape > 0.97) state = lang.laid;

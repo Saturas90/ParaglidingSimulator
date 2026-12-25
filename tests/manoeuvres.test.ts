@@ -325,6 +325,66 @@ it.each(["A", "B", "C", "D"] as const)(
   },
 );
 
+it.each(["A", "B", "C", "D"] as const)(
+  "lets a large disturbance of class %s die out",
+  (wing) => {
+    for (const lean of [0.5, 0.9, 1.3]) {
+      const s = high(wing),
+        right = forward(s.heading + Math.PI / 2);
+      s.supportAxis = add(
+        scale(right, Math.sin(lean)),
+        v(0, 0, 1),
+        Math.cos(lean),
+      );
+      s.wing.p = add(s.pilot.p, s.supportAxis, 6.5);
+      s.yawRate = 0.6;
+      for (let i = 0; i < 40 * hz; i++) step(s, neutral(), world);
+      expect(Math.abs(swing(s).roll)).toBeLessThan(2);
+      expect(Math.abs(s.yawRate)).toBeLessThan(0.03);
+    }
+  },
+);
+
+it.each([
+  ["B", 0.6],
+  ["C", 0.5],
+  ["D", 0.4],
+] as const)(
+  "builds a wingover on class %s from the documented short key presses",
+  (wing, hold) => {
+    const s = high(wing),
+      keys = new Keys();
+    let side = 1,
+      since = 0,
+      prior = 0,
+      peak = 0,
+      spin = 0;
+    for (let i = 0; i < 16 * hz; i++) {
+      const { roll } = swing(s);
+      if (i - since > 60 && side * roll > 1 && side * (roll - prior) < 0) {
+        side = -side;
+        since = i;
+      }
+      prior = roll;
+      const pull = i - since < hold * hz;
+      keys.held = new Set(
+        side > 0
+          ? pull
+            ? ["KeyD", "Digit1", "KeyE"]
+            : ["KeyE"]
+          : pull
+            ? ["KeyA", "Digit3", "KeyQ"]
+            : ["KeyQ"],
+      );
+      step(s, keys.read(), world);
+      peak = Math.max(peak, Math.abs(roll));
+      spin = Math.max(spin, Math.abs(s.flow.spin));
+    }
+    expect(peak).toBeGreaterThan(55);
+    expect(spin).toBeLessThan(0.1);
+  },
+);
+
 it("folds the unloaded upper side high in a wingover unless the pilot holds some outside brake", () => {
   const lean = (brake: number) => {
     const s = high();

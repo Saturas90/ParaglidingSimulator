@@ -1,3 +1,4 @@
+import { perWing, type Wing } from "../sim/canopy";
 import {
   centering,
   levels,
@@ -117,24 +118,32 @@ function statistics(t: Labels, report: Report, locale: string) {
 
 export class Trainer {
   level: Level = "standard";
-  private logs = {
-    easy: new TrainingLog(),
-    standard: new TrainingLog(),
-    expert: new TrainingLog(),
-  };
-  private progress: TrainerProgress;
+  // Results of different wing classes are not comparable.
+  private readonly records;
 
   constructor({
     area,
     model,
     profile,
   }: Pick<State, "area" | "model" | "profile">) {
-    this.progress = new TrainerProgress([area, model, profile, centering.id]);
+    this.records = perWing((wing) => ({
+      easy: new TrainingLog(),
+      standard: new TrainingLog(),
+      expert: new TrainingLog(),
+      progress: new TrainerProgress([
+        area,
+        model,
+        profile,
+        centering.id,
+        "wing-" + wing,
+      ]),
+    }));
   }
-  add(mode: Trial, result: CenteringScore) {
-    this.logs[this.level].add(mode, result);
+  add(mode: Trial, result: CenteringScore, wing: Wing) {
+    const record = this.records(wing);
+    record[this.level].add(mode, result);
     const { gain, core } = result;
-    void this.progress.record(this.level, mode, { gain, core });
+    void record.progress.record(this.level, mode, { gain, core });
   }
 
   show(
@@ -144,11 +153,13 @@ export class Trainer {
     btn: (id: string, label: string, primary?: boolean) => string,
     refresh: () => void,
     hasCourse: boolean,
+    wing: Wing,
   ) {
     const t = language.training,
       locale = document.documentElement.lang;
     const level = this.level,
-      log = this.logs[level];
+      record = this.records(wing),
+      log = record[level];
     const titles = {
       training: t.title,
       comparison: t.results,
@@ -158,7 +169,7 @@ export class Trainer {
     const pick = page === "training" || page === "progress";
     const tabs = `<div class="difficulty" role="group" aria-label="${t.level}">${difficulties.map((d) => `<button data-level="${d}" aria-pressed="${d === level}">${t[d]}</button>`).join("")}</div>`;
     const heading = page === "training" ? language.airStart : t.title;
-    panel.innerHTML = `<div class="kicker">${heading} · ${t[level]} · ${centering.seconds} s</div>
+    panel.innerHTML = `<div class="kicker">${heading} · Lago ${wing} · ${t[level]} · ${centering.seconds} s</div>
       <div class="xc-heading"><h2>${titles[page]}</h2>${page === "training" && hasCourse ? btn("course", language.xc.open + " ↗") : ""}</div>${pick ? tabs : ""}
       ${
         page === "training"
@@ -187,7 +198,7 @@ export class Trainer {
     const compare = panel.querySelector<HTMLElement>(".comparison");
     if (compare && page === "comparison") log.compare(compare, t, locale);
     const status = panel.querySelector<HTMLElement>(".history span")!;
-    void this.progress.read(level).then((data) => {
+    void record.progress.read(level).then((data) => {
       if (!status.isConnected) return;
       if (compare && page === "progress")
         compare.innerHTML = statistics(t, data, locale);

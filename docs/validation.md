@@ -10,6 +10,12 @@ The following historical evidence is for version 0.1.0 from 2026-12-22 and is no
 
 For reproduction use the README commands and `npm run test:browser`, `node tools/windows.mjs`, `npm run bench`, `python tools/test_import.py` and `python tools/test_import_buildings.py`. CONTRIBUTING lists importer dependencies and commands. The development dependency audit reports 5 high and 5 moderate findings in the electron-builder dependency tree even after compatible `npm audit fix`; resolution remains open.
 
+## Version 0.37.0 pitch, wingover, spiral and wing classes
+
+The `lago/10` model with profile version 6 uses assumed game values, chosen from the owner's description of real behaviour. They are not measurements and no test flight is claimed.
+
+Values from headless 120 Hz runs: on the Lago B, pitch pulls of 0.7 with correct timing grow through about 25, 29 and 32 to 33 degrees and stay there, pulls with wrong timing stay below 20 degrees. One brake at 0.8 with weight shift reaches 16 m/s sink after about one and a half turns and settles near 19 m/s. One brake at 0.7 with 0.15 on the outside settles near 11 m/s. A pull straight to full brake spins at about 6 m/s sink. With the brakes open, large roll disturbances die out in all four classes; the slowest, class D, stays below 5 degrees after 16 s. These cases are covered in `tests/manoeuvres.test.ts`, `tests/rotation.test.ts` and `tests/wings.test.ts`.
+
 ## Version 0.2.0 local evidence
 
 Evidence collected on 2026-12-22 covers two additional runs using the unchanged unsigned v0.2.0 portable EXE on a network-connected Windows 11 Pro x64 developer machine with a non-elevated process. Its SHA-256 was `A30BABB6AD99DB76211CF58B763E3021711A1F100467D2281187084C7CB10BE7`. Each run started with an empty separate profile, a rejecting loopback proxy and Chromium NetLog from process start. The CDP run applied offline emulation after connecting and before the exercise. Eight HUD and six collapse samples matched between web and desktop at the display precision documented below, including the 23.94 s landing at −1.41 m east and −3.53 m north. A second run used the visible game interface without a debugger. Its unbraked flight ended in a Hard landing after 24.07 s at −5.91 m east and −14.79 m north. It changed cameras and language, then retained English after moving the EXE. This visual exercise used launch flags and did not use an Explorer double-click.

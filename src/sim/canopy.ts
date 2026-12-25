@@ -28,7 +28,7 @@ export const profile = {
   // wing and pilot together, so a single pull starts only a small swing.
   brakeLeverage: 0.45,
   // Sideslip turns the nose into the airflow, the stronger the faster.
-  weathercock: 0.35,
+  weathercock: 0.25,
   wingFraction: 0.23,
 };
 // Game classes of the same wing, not certified ratings. Travel is the part
@@ -38,10 +38,15 @@ export const profile = {
 export const wings = {
   A: { travel: 1.28, damping: 1.5, spiral: 0.6 },
   B: { travel: 1, damping: 1, spiral: 1 },
-  C: { travel: 0.87, damping: 0.8, spiral: 1 },
-  D: { travel: 0.75, damping: 0.6, spiral: 1 },
+  C: { travel: 0.87, damping: 0.85, spiral: 1 },
+  D: { travel: 0.75, damping: 0.75, spiral: 1 },
 };
 export type Wing = keyof typeof wings;
+// One value for each class, made on first use.
+export function perWing<T>(make: (wing: Wing) => T) {
+  const made: Partial<Record<Wing, T>> = {};
+  return (wing: Wing) => (made[wing] ??= make(wing));
+}
 export const isWing = (id: unknown): id is Wing =>
   typeof id === "string" && Object.hasOwn(wings, id);
 export const sections = 32 * 6,

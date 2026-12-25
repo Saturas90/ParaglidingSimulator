@@ -219,6 +219,10 @@ export class KeyboardFlight {
     this.analog = undefined;
     this.paused = true;
   }
+  // Let time pass without flying, keeping the keys that are held.
+  wait(ms: number) {
+    this.last = ms;
+  }
   resume(ms: number) {
     this.paused = false;
     this.keys.clear();

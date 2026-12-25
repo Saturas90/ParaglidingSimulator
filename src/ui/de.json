@@ -297,7 +297,7 @@
   "fine": "Fein dosieren",
   "stall": "Strömungsabriss",
   "parachutal": "Sackflug",
-  "parachutalHelp": "Sackflug im Spiel bei 1× und viel Höhe ausprobieren. Mit Umschalt + Leertaste beide Bremsen auf etwa 85 % ziehen, die Tasten loslassen und einige Sekunden warten. Die Anzeige zeigt Fahrt und Sinken relativ zur Luft. S öffnet beide Bremsen. Weiteres Durchziehen kann zum Fullstall führen.",
+  "parachutalHelp": "Sackflug im Spiel mit dem Lago B bei 1× und viel Höhe ausprobieren. Mit Umschalt + Leertaste beide Bremsen auf etwa 85 % ziehen, die Tasten loslassen und einige Sekunden warten. Die Anzeige zeigt Fahrt und Sinken relativ zur Luft. S öffnet beide Bremsen. Weiteres Durchziehen kann zum Fullstall führen.",
   "front": "Frontklapper",
   "rolling": "Rollen",
   "pitching": "Nicken",
@@ -316,7 +316,7 @@
     "D": "Steuerung wie B, sehr lebendig. Strömungsabriss ab etwa 75 % Bremsweg."
   },
   "rotations": "Mit dem Lago B bei 1× hoch über dem See ausprobieren. Steilspirale: E halten, D auf etwa 60 % ziehen und ein bis zwei Umdrehungen stehen lassen. Bei etwa 80 % und offener Außenbremse sinkst du mit mehr als 16 m/s, mit 70 % innen und 15 % außen mit rund 10 bis 12 m/s. SAT: aus dieser Spirale nach vier bis sechs Sekunden D auf 100 % durchziehen. Trudeln: D aus dem Geradeausflug direkt auf 100 % ziehen. Nach links mit A und Q spiegeln. In der SAT-Anzeige bedeutet + vorwärts und − rückwärts relativ zur Luft.",
-  "swings": "Nicken: Leertaste ziehen, wenn der Schirm nach hinten durch die Senkrechte schwingt, und mit S öffnen, wenn er am weitesten hinten ist. Es baut sich über mehrere Schwünge auf. Rollen: zwischen A + 3 + Q und D + 1 + E wechseln, sobald der Schirm zurückschwingt. In großen Wingovern auf der oberen Seite etwa 25 bis 35 % Bremse halten, sonst klappt sie ein. Positive Winkel bedeuten Kappe rechts oder vorne, negative links oder hinten.",
+  "swings": "Nicken: Leertaste ziehen, wenn der Schirm nach hinten durch die Senkrechte schwingt, und mit S öffnen, wenn er am weitesten hinten ist. Es baut sich über mehrere Schwünge auf. Rollen: zwischen A + 3 + Q und D + 1 + E wechseln, sobald der Schirm zurückschwingt. Die Bremse jeweils nur kurz ziehen, beim Lago B etwa 0,6 s, beim C 0,5 s und beim D 0,4 s, Q oder E dabei gehalten lassen. Bis zum Anschlag gehalten trudelt der Schirm. In großen Wingovern auf der oberen Seite etwa 25 bis 35 % Bremse halten, sonst klappt sie ein. Positive Winkel bedeuten Kappe rechts oder vorne, negative links oder hinten.",
   "lean": "Gewicht links / rechts",
   "collapse": "Klapper links / rechts",
   "disturbance": "Klapper",
@@ -370,6 +370,6 @@
   "practice": "Kurzer Endanflug",
   "more": "Menü",
   "elevation": "Starthöhe",
-  "digital": "Taste loslassen hält den Bremswert. Umschalt dosiert feiner. Orange zeigt den Bremszug, Weiß die Reaktion der Kappe. Vollzug auf beiden Seiten kann zum Strömungsabriss führen. Pause oder Fokusverlust setzt die Eingaben zurück.",
+  "digital": "Taste loslassen hält den Bremswert, beim Lago A öffnet die Bremse stattdessen. Umschalt dosiert feiner. Orange zeigt den Bremszug, Weiß die Reaktion der Kappe. Vollzug auf beiden Seiten kann beim Lago B, C und D zum Strömungsabriss führen. Pause oder Fokusverlust setzt die Eingaben zurück.",
   "speedHint": "Für den langen Flug schaltet T zwischen 1×, 4×, 16× und 64× um."
 }

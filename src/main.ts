@@ -333,10 +333,10 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
             : "route-result") +
         '"></div>';
       const panel = layer.querySelector<HTMLElement>(".panel")!;
-      if (mode === "planner") planner.edit(panel, flight, t);
+      if (mode === "planner") planner.edit(panel, flight, t, wing);
       else if (mode === "logbook")
-        void planner.log(panel, t, () => action("planner"));
-      else if (run) void planner.debrief(panel, run, t);
+        void planner.log(panel, t, wing, () => action("planner"));
+      else if (run) void planner.debrief(panel, run, t, wing);
       return;
     }
     if (route && (mode === "course" || (mode === "result" && xc))) {
@@ -359,6 +359,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         btn,
         render,
         !!route,
+        wing,
       );
       return;
     }
@@ -610,11 +611,12 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
   function finish() {
     if (mode === "result") return;
     mode = "result";
-    if (run?.result) void planner!.history.record(run.result);
+    if (run?.result)
+      void planner!.history(flight.state.wingClass).record(run.result);
     if (trial) {
       const result = evaluateCentering(flight);
       incomplete = !result;
-      if (result) training.add(trial, result);
+      if (result) training.add(trial, result, flight.state.wingClass);
     }
   }
   function action(name: string, ms = performance.now()) {
@@ -934,7 +936,8 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
   function animate(now: number) {
     if (!ready) {
       last = now;
-      if (mode === "active") keyboard.resume(now);
+      if (mode === "active") keyboard.wait(now);
+      else previewPad?.();
       requestAnimationFrame(animate);
       return;
     }
