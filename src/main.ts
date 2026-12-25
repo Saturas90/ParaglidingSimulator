@@ -80,6 +80,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     showHud = true,
     mapOpen = false,
     mapNear = false,
+    assistant = false,
     drag = false;
   const axis = disturbance(root, (ms, value) => keyboard.disturb(ms, value));
   const practice = defaultPractice();
@@ -305,6 +306,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         ["I", t.instrument],
         ["M", t.mapPage],
         ["N", t.mapScale],
+        ["B", t.thermalPage],
         ["H", t.hud],
         ["V", t.varioSound],
         ["G", t.flightSound],
@@ -321,6 +323,8 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         t.instrumentHelp +
         "</p><p>" +
         t.mapHelp +
+        "</p><p>" +
+        t.thermalHelp +
         "</p><p>" +
         t.launchHelp +
         "</p><p>" +
@@ -524,6 +528,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     KeyI: "instrument",
     KeyM: "map",
     KeyN: "zoom",
+    KeyB: "assistant",
     KeyH: "hud",
     KeyP: "pause",
     Escape: "pause",
@@ -608,11 +613,15 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
       if (!e.repeat) {
         if (cmd === "center") scene.recenter();
         else if (cmd === "instrument") scene.instrument();
-        else if (cmd === "map") {
-          mapOpen = !mapOpen;
+        else if (cmd === "assistant") {
+          assistant = !assistant;
+          if (!scene.first) scene.instrument();
+        } else if (cmd === "map") {
+          mapOpen = assistant || !mapOpen;
+          assistant = false;
           if (!scene.first) scene.instrument();
         } else if (cmd === "zoom") {
-          if (mapOpen && scene.first) mapNear = !mapNear;
+          if (mapOpen && !assistant && scene.first) mapNear = !mapNear;
         } else action(cmd, e.timeStamp);
       }
     }
@@ -680,9 +689,10 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         mode === "legal" ||
         ((mode === "help" || mode === "wind" || mode === "gamepad") &&
           from === "menu"),
-      mapOpen
+      mapOpen || assistant
         ? {
             track: flight.track,
+            assistant: assistant ? t.thermalLabels : undefined,
             thermals: practice.thermalMap,
             near: mapNear,
             mass: flight.state.load.pilot + flight.state.load.equipment,

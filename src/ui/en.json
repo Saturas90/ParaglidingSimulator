@@ -171,6 +171,17 @@
   "instrument": "Look at the flight instrument and back",
   "mapPage": "Flight data / map",
   "mapScale": "Local map / overview",
+  "thermalPage": "Thermal assistant and back",
+  "thermalHelp": "B shows the thermal assistant even with the thermal map off. Wing heading is up. The white arrow shows your position. Larger green dots indicate stronger climb, red dots indicate sink. The trail drifts with the measured wind. After a circle with sustained, uneven lift, the gold ring marks the estimated core. The gold arrow on the right suggests where to shift the whole circle. Metres are measured from the blue centre of the turn. Gusts, ridge lift and manoeuvres can distort the estimate.",
+  "thermalLabels": {
+    "title": "THERMAL",
+    "mean": "TURN AVG",
+    "shift": "SHIFT CIRCLE",
+    "search": "SEARCH",
+    "circle": "CIRCLE",
+    "steady": "HOLD",
+    "unclear": "NO FIX"
+  },
   "mapHelp": "M switches to the north-up harness map. I enlarges the instrument. N changes the scale. White shows wing heading and pink traces the last ten minutes. The dashed line points to the flag. The blue number gives the wind source and the arrow shows where it blows. ARR estimates height above the field centre on a direct glide at trim with constant horizontal wind. A negative value means a shortfall. A dash means no estimate. Terrain and vertical air along the route are excluded.",
   "instrumentHelp": "Press C for the harness view and H to hide the HUD. I takes a closer look at the instrument and returns you to your previous view. The left side shows climb or sink, altitude above sea level (MSL), height above ground (AGL), airspeed (AIR) and ground speed (GS). HDG is wing heading. The arrow points to the field centre relative to that heading. Bearing and distance appear below. The flag turns green over the field.",
   "varioSound": "Vario sound",

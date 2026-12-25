@@ -612,6 +612,20 @@ export async function exercise(page, build) {
         )
           throw Error("Missing HUD-free arrival or range on the map");
         pictureOfView(index ? "map-search" : "map-thermal");
+        panel = [];
+        if (
+          !key("KeyB") ||
+          display(0).length ||
+          !panel.some((s) => /^~\d+ m$/.test(s)) ||
+          panel.filter((s) => /^\+\d+\.\d$/.test(s)).length !== 2
+        )
+          throw Error("Missing HUD-free circle guidance, vario or average");
+        pictureOfView(index ? "assistant-search" : "assistant-thermal");
+        panel = [];
+        key("KeyB");
+        display(0);
+        if (!panel.some((s) => s.endsWith(" km")))
+          throw Error("Thermal assistant did not restore the map");
         panel = undefined;
         key("KeyN");
         key("KeyM");

@@ -1,9 +1,11 @@
 import { profile } from "../sim/canopy";
 import { rad, type Vec } from "../sim/math";
-import type { Frame } from "../sim/session";
+import type { Frame, TrackPoint } from "../sim/session";
+import type de from "../ui/de.json";
 
 export type Navigation = {
-  track: readonly { readonly position: Readonly<Vec> }[];
+  track: readonly TrackPoint[];
+  assistant?: typeof de.thermalLabels;
   thermals: boolean;
   near: boolean;
   mass: number;

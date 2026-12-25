@@ -2,7 +2,7 @@
   "name": "paraglidingsimulator",
   "productName": "ParaglidingSimulator",
   "private": true,
-  "version": "0.22.0",
+  "version": "0.23.0",
   "description": "A solo paragliding game over Lake Garda",
   "type": "module",
   "main": "desktop/main.cjs",

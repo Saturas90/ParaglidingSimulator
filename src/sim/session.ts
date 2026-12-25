@@ -71,12 +71,18 @@ export function frame(s: State, w: Terrain, controls: Controls) {
   });
 }
 export type Frame = ReturnType<typeof frame>;
+export type TrackPoint = {
+  tick: number;
+  position: Readonly<Vec>;
+  wind: Pick<Vec, "x" | "y">;
+  vario: number | null;
+};
 export class Flight {
   state: State;
   clock = new Clock();
   inputs: Controls[] = [];
   events: Contact[] = [];
-  track: { tick: number; position: Vec }[] = [];
+  track: TrackPoint[] = [];
   previous: Frame;
   current: Frame;
   constructor(
@@ -102,8 +108,15 @@ export class Flight {
       for (const event of [s.wingHit, s.pilotHit])
         if (event && event.tick >= s.tick - 1 && !this.events.includes(event))
           this.events.push(event);
-      if (s.tick % 60 === 0)
-        this.track.push({ tick: s.tick, position: { ...s.pilot.p } });
+      if (s.tick % 60 === 0) {
+        const { p, wind, airborne, vario } = this.current;
+        this.track.push({
+          tick: s.tick,
+          position: p,
+          wind: { x: wind.x, y: wind.y },
+          vario: airborne ? vario : null,
+        });
+      }
     });
     const { previous: a, current: b } = this;
     // The terrain solver supports this exact fabric shape and position.

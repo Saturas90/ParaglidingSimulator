@@ -171,6 +171,17 @@
   "instrument": "Blick aufs Fluginstrument und zurück",
   "mapPage": "Flugdaten / Karte",
   "mapScale": "Karte nah / Übersicht",
+  "thermalPage": "Thermikassistent und zurück",
+  "thermalHelp": "B zeigt den Thermikassistenten, auch ohne Thermikkarte. Oben ist deine Schirmrichtung. Der weiße Pfeil zeigt deine Position. Große grüne Punkte bedeuten stärkeres Steigen, rote Punkte Sinken. Die Spur wandert mit dem gemessenen Wind. Nach einem Kreis mit anhaltendem, unterschiedlich starkem Steigen markiert der goldene Ring den geschätzten Kern. Der goldene Pfeil rechts zeigt, wohin du den ganzen Kreis verschieben kannst. Die Meterangabe gilt ab dem blauen Kreismittelpunkt. Böen, Hangaufwind und Flugmanöver können die Schätzung verfälschen.",
+  "thermalLabels": {
+    "title": "THERMIK",
+    "mean": "KREIS Ø",
+    "shift": "KREIS VERSETZEN",
+    "search": "SUCHE",
+    "circle": "KREISEN",
+    "steady": "HALTEN",
+    "unclear": "KEIN KERN"
+  },
   "mapHelp": "M wechselt zur genordeten Karte im Gurtzeug. I vergrößert das Gerät, N wechselt den Maßstab. Weiß zeigt deine Schirmrichtung, Pink die letzten zehn Flugminuten. Die gestrichelte Linie führt zur Fahne. Die blaue Zahl gibt an, woher der Wind kommt, der Pfeil zeigt, wohin er weht. ARR schätzt die Höhe über der Wiesenmitte im direkten Trimmgleitflug bei gleichbleibendem Horizontalwind. Minus bedeutet fehlende Höhe, ein Strich keine Schätzung. Gelände und Vertikalwind auf der Strecke sind nicht eingerechnet.",
   "instrumentHelp": "Mit C wechselst du ins Gurtzeug. H blendet das HUD aus. I zeigt das Gerät aus der Nähe und bringt dich zurück. Links siehst du Steigen oder Sinken, Höhe über Meer (MSL) und Grund (AGL) sowie die Geschwindigkeit durch die Luft (AIR) und über Grund (GS). HDG ist die Schirmrichtung. Der Pfeil zeigt relativ dazu zur Wiesenmitte. Darunter stehen Peilung und Entfernung. Über der Wiese wird die Fahne grün.",
   "varioSound": "Varioton",

@@ -4,6 +4,7 @@ import type { Frame } from "../sim/session";
 import type { Terrain } from "../sim/area";
 import type { Navigation } from "./navigation";
 import { navigationDisplay } from "./navigation-display";
+import { drawThermal } from "./thermal-display";
 import { drawDisplay, flightComputer } from "./flight-display";
 import { softForm } from "./pilot-form";
 
@@ -832,12 +833,14 @@ export function instrument(parent: T.Group, fabric: Fabrics, world: Terrain) {
     // Chart refresh is tied to simulation time (10 Hz at normal speed).
     // A new flight starts with a new track even if it has the same tick.
     const key = nav
-      ? `map/${Math.floor(s.tick / 12)}/${nav.near}/${nav.thermals}`
+      ? `${nav.assistant?.title ?? "map"}/${Math.floor(s.tick / 12)}/${nav.near}/${nav.thermals}/${s.airborne}`
       : Object.values(readings).join("|");
     if (last === key && track === nav?.track) return;
     last = key;
     track = nav?.track;
-    if (nav) {
+    if (nav?.assistant) {
+      drawThermal(ctx, s, nav.track, nav.assistant, readings.vario);
+    } else if (nav) {
       chart ??= navigationDisplay(ctx, world);
       chart(s, nav, readings);
     } else drawDisplay(ctx, readings);

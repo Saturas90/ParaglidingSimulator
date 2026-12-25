@@ -11,6 +11,7 @@ import { Terrain } from "../src/sim/area";
 import { hz, neutral } from "../src/sim/input";
 import { rad, v } from "../src/sim/math";
 import { Flight, KeyboardFlight, snapshot } from "../src/sim/session";
+import { thermalAssistant } from "../src/view/thermal-assistant";
 
 const baldo = await area("monte-baldo");
 const heading = baldo.area.scenarios.flight.heading * rad;
@@ -218,8 +219,19 @@ it("climbs by circling in the detached Monte Baldo thermal and replays the drift
   const core = keys.advanceTo(25000);
   expect(core.thermal).toBeGreaterThan(3);
   expect(core.vario).toBeGreaterThan(1);
+  expect(thermalAssistant(f.track, core.tick).circle).toBeUndefined();
   keys.advanceTo(40000);
   const saved = snapshot(f.state);
+  const circling = keys.advanceTo(65000);
+  const estimate = thermalAssistant(f.track, circling.tick).circle?.core;
+  expect(estimate).toBeDefined();
+  // Only the test can compare the instrument with the model's actual cells.
+  const error = Math.min(
+    ...circling.cells.map((c) =>
+      Math.hypot(estimate!.x - c.x, estimate!.y - c.y),
+    ),
+  );
+  expect(error).toBeLessThan(16);
   const top = keys.advanceTo(90000);
   expect(top.airborne).toBe(true);
   expect(top.p.z).toBeGreaterThan(start + 50);
