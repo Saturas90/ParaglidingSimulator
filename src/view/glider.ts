@@ -1,11 +1,18 @@
 import { attitude, harness } from "./pose";
 import * as T from "three";
-import { foil, deform, sections, slices, scaleWing } from "../sim/canopy";
+import { foil, deform, scaleWing } from "../sim/canopy";
 import type { Frame } from "../sim/session";
 import type { Terrain } from "../sim/area";
 import type { Navigation } from "./navigation";
 import { xyz } from "./landscape";
-import { canopyCloth, cellCount, lineRows } from "./canopy-cloth";
+import {
+  canopyCloth,
+  cellCount,
+  lineRows,
+  brakeStations,
+} from "./canopy-cloth";
+import { fittedHarness, loadStraps, risers } from "./harness";
+import { wingSurface, type MaterialPoint } from "./wing-surface";
 import { pilotControls } from "./pilot-controls";
 import {
   boot,
@@ -19,7 +26,6 @@ import {
   pilotLimb,
   pilotKnee,
   pilotCuff,
-  risers,
   vec,
   webbing,
 } from "./gear";
@@ -59,148 +65,13 @@ function tube(
     bent = sag > 0;
   };
 }
-type MaterialPoint = (node: ReturnType<typeof foil>, s: Frame) => T.Vector3;
-function innerRibs(parent: T.Group, skin: T.BufferAttribute) {
-  const chords = slices / 2 + 1;
-  const pairs: [upper: number, lower: number][] = [];
-  const indices = [];
-  for (let rib = 1; rib < cellCount; rib++) {
-    const row = (rib * sections * (slices + 1)) / cellCount;
-    for (let chord = 0; chord < chords; chord++) {
-      const start = pairs.length * 2;
-      pairs.push([row + chord, row + slices - chord]);
-      if (chord < chords - 1)
-        indices.push(
-          start,
-          start + 1,
-          start + 2,
-          start + 2,
-          start + 1,
-          start + 3,
-        );
-    }
-  }
-  const geometry = new T.BufferGeometry();
-  const vertices = new T.BufferAttribute(
-    new Float32Array(pairs.length * 6),
-    3,
-  ).setUsage(T.DynamicDrawUsage);
-  geometry.setAttribute("position", vertices);
-  geometry.setIndex(indices);
-  // The uncoated, unlit interior appears behind the orange intake binding.
-  const fabric = new T.MeshBasicMaterial({
-    color: 0x9c480d,
-    side: T.DoubleSide,
-  });
-  const mesh = new T.Mesh(geometry, fabric);
-  parent.add(mesh);
-  const upper = new T.Vector3();
-  const lower = new T.Vector3();
-  return () => {
-    pairs.forEach(([a, b], i) => {
-      upper.fromBufferAttribute(skin, a);
-      lower.fromBufferAttribute(skin, b);
-      upper.lerp(lower, 0.015);
-      lower.lerp(upper, 0.015);
-      vertices.setXYZ(i * 2, upper.x, upper.y, upper.z);
-      vertices.setXYZ(i * 2 + 1, lower.x, lower.y, lower.z);
-    });
-    vertices.needsUpdate = true;
-    geometry.computeBoundingSphere();
-  };
-}
-
-function wing(group: T.Group, point: MaterialPoint) {
-  const positions = [],
-    indices = [],
-    uv = [],
-    nodes: ReturnType<typeof foil>[] = [];
-  for (let i = 0; i <= sections; i++) {
-    const u = (2 * i) / sections - 1;
-    for (let j = 0; j <= slices; j++) {
-      const t = (2 * Math.PI * j) / slices,
-        idx = positions.length / 3;
-      const node = foil(u, t);
-      positions.push(node.x, node.y, node.z);
-      nodes.push(node);
-      uv.push(i / sections, 1 - j / slices);
-      if (i < sections && j < slices)
-        indices.push(
-          idx,
-          idx + 1,
-          idx + slices + 1,
-          idx + 1,
-          idx + slices + 2,
-          idx + slices + 1,
-        );
-    }
-  }
-  // Duplicate the outer ribs to give the sewn end panels their own normals.
-  // Choose UVs in the dark tip fabric, away from the intake and trailing hem.
-  for (const side of [-1, 1]) {
-    const first = nodes.length;
-    const edge = side === -1 ? 0 : sections * (slices + 1);
-    for (let j = 0; j < slices; j++) {
-      const node = nodes[edge + j];
-      nodes.push(node);
-      positions.push(node.x, node.y, node.z);
-      uv.push(
-        0.983 + 0.012 * node.nose,
-        0.76 + 0.07 * Math.sin((2 * Math.PI * j) / slices),
-      );
-    }
-    for (let j = 1; j < slices - 1; j++) {
-      if (side < 0) indices.push(first, first + j, first + j + 1);
-      else indices.push(first, first + j + 1, first + j);
-    }
-  }
-  const geo = new T.BufferGeometry();
-  const attr = new T.Float32BufferAttribute(positions, 3).setUsage(
-    T.DynamicDrawUsage,
-  );
-  geo.setAttribute("position", attr);
-  geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  const cloth = canopyCloth();
-  const obj = new T.Mesh(geo, cloth.material);
-  group.add(obj);
-  const updateRibs = innerRibs(group, attr);
-  let last = "";
-  return (s: Frame) => {
-    cloth.update(s);
-    const { left, right } = s.canopy,
-      key = [
-        left,
-        right,
-        s.inflation.left,
-        s.inflation.right,
-        s.flow.frontal,
-        s.flow.separation,
-        s.flow.parachutal,
-        s.flow.spin,
-        s.launch?.drape,
-      ].join(" ");
-    if (last === key && !s.launch) return obj;
-    last = key;
-    nodes.forEach((node, i) => {
-      const p = point(node, s);
-      attr.setXYZ(i, p.x, p.y, p.z);
-    });
-    attr.needsUpdate = true;
-    geo.computeVertexNormals();
-    geo.computeBoundingSphere();
-    updateRibs();
-    return obj;
-  };
-}
 export function glider(scene: T.Scene, world: Terrain) {
   const body = new T.Group(),
     canopy = new T.Group();
   scene.add(body, canopy);
   const inverse = new T.Quaternion();
   const local = new T.Vector3();
-  const point: MaterialPoint = (node, s) => {
+  const point: MaterialPoint = (node, s, lift = 0) => {
     const key = node.u < 0 ? "left" : "right";
     const p = deform(
       node,
@@ -209,7 +80,7 @@ export function glider(scene: T.Scene, world: Terrain) {
       s.flow,
       s.launch?.drape,
     );
-    local.set(p.x, p.y, p.z);
+    local.set(p.x, p.y + lift, p.z);
     // Loose fabric and its line attachments lie on the slope. The solver
     // checks the unconstrained skin for clearance before allowing liftoff.
     if (s.launch) {
@@ -224,22 +95,21 @@ export function glider(scene: T.Scene, world: Terrain) {
   };
   const fabric = fabrics(),
     belt = webbing();
-  const updateWing = wing(canopy, point);
+  const cloth = canopyCloth();
+  const updateWing = wingSurface(canopy, point, cloth.material);
   const display = instrument(body, fabric, world);
-  const cords = [paint(0xeac74c), paint(0xf04429), paint(0x46a6cb)];
+  const cords = [paint(0xffc333), paint(0xf34020), paint(0x348ab7)];
   const head = new T.Group();
   body.add(head);
   pilotBody(body, head, fabric, belt);
+  fittedHarness(body, head, fabric, belt);
   const limbs: ((s: Frame) => void)[] = [],
     lines: ((s: Frame) => void)[] = [];
   for (const side of [-1, 1]) {
     const leg = vec(0.129 * side, 0.59, 0),
-      knee = vec(side * (side > 0 ? 0.27 : 0.231), 0.738, -0.53),
-      ankle = vec(
-        side * (side > 0 ? 0.314 : 0.276),
-        side > 0 ? 0.524 : 0.568,
-        -1.027,
-      );
+      knee = vec(side * 0.228, 0.819 + side * 0.006, -0.51),
+      ankle = vec(side * 0.148, 0.589 - side * 0.008, -0.97);
+    const fitStraps = loadStraps(body, side, leg, fabric, belt);
     const joint = part(
       body,
       pilotKnee(side),
@@ -251,7 +121,7 @@ export function glider(scene: T.Scene, world: Terrain) {
     const thigh = tube(body, fabric.pants, pilotLimb("thigh", side));
     const shin = tube(body, fabric.pants, pilotLimb("shin", side));
     const foot = boot(body, fabric);
-    foot.rotation.y = side * -0.09;
+    foot.rotation.y = side * -0.052;
     limbs.push((s) => {
       const walking = s.launch
         ? 1
@@ -274,26 +144,31 @@ export function glider(scene: T.Scene, world: Terrain) {
           vec(side * 0.14, 0.11 + 0.16 * lift - 0.1 * sweep, -0.29 * sweep),
           walking,
         );
+      fitStraps(joint.position);
       thigh(leg, joint.position);
       shin(joint.position, heel);
       foot.position.copy(heel).add(vec(0, 0.02, -0.05));
-      foot.rotation.x = (1 - walking) * 0.34 + walking * sweep * 0.35;
+      foot.rotation.x = (1 - walking) * 0.9 + walking * sweep * 0.35;
     });
     const rig = pilotControls(side);
-    const { ring, shoulder } = rig;
+    const { terminals, shoulder } = rig;
     risers(body, rig, side, fabric, belt);
     const hand = glove(body, side, fabric, belt, rig.knotInGlove);
     hand.scale.setScalar(rig.gloveScale);
-    const upperArm = tube(body, fabric.jacket, pilotLimb("upperArm", side));
+    const upperArm = tube(
+      body,
+      fabric.jacketPanels,
+      pilotLimb("upperArm", side),
+    );
     const elbowJoint = pad(body, fabric.jacket, 0, 0, 0, 0.071, 0.068, 0.074);
-    const forearm = tube(body, fabric.jacket, pilotLimb("forearm", side));
-    const cuff = tube(body, fabric.jacketTrim, pilotCuff(side));
+    const forearm = tube(body, fabric.jacketPanels, pilotLimb("forearm", side));
+    const cuff = tube(body, fabric.cuff, pilotCuff(side));
     const cuffBase = vec(0, 0, 0);
     const cuffEnd = vec(0, 0, 0);
     const control = tube(body, cords[1], 0.0038);
     tube(body, cords[1], 0.0032)(rig.guide, rig.brakeLead);
     const leader = tube(scene, cords[1], 0.0032, true);
-    const brakeTabs = [0.21875, 0.4375, 0.65625].map((rib) => ({
+    const brakeTabs = brakeStations.map((rib) => ({
       node: foil(side * rib, Math.PI),
       anchor: vec(0, 0, 0),
       branch: tube(scene, cords[1], 0.0025, true),
@@ -336,7 +211,8 @@ export function glider(scene: T.Scene, world: Terrain) {
         const tabs = [i, i + 2].map((rib) =>
           foil((side * 2 * rib) / cellCount, turn * 2 * Math.PI),
         );
-        const cord = cords[((i - 1) / 4 + row) % 3];
+        const bundle = ((i - 1) / 4 + row) % 3;
+        const cord = cords[bundle];
         const stem = tube(scene, cord, 0.0043, true);
         const first = tube(scene, cord, 0.0033, true);
         const second = tube(scene, cord, 0.0033, true);
@@ -345,7 +221,7 @@ export function glider(scene: T.Scene, world: Terrain) {
           b = from.clone(),
           fork = from.clone();
         lines.push((s) => {
-          from.copy(ring).applyMatrix4(body.matrixWorld);
+          from.copy(terminals[bundle]).applyMatrix4(body.matrixWorld);
           a.copy(point(tabs[0], s)).applyMatrix4(canopy.matrixWorld);
           b.copy(point(tabs[1], s)).applyMatrix4(canopy.matrixWorld);
           const slack = Math.max(0, 1 - s.tension / 0.32);
@@ -376,6 +252,7 @@ export function glider(scene: T.Scene, world: Terrain) {
     const scale = scaleWing(s.fill);
     canopy.scale.set(scale.x, scale.y, scale.z);
     head.visible = !first;
+    cloth.update(s);
     const mesh = updateWing(s);
     display(s, nav);
     limbs.forEach((update) => update(s));

@@ -1,12 +1,21 @@
 import { Euler, Quaternion, Vector3 } from "three";
 
 export function pilotControls(side: number) {
-  const hip = new Vector3(side * 0.348, 0.822, -0.456);
-  const ring = new Vector3(side * 0.54, 1.61, -0.69);
-  const brakeLead = ring.clone().add(new Vector3(side * 0.027, 0, 0.017));
+  const hip = new Vector3(side * 0.369, 0.897, -0.446);
+  const ring = new Vector3(side * 0.551, 1.58, -0.613);
+  const brakeLead = ring.clone().add(new Vector3(side * 0.033, 0, 0.016));
   const direction = ring.clone().sub(hip).normalize();
-  const guideMount = hip.clone().lerp(ring, 0.79);
-  const guide = guideMount.clone().add(new Vector3(side * 0.077, 0, 0.011));
+  const guideMount = hip.clone().lerp(ring, 0.825);
+  const guide = guideMount.clone().add(new Vector3(side * 0.082, 0, 0.011));
+  // Sewn loops for the three line bundles, from the inner to the outer
+  // edge. The sleeve on the riser and the end of the line share one point.
+  const terminals = [-1, 0, 1].map((i) =>
+    ring
+      .clone()
+      .add(
+        new Vector3(side * i * 0.018, 0.009 - 0.004 * Math.abs(i), -i * 0.008),
+      ),
+  );
   const shoulder = new Vector3(side * 0.217, 1.061, 0.008);
   const upperLength = 0.354;
   const forearmLength = 0.372;
@@ -27,6 +36,7 @@ export function pilotControls(side: number) {
   return {
     hip,
     ring,
+    terminals,
     brakeLead,
     guideMount,
     guide,

@@ -32,6 +32,8 @@ Version 0.20.0 places decorative Monte Baldo vegetation using estimated procedur
 
 The 0.13.0 renderer uses procedural clouds and cloud shadows, water reflections and shore detail, terrain shading, vegetation with distance-dependent detail, and equipment geometry. Session graphics quality and morning, noon or evening lighting affect presentation only. Simulation, controls and weather remain unchanged. Both views were compared with the reference images at matching simulation ticks. The outside view shows a smaller pilot, the cockpit has simplified hands, and rock and forest contours are softer. The initial heading gives a view across the lake. The reference looks along the shoreline. Human acceptance remains open.
 
+0.31.0 adds up to 9.2 cm of canopy curvature for display only.
+
 Atmosphere is sampled by position and simulation time; airspeed is relative to that field. Snapshot state, applied tick inputs and events are distinct from display state and geographic track. In-memory continuation and synthetic head-pose and geographic tests prepare replay, VR and IGC; they do not implement those features. Replay UI, IGC parser, VR, full weather and multiplayer remain planned. See the [plan](../projektplan.md).
 
 Rapier JS/WASM documentation was examined; the current contact approach passed the documented cases without a second integrator. There was no practical Rapier comparison. Aerodynamic forces and contact must not be integrated twice. TypeScript remains the baseline; Rust/WASM is conditional on a measured benefit including transfer overhead and equivalent results.
