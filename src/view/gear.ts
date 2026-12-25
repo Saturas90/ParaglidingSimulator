@@ -1,4 +1,6 @@
 import * as T from "three";
+import { harnessFabrics } from "./harness-materials";
+import { pilotFabrics } from "./pilot-materials";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { Frame } from "../sim/session";
 import type { Terrain } from "../sim/area";
@@ -58,32 +60,6 @@ function texture(width: number, height: number) {
   return { ctx, map };
 }
 
-function swatch(leather: boolean) {
-  const size = 128;
-  const { ctx, map } = texture(size, size);
-  const image = ctx.createImageData(size, size);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const warp = Math.sin((x + y * 0.25) * Math.PI * 0.25);
-      const weft = Math.cos((y - x * 0.25) * Math.PI * 0.25);
-      const grain =
-        Math.sin(x * 1.53 + Math.cos(y * 1.28) * 1.4) *
-        Math.sin(y * 2.08 + Math.cos(x * 1.16));
-      const fleck =
-        ((Math.imul(x + 97, 173) ^ Math.imul(y + 17, 353)) % 27) - 13;
-      const shade = leather
-        ? 226 + grain * 16 + fleck * 0.66
-        : 237 + (warp + weft) * 5 + warp * weft * 4 + fleck * 0.55;
-      const i = (y * size + x) * 4;
-      image.data.set([shade, shade, shade, 255], i);
-    }
-  }
-  ctx.putImageData(image, 0, 0);
-  map.wrapS = map.wrapT = T.RepeatWrapping;
-  map.repeat.set(leather ? 2 : 3, leather ? 2 : 3);
-  return map;
-}
-
 // A shared reflection of the bright sky, darker slopes and the narrow
 // horizon gives the curved metal sleeves readable edges at cockpit scale.
 function hardwareLight() {
@@ -98,7 +74,11 @@ function hardwareLight() {
       const sky = T.MathUtils.smoothstep(elevation, 0.035, 0.075);
       const highlight = Math.exp(-((elevation - 0.12) ** 2) * 180);
       const tone =
-        0.06 + 0.48 * sky + highlight * 0.39 + 0.045 * Math.cos(5 * a);
+        0.055 +
+        0.42 * sky +
+        highlight * 0.45 +
+        0.043 * Math.cos(5 * a) +
+        0.22 * Math.exp(-((elevation + 0.25) ** 2) * 180);
       const index = (y * w + x) * 4;
       pixels[index] = 255 * tone * (1 - 0.18 * sky);
       pixels[index + 1] = 255 * tone * (1 - 0.08 * sky);
@@ -110,59 +90,13 @@ function hardwareLight() {
   map.needsUpdate = true;
   return map;
 }
-function alloy(
-  color: number,
-  roughness: number,
-  metalness: number,
-  envMap: T.Texture,
-) {
-  return new T.MeshStandardMaterial({
-    color,
-    roughness,
-    metalness,
-    envMap,
-    envMapIntensity: 0.74,
-  });
-}
 export function fabrics() {
   const reflection = hardwareLight();
-  const woven = swatch(false);
-  const hide = swatch(true);
-  const textile = (
-    color: number,
-    roughness = 0.87,
-    leather = false,
-    vertexColors = false,
-  ) =>
-    new T.MeshStandardMaterial({
-      color,
-      map: leather ? hide : woven,
-      bumpMap: leather ? hide : woven,
-      bumpScale: leather ? 0.012 : 0.014,
-      roughness,
-      vertexColors,
-    });
   return {
-    jacket: textile(0x157c98, 0.77),
-    jacketPanels: textile(0x157c98, 0.77, false, true),
-    jacketTrim: textile(0x1b5b70, 0.86),
-    cuff: textile(0x1b5b70, 0.86, false, true),
-    pants: textile(0x57585e, 0.88, false, true),
-    knee: textile(0x5b5c62, 0.88, false, true),
-    harness: textile(0x2a2b2c),
-    panel: textile(0x393733, 0.77),
-    glove: textile(0x383735, 0.89),
-    grip: textile(0x343338, 0.7, true, true),
-    leather: textile(0x685b47, 0.74, true, true),
-    sole: textile(0x544d42, 0.9, true),
-    lace: paint(0xbda280),
+    ...pilotFabrics(reflection),
+    ...harnessFabrics(reflection),
     rubber: paint(0x23252a, 0.9),
-    steel: alloy(0xb5c4cc, 0.23, 0.78, reflection),
-    anodized: alloy(0x606974, 0.33, 0.68, reflection),
-    thread: paint(0xe77b34, 0.75),
-    shell: paint(0xf8f8f2, 0.43),
     vent: paint(0x232c32, 0.65),
-    stitch: paint(0x6a645b),
   };
 }
 
@@ -183,57 +117,6 @@ export function seam(
   );
 }
 
-export function webbing() {
-  const { ctx, map } = texture(128, 1024);
-  // Woven nylon with two selvedges. The webbing's long axis follows V.
-  ctx.fillStyle = "#25292d";
-  ctx.fillRect(0, 0, 128, 1024);
-  for (let y = 0; y < 1024; y += 4) {
-    ctx.fillStyle = y % 8 ? "#404349" : "#393c40";
-    ctx.fillRect(0, y, 128, 2);
-    for (let x = y % 8; x < 128; x += 8) {
-      ctx.fillStyle = (x + y) % 16 ? "#515254" : "#6b6864";
-      ctx.fillRect(x, y, 3, 1);
-    }
-  }
-  ctx.fillStyle = "#171b1e";
-  for (const x of [3, 112]) ctx.fillRect(x, 0, 13, 1024);
-  ctx.strokeStyle = "#a4937d";
-  ctx.lineWidth = 1.6;
-  ctx.setLineDash([6, 3]);
-  for (const x of [9, 15, 113, 119]) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, 1024);
-    ctx.stroke();
-  }
-  for (const [y, cord] of [
-    [48, "#bbb4a1"],
-    [525, "#ff9b37"],
-    [893, "#afa999"],
-  ] as const) {
-    ctx.fillStyle = "#151719";
-    ctx.fillRect(10, y - 7, 108, 76);
-    ctx.strokeStyle = cord;
-    ctx.lineWidth = 3.5;
-    ctx.setLineDash([6, 1]);
-    ctx.strokeRect(17, y, 94, 62);
-    ctx.beginPath();
-    ctx.moveTo(17, y);
-    ctx.lineTo(111, y + 62);
-    ctx.moveTo(17, y + 62);
-    ctx.lineTo(111, y);
-    ctx.stroke();
-    ctx.setLineDash([1, 1]);
-    for (const dy of [-3, 65]) ctx.strokeRect(15, y + dy, 98, 1);
-  }
-  return new T.MeshStandardMaterial({
-    map,
-    bumpMap: map,
-    bumpScale: 0.047,
-    roughness: 0.8,
-  });
-}
 export function strap(
   group: T.Group,
   material: T.Material,
@@ -247,6 +130,14 @@ export function strap(
     new RoundedBoxGeometry(width, a.distanceTo(b), depth, 1, depth * 0.28),
     material,
   );
+  // Cut short keepers from the unreinforced tape between the bar tacks.
+  // Stretching the whole riser pattern onto each loop would miniaturise the stitching.
+  const length = Math.min(1, a.distanceTo(b) / (width * 13));
+  if (length < 1) {
+    const uv = mesh.geometry.getAttribute("uv");
+    const start = length < 0.32 ? 0.28 - length / 2 : (1 - length) / 2;
+    for (let i = 0; i < uv.count; i++) uv.setY(i, start + uv.getY(i) * length);
+  }
   mesh.position.lerpVectors(a, b, 0.5);
   mesh.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize());
   return mesh;
@@ -351,7 +242,7 @@ function helmet(head: T.Group, fabric: Fabrics, belt: T.Material) {
     (t) => 0.053 * Math.abs(2 * t - 1) ** 1.9,
   ).rotateZ(-Math.PI / 2);
   part(head, visor, fabric.vent, 0, 1.297, -0.146);
-  const lens = part(head, visor, paint(0x354956, 0.28, 0.22), 0, 1.298, -0.15);
+  const lens = part(head, visor, fabric.visor, 0, 1.298, -0.15);
   lens.scale.set(0.94, 0.77, 1);
   for (const side of [-1, 1]) {
     strap(
@@ -485,7 +376,7 @@ export function pilotBody(
         Math.sin(angle * 2),
       (t) => 0.213 + 0.063 * Math.sin(Math.PI * t),
     ),
-    fabric.panel,
+    fabric.pocket,
   );
   const outline = new T.CatmullRomCurve3(
     [
@@ -524,7 +415,7 @@ export function pilotBody(
     vec(-0.125, 0.62, 0),
     vec(-0.103, 0.539, 0),
   ]);
-  seam(body, fabric.harness, zipper, 0.0061);
+  seam(body, fabric.zip, zipper, 0.0061);
   seam(
     body,
     fabric.stitch,
@@ -539,7 +430,7 @@ export function pilotBody(
       ),
     );
   for (const y of [0.548, 0.853]) {
-    seam(body, fabric.harness, cross(y, 0.034), 0.0032);
+    seam(body, y > 0.8 ? fabric.zip : fabric.harness, cross(y, 0.034), 0.0032);
     seam(body, fabric.stitch, cross(y + 0.006, 0.034), 0.0011);
   }
   const crownZip = cross(0.865, 0.034);
@@ -928,7 +819,7 @@ export function glove(
   const closure = part(
     hand,
     new RoundedBoxGeometry(0.077, 0.024, 0.008, 2, 0.004),
-    belt,
+    fabric.panel,
     side * 0.004,
     -0.086,
     0.048,

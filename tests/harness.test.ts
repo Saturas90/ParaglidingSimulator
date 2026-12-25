@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import * as T from "three";
+import { strap } from "../src/view/gear";
 import { loadStraps } from "../src/view/harness";
 
 it.each([-1, 1])(
@@ -40,3 +41,23 @@ it.each([-1, 1])(
     }
   },
 );
+
+it("keeps the stitch spacing when cutting a short keeper from riser tape", () => {
+  const parent = new T.Group();
+  const cloth = new T.MeshStandardMaterial();
+  const coverage = (length: number) => {
+    const { geometry } = strap(
+      parent,
+      cloth,
+      new T.Vector3(),
+      new T.Vector3(0, length, 0),
+      0.04,
+    );
+    const uv = geometry.getAttribute("uv");
+    const v = Array.from({ length: uv.count }, (_, i) => uv.getY(i));
+    return Math.max(...v) - Math.min(...v);
+  };
+  const full = coverage(0.52);
+  expect(full).toBeGreaterThan(0);
+  expect(coverage(0.065) / full).toBeCloseTo(0.065 / 0.52);
+});

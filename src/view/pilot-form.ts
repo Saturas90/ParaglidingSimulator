@@ -269,8 +269,11 @@ export function pilotCuff(side: number) {
     undefined,
     (angle, length) =>
       0.99 -
-      0.7 * Math.max(0, 1 - tabEdge(angle, length) ** 8) -
-      0.25 * crease(length - 0.82, 0.035) +
+      0.78 * Math.max(0, 1 - tabEdge(angle, length) ** 8) +
+      0.28 *
+        crease(tabEdge(angle, length) - 0.83, 0.098) *
+        (0.5 + 0.5 * Math.cos(105 * length)) -
+      0.19 * crease(length - 0.82, 0.035) +
       0.07 * crease(length - 0.77, 0.032),
   );
 }

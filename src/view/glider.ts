@@ -20,15 +20,14 @@ import {
   glove,
   instrument,
   pad,
-  paint,
   part,
   pilotBody,
   pilotLimb,
   pilotKnee,
   pilotCuff,
   vec,
-  webbing,
 } from "./gear";
+import { suspensionCords, webbing } from "./harness-materials";
 
 const up = vec(0, 1, 0);
 function tube(
@@ -98,7 +97,7 @@ export function glider(scene: T.Scene, world: Terrain) {
   const cloth = canopyCloth();
   const updateWing = wingSurface(canopy, point, cloth.material);
   const display = instrument(body, fabric, world);
-  const cords = [paint(0xffc333), paint(0xf34020), paint(0x348ab7)];
+  const cords = suspensionCords();
   const head = new T.Group();
   body.add(head);
   pilotBody(body, head, fabric, belt);
