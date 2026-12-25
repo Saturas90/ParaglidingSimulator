@@ -31,18 +31,21 @@ import { version } from "../package.json";
 
 const root = document.querySelector("main")!;
 root.innerHTML =
-  '<canvas id="sky"></canvas><canvas id="hud"></canvas><div class="layer"></div>';
+  '<canvas id="sky"></canvas><canvas id="hud"></canvas><div class="layer"></div><div class="loading" role="status"></div>';
 const layer = document.querySelector<HTMLElement>(".layer")!,
   canvas = document.querySelector<HTMLCanvasElement>("#sky")!,
-  hud = document.querySelector<HTMLCanvasElement>("#hud")!;
+  hud = document.querySelector<HTMLCanvasElement>("#hud")!,
+  loading = document.querySelector<HTMLElement>(".loading")!;
 let t = de;
 try {
   if (localStorage.getItem("language") === "en") t = en;
 } catch {
   /* optional preferences */
 }
+loading.textContent = t.loading;
 const desktop = location.protocol !== "http:" && location.protocol !== "https:";
 function fatal(label: string) {
+  loading.remove();
   layer.className = "layer overlay";
   layer.innerHTML =
     '<div class="panel"><h2>ParaglidingSimulator</h2><p></p></div>';
@@ -894,7 +897,16 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     blur();
     fatal(t.unsupported);
   });
+  // The menu is usable while the driver still builds the shader programs.
+  // A flight started that early waits for its first picture.
+  let ready = false;
   function animate(now: number) {
+    if (!ready) {
+      last = now;
+      if (mode === "active") keyboard.resume(now);
+      requestAnimationFrame(animate);
+      return;
+    }
     const elapsed = Math.max(0, Math.min(0.25, (now - last) / 1000));
     last = now;
     const active = mode === "active";
@@ -1002,4 +1014,12 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
   }
   render();
   requestAnimationFrame(animate);
+  // Should this fail, the first frame builds the programs one by one.
+  void scene
+    .prepare(flight.current)
+    .catch(console.error)
+    .then(() => {
+      ready = dirty = true;
+      requestAnimationFrame(() => loading.remove());
+    });
 }

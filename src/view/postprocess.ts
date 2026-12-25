@@ -133,5 +133,16 @@ export function finishImage(renderer: T.WebGLRenderer, air: Atmosphere) {
     sun.z = visible && sun.x > 0 && sun.x < 1 && sun.y > 0 && sun.y < 1 ? 1 : 0;
     renderer.render(scene, camera);
   }
-  return { configure, draw };
+  // Programs depend on the colour space of the target they draw into.
+  function compile(part: T.Object3D, eye: T.Camera, world: T.Scene) {
+    renderer.setRenderTarget(target);
+    try {
+      renderer.compile(part, eye, world);
+      // Otherwise the request waits in the command buffer until the first draw.
+      renderer.getContext().flush();
+    } finally {
+      renderer.setRenderTarget(null);
+    }
+  }
+  return { compile, configure, draw };
 }

@@ -8,6 +8,7 @@ import { profile } from "../sim/canopy";
 import { xyz, landscape } from "./landscape";
 import { atmosphere, sunlight, type Daytime, type Quality } from "./atmosphere";
 import { finishImage } from "./postprocess";
+import { warmUp } from "./warmup";
 import { glider } from "./glider";
 import { eyes, harness, straight } from "./pose";
 export function createScene(
@@ -26,9 +27,14 @@ export function createScene(
   scene.fog = new T.FogExp2(0x6b92c5, 0.000108);
   const air = atmosphere(),
     light = sunlight(scene, renderer, air);
-  const ground = landscape(scene, world, air, layers);
-  const update = glider(scene, world);
   const lens = finishImage(renderer, air);
+  light.configure("high", "noon");
+  const ground = landscape(scene, world, air, layers, (material) => {
+    const sample = new T.Mesh(new T.PlaneGeometry(), material);
+    sample.receiveShadow = true;
+    lens.compile(sample, camera, scene);
+  });
+  const update = glider(scene, world);
   const head = straight();
   const toEye = new T.Matrix4(),
     point = new T.Vector3();
@@ -94,7 +100,8 @@ export function createScene(
     reading = false;
     Object.assign(head, straight());
   }
-  return {
+  let warming = false;
+  const view = {
     camera,
     configure,
     head,
@@ -185,7 +192,7 @@ export function createScene(
       }
       reset = false;
       camera.updateProjectionMatrix();
-      ground(camera, s, renderer);
+      ground(camera, s, renderer, warming);
       light.follow(camera.position);
       lens.draw(scene, camera);
     },
@@ -210,5 +217,16 @@ export function createScene(
         105 * rad,
       );
     },
+    // Build all programs before the first picture without blocking the page.
+    async prepare(s: Frame) {
+      warming = true;
+      try {
+        await warmUp(renderer, () => view.draw(s, 0, true));
+      } finally {
+        warming = false;
+        reset = true;
+      }
+    },
   };
+  return view;
 }

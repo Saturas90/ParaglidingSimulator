@@ -357,6 +357,7 @@
   "inside": "Im Ziel",
   "off": "Außerhalb",
   "unsupported": "WebGL 2 ist nicht verfügbar. Verwende einen aktuellen Browser mit Grafikbeschleunigung.",
+  "loading": "Landschaft wird geladen …",
   "failed": "Das Fluggebiet konnte nicht geladen werden.",
   "offline": "Lokale Daten",
   "practice": "Kurzer Endanflug",

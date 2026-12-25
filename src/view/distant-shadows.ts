@@ -97,7 +97,7 @@ export function distantShadows(source: T.Scene, air: Atmosphere) {
     magFilter: T.NearestFilter,
     depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
   });
-  return (renderer: T.WebGLRenderer) => {
+  return (renderer: T.WebGLRenderer, warming = false) => {
     const quality = air.quality.value;
     if (quality < 2) {
       air.distantTexel.value = 0;
@@ -131,7 +131,8 @@ export function distantShadows(source: T.Scene, air: Atmosphere) {
         camera.matrixWorldInverse,
       );
       direction.copy(sun);
-      renderedSize = size;
+      // A warm-up only compiles, the depth map itself is still missing.
+      renderedSize = warming ? 0 : size;
     }
     air.distantMap.value = target.depthTexture;
     air.distantTexel.value = 1 / size;

@@ -66,6 +66,17 @@ button:focus-visible {
 .layer > * {
   pointer-events: auto;
 }
+.loading {
+  position: absolute;
+  bottom: 9%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0b283cb3;
+  border-radius: 20px;
+  padding: 8px 18px;
+  font-size: 14px;
+  pointer-events: none;
+}
 .home {
   background:
     linear-gradient(

@@ -21,11 +21,14 @@ export function landscape(
   world: Terrain,
   air = atmosphere(),
   layers: Layers = {},
+  // Lets the renderer build the slowest program while the scenery is made.
+  compile?: (material: T.Material) => void,
 ) {
   const sky = summerSky(air);
   sky.renderOrder = 8;
   scene.add(sky);
   const mat = terrainMaterial(air, layers);
+  compile?.(mat);
   const sites: Site[] = [];
   const levels = new Set(world.area.water.map((pond) => pond.level));
   const reflection =
@@ -141,7 +144,12 @@ export function landscape(
   const ships = vessels(scene, world);
   reflection?.collect();
   const drawShadows = distantShadows(scene, air);
-  return (camera: T.Camera, s: Frame, renderer?: T.WebGLRenderer) => {
+  return (
+    camera: T.Camera,
+    s: Frame,
+    renderer?: T.WebGLRenderer,
+    warming = false,
+  ) => {
     if (!sun.equals(air.sunDir.value)) {
       sun.copy(air.sunDir.value);
       const light = reliefLight(world.grids, sun);
@@ -156,7 +164,7 @@ export function landscape(
     vegetation.update(camera);
     ships(air.time.value);
     if (renderer) {
-      drawShadows?.(renderer);
+      drawShadows?.(renderer, warming);
       reflection?.draw(camera, renderer);
     }
     mat.uniforms.pilot.value.copy(xyz(s.p));

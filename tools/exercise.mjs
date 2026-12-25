@@ -45,6 +45,7 @@ export async function exercise(page, build) {
     });
   };
   await page.locator('[data-action="flight"]').waitFor({ timeout: 15000 });
+  await page.locator(".loading").waitFor({ state: "detached", timeout: 15000 });
   await snap("menu");
   const graphics = page.locator(".graphics-open");
   const options = page.locator("#graphics select");

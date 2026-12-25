@@ -139,7 +139,10 @@ function clothRelief(
         for (let channel = 0; channel < 3; channel++)
           dye.data[index + channel] *= shade;
         const depth = 103 + bay * (strength + bias * 7) + pucker + 3 * coating;
-        normalHeight.data.fill(depth, index, index + 3);
+        normalHeight.data[index] =
+          normalHeight.data[index + 1] =
+          normalHeight.data[index + 2] =
+            depth;
         normalHeight.data[index + 3] = 255;
       }
     }

@@ -357,6 +357,7 @@
   "inside": "On target",
   "off": "Off target",
   "unsupported": "WebGL 2 is unavailable. Use a current browser with graphics acceleration.",
+  "loading": "Loading the landscape …",
   "failed": "Could not load this flight area.",
   "offline": "Local data",
   "practice": "Short final",
