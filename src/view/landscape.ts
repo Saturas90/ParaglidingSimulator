@@ -37,7 +37,9 @@ export function landscape(
         )
       : undefined;
   const sun = air.sunDir.value.clone();
-  const illumination: T.BufferAttribute[] = [];
+  const illumination = reliefLight(world.grids, sun).map(
+    (values) => new T.BufferAttribute(values, 1),
+  );
   for (const [index, g] of world.grids.entries()) {
     const coords = [],
       water = [],
@@ -62,9 +64,7 @@ export function landscape(
     const geo = new T.BufferGeometry();
     geo.setAttribute("position", new T.Float32BufferAttribute(coords, 3));
     geo.setAttribute("water", new T.Float32BufferAttribute(water, 1));
-    const lighting = new T.BufferAttribute(reliefLight(g, sun), 1);
-    illumination.push(lighting);
-    geo.setAttribute("illumination", lighting);
+    geo.setAttribute("illumination", illumination[index]);
     geo.setIndex(triangles);
     const distances = shore(scene, world, geo, g.step, sites);
     geo.setAttribute("bankDistance", shelf(distances, water, g.nx, g.step));
@@ -135,8 +135,9 @@ export function landscape(
   return (camera: T.Camera, s: Frame, renderer?: T.WebGLRenderer) => {
     if (!sun.equals(air.sunDir.value)) {
       sun.copy(air.sunDir.value);
+      const light = reliefLight(world.grids, sun);
       illumination.forEach((attribute, i) => {
-        attribute.array.set(reliefLight(world.grids[i], sun));
+        attribute.array.set(light[i]);
         attribute.needsUpdate = true;
       });
     }

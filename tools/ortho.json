@@ -1,0 +1,116 @@
+{
+  "area": "monte-baldo",
+  "origin": {
+    "lat": 45.782167,
+    "lon": 10.817833
+  },
+  "source": {
+    "title": "Agenzia per le Erogazioni in Agricoltura (AGEA) - Ortofoto AgEA 2024 and 2023 RGB",
+    "license": "CC BY 4.0",
+    "licenseText": "https://creativecommons.org/licenses/by/4.0/",
+    "url": "https://geoportale.agea.gov.it/image/rest/services/AgEA/Ortofoto_AgEA_{year}/ImageServer/WMTS/tile/1.0.0/AgEA_Ortofoto_AgEA_{year}/default/GoogleMapsCompatible/{z}/{y}/{x}",
+    "metadata": {
+      "2024": "https://geodati.gov.it/geoportal-catalog/rest/metadata/item/agea%3AOI%3AORTOIMMAGINI%3Am005%2B-%2B%2B-%2B2026-09-25%2B13%3A30%3A51/html",
+      "2023": "https://geodati.gov.it/geoportale/visualizzazione-metadati/scheda-metadati?metadataid=agea%3AOI%3AORTOIMMAGINI%3Am004+-++-+2026-09-25+13%3A18%3A27"
+    }
+  },
+  "raw": {
+    "primaryTiles": 466,
+    "supplements": [
+      [14, 5839, 8686],
+      [14, 5839, 8687],
+      [14, 5840, 8686],
+      [14, 5840, 8687],
+      [14, 5845, 8686],
+      [14, 5845, 8687],
+      [14, 5846, 8686],
+      [14, 5846, 8687],
+      [14, 5847, 8687]
+    ],
+    "sha256": "2a4428eae556bf65242dff2e0c731389a60c0163761bd49755845a8be2e1be8c"
+  },
+  "layers": [
+    {
+      "name": "lake",
+      "coverage": [-8250, -7450, 5676.4, 6476.4],
+      "width": 2048,
+      "height": 2048,
+      "step": 6.8,
+      "z": 14,
+      "check": {
+        "lon": 10.879,
+        "lat": 45.83,
+        "pixel": [1910, 1877],
+        "rgb": [80, 100, 99]
+      },
+      "offset": 0,
+      "bytes": 876156
+    },
+    {
+      "name": "flight",
+      "coverage": [-1050, -3070, 3865.2, 1845.2],
+      "width": 2048,
+      "height": 2048,
+      "step": 2.4,
+      "z": 16,
+      "check": {
+        "lon": 10.838,
+        "lat": 45.78,
+        "pixel": [1089, 1178],
+        "rgb": [40, 57, 67]
+      },
+      "offset": 876156,
+      "bytes": 949122
+    },
+    {
+      "name": "town",
+      "coverage": [-1140, -2470, 396, -422],
+      "width": 1536,
+      "height": 2048,
+      "step": 1,
+      "z": 17,
+      "check": {
+        "lon": 10.808,
+        "lat": 45.766,
+        "pixel": [377, 672],
+        "rgb": [179, 176, 160]
+      },
+      "offset": 1825278,
+      "bytes": 763668
+    },
+    {
+      "name": "landing",
+      "coverage": [-300, -480, 406.56, 462.08],
+      "width": 1536,
+      "height": 2048,
+      "step": 0.46,
+      "z": 18,
+      "check": {
+        "lon": 10.817833,
+        "lat": 45.782167,
+        "pixel": [652, 1043],
+        "rgb": [100, 136, 107]
+      },
+      "offset": 2588946,
+      "bytes": 610274
+    },
+    {
+      "name": "launch",
+      "coverage": [3070, -792, 3776.56, -85.44],
+      "width": 1536,
+      "height": 1536,
+      "step": 0.46,
+      "z": 18,
+      "check": {
+        "lon": 10.862,
+        "lat": 45.7784,
+        "pixel": [771, 811],
+        "rgb": [125, 110, 61]
+      },
+      "offset": 3199220,
+      "bytes": 558914
+    }
+  ],
+  "packageSha256": "cee0d73367da3b7850786d26fdb315698d11adc3e518234e58f90ea03e8667f8",
+  "bytes": 3758134
+}

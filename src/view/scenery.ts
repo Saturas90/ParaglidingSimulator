@@ -4,6 +4,7 @@ import { readProfiles } from "./profile-data";
 import { readParts } from "./part-data";
 import { readRoofs, readPartRoofs } from "./roof-data";
 import { readRoads } from "./road-data";
+import { readOrtho, verifyOrtho, type OrthoData } from "./ortho-data";
 import { readVegetation } from "./vegetation-data";
 
 // Only display layers consume these local files. Metadata URLs are credits,
@@ -11,6 +12,7 @@ import { readVegetation } from "./vegetation-data";
 export async function loadScenery(
   raw: unknown,
   read: (file: string) => Promise<ArrayBuffer>,
+  images: "decode" | "verify" = "decode",
 ) {
   const terrain = await loadArea(raw, read);
   const files = raw as Record<string, unknown>;
@@ -52,6 +54,13 @@ export async function loadScenery(
   const vegetation = declared("vegetation")
     ? await readVegetation(await read("vegetation.bin"), terrain)
     : undefined;
+  let ortho: OrthoData | undefined;
+  if (declared("ortho")) {
+    const bytes = await read("ortho.bin");
+    // Command-line area checks verify the same bytes without a browser decoder.
+    if (images === "verify") await verifyOrtho(bytes, terrain);
+    else ortho = await readOrtho(bytes, terrain);
+  }
   return {
     terrain,
     buildings,
@@ -61,6 +70,7 @@ export async function loadScenery(
     parts,
     partRoofs,
     vegetation,
+    ortho,
   };
 }
 export type Layers = Partial<

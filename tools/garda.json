@@ -11,6 +11,7 @@
     "roads": "roads.bin",
     "roofs": "roofs.bin",
     "vegetation": "vegetation.bin",
+    "ortho": "ortho.bin",
     "origin": {
       "lat": 45.782167,
       "lon": 10.817833

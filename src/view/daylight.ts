@@ -131,9 +131,37 @@ function roofCover({ buildings, profiles }: Layers) {
   return cover;
 }
 
+function orthoTexture(ortho: NonNullable<Layers["ortho"]>[number]) {
+  const map = new T.DataTexture(
+    ortho.pixels,
+    ortho.width,
+    ortho.height,
+    T.RGBAFormat,
+  );
+  // Premultiply on upload so mipmaps keep transparent edges colourless
+  // without retaining a second full copy of the aerial imagery.
+  map.premultiplyAlpha = true;
+  map.colorSpace = T.NoColorSpace;
+  map.generateMipmaps = true;
+  map.minFilter = T.LinearMipmapLinearFilter;
+  map.magFilter = T.LinearFilter;
+  map.anisotropy = 8;
+  map.needsUpdate = true;
+  return map;
+}
+
 export function terrainMaterial(air: Atmosphere, layers: Layers = {}) {
+  const photos = layers.ortho ?? [];
+  // WebGL requires sampler array indices to be constant expressions.
+  const photoPasses = photos
+    .map(
+      (_, i) =>
+        `overlayPhoto(orthoMaps[${i}],orthoBounds[${i}],dx,dy,photo,fidelity,mean);`,
+    )
+    .join("\n");
   return new T.ShaderMaterial({
     lights: true,
+    defines: { ORTHO_MAP_COUNT: photos.length },
     uniforms: {
       ...T.UniformsUtils.clone(T.UniformsLib.lights),
       ...air,
@@ -148,6 +176,10 @@ export function terrainMaterial(air: Atmosphere, layers: Layers = {}) {
       surveyCover: { value: null },
       surveyBounds: {
         value: new T.Vector4(...(layers.vegetation?.coverage ?? [0, 0, 0, 0])),
+      },
+      orthoMaps: { value: photos.map(orthoTexture) },
+      orthoBounds: {
+        value: photos.map(({ coverage }) => new T.Vector4(...coverage)),
       },
       plantRegion: { value: new T.Vector3(0, 0, 1) },
       blocks: {
@@ -196,6 +228,38 @@ export function terrainMaterial(air: Atmosphere, layers: Layers = {}) {
         vec2 en=vec2(pos.x,-pos.z);
         return all(greaterThan(en,bounds.xy))&&all(lessThan(en,bounds.zw));
       }
+
+      #if ORTHO_MAP_COUNT > 0
+        uniform sampler2D orthoMaps[ORTHO_MAP_COUNT];
+        uniform vec4 orthoBounds[ORTHO_MAP_COUNT];
+        void overlayPhoto(sampler2D map,vec4 bounds,vec3 dx,vec3 dy,inout vec4 photo,inout float fidelity,inout vec4 mean) {
+          if(!covered(bounds))return;
+          vec2 range=bounds.zw-bounds.xy;
+          vec2 uv=(vec2(pos.x,-pos.z)-bounds.xy)/range;
+          vec2 scale=vec2(1.,-1.)/range;
+          vec4 layer=textureGrad(map,uv,dx.xz*scale,dy.xz*scale);
+          // A broader transition hides changes of sharpness across small
+          // high-resolution patches. The encoded mask still handles gaps.
+          vec2 inset=min(uv,1.-uv);
+          layer*=smoothstep(0.,.16,min(inset.x,inset.y));
+          vec2 cell=range/vec2(textureSize(map,0));
+          // Compare exposure across a similar patch of ground in each layer.
+          vec4 field=textureLod(map,uv,log2(48./cell.x));
+          field=field.a>.01?field*(layer.a/field.a):layer;
+          mean=mean*(1.-layer.a)+field;
+          float sharpness=1.-smoothstep(.65,5.,max(cell.x,cell.y));
+          fidelity=mix(fidelity,sharpness,layer.a);
+          photo=photo*(1.-layer.a)+layer;
+        }
+        vec4 orthophoto(vec3 dx,vec3 dy,out float sharpness,out vec4 mean) {
+          vec4 photo=vec4(0.);
+          float fidelity=0.;
+          mean=vec4(0.);
+          ${photoPasses}
+          sharpness=fidelity/max(.0001,photo.a);
+          return photo;
+        }
+      #endif
 
       vec3 lakeReflection(vec2 distortion) {
         if(mirrorSize.x==0.)return vec3(.51,.68,.85);

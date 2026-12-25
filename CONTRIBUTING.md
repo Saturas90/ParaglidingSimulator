@@ -25,6 +25,22 @@ For the existing Monte Baldo data, place the following source files in `raw/`. T
 
 - `trees-bima.zip` from the BIMA URL in `tools/profiles.json` with `type=punti`, SHA-256 `e7deb4dca30b152ae26269525ab7ff095a59c851d08b43c7b2546565074c4c5f`. `profiles-bima.txt` is the BIMA specification. Vegetation also uses `profiles-bima.zip`.
 
+For the orthophotos, retrieve RGB tiles from the public AGEA GoogleMapsCompatible WMTS. Save the original responses as `raw/agea/{year}/{z}/{y}/{x}.tile`. Request the 2024 tiles for the inclusive x and y ranges below, deduplicating overlaps. For every 2024 tile whose minimum alpha is below 255, also request the corresponding 2023 tile. The input comprises 466 tiles from 2024 and 9 supplementary tiles from 2023.
+
+| Layer | Zoom | x range | y range |
+| --- | --- | --- | --- |
+| Lake | 14 | 8679–8687 | 5839–5847 |
+| Flight corridor | 16 | 34734–34746 | 23367–23379 |
+| Town | 17 | 69469–69476 | 46746–46755 |
+| Landing | 18 | 138946–138953 | 93484–93493 |
+| Launch | 18 | 138978–138984 | 93489–93496 |
+
+The tile URL follows `https://geoportale.agea.gov.it/image/rest/services/AgEA/Ortofoto_AgEA_{year}/ImageServer/WMTS/tile/1.0.0/AgEA_Ortofoto_AgEA_{year}/default/GoogleMapsCompatible/{z}/{y}/{x}`. For the aggregate SHA-256, sort paths relative to `raw/` in ASCII order and hash the UTF-8 lines `<sha256-lowercase-hex>  agea/{year}/{z}/{y}/{x}.tile\n` with LF endings. The expected digest is `2a4428eae556bf65242dff2e0c731389a60c0163761bd49755845a8be2e1be8c`. Use Pillow 12.2.0 with libwebp 1.6.0 and numpy 2.4.4 for byte-reproducible conversion.
+
+```sh
+uv run --python 3.12 --no-project --with Pillow==12.2.0 --with numpy==2.4.4 python tools/import_ortho.py tools/ortho.json raw public/areas/monte-baldo
+```
+
 With `uv` and Python 3.12, reproduce the package locally using rasterio, scipy, shapely 2.1.2, pyproj 3.7.2, pyshp 2.3.1 and py_straight_skeleton 0.1.0.
 
 ```sh

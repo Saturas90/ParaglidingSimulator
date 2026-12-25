@@ -67,6 +67,41 @@ export const slopeShader = `
         rock=mix(rock,grass,.34*smoothstep(.58,.8,tuft)*smoothstep(.17,.37,n.y));
         ground=mix(ground,rock,max(cliff,fragments*.55));
 
+        #if ORTHO_MAP_COUNT > 0
+          if(shore < -4. && wet < -.28) {
+            float sharpness;
+            vec4 mean;
+            vec4 photo=orthophoto(dx,dy,sharpness,mean);
+            float alpha=max(.0001,photo.a);
+            vec3 source=photo.rgb/alpha;
+            vec3 average=mean.rgb/alpha;
+            const vec3 luma=vec3(.26,.64,.10);
+            float value=dot(source,luma);
+            float brightness=dot(average,luma);
+
+            // The orthophotos already contain shadows on the hillsides.
+            // Keep the relative detail there and let the scene light the
+            // ground, instead of applying blue mountain shadows twice.
+            float shade=1.-smoothstep(.10,.43,brightness);
+            float blue=smoothstep(.018,.09,average.b-average.r);
+            float detailGain=clamp((value-brightness)/max(.18,brightness),-.48,.55);
+            vec3 shaded=ground*(.94+.60*detailGain);
+            vec3 lit=source*vec3(.986,1.,.922);
+            // Strongly coloured details such as tiled roofs are not haze.
+            float chroma=max(max(source.r,source.g),source.b)-min(min(source.r,source.g),source.b);
+            float correction=max(.90*shade,.83*blue)*(1.-smoothstep(.17,.37,chroma));
+            lit=mix(lit,shaded,correction);
+
+            // Keep low-altitude vegetation, rock texture and the banks
+            // distinct while the aerial pattern carries farther views.
+            float photoWeight=mix(mix(.24,.50,sharpness),.90,smoothstep(14.,330.,dist));
+            photoWeight*=1.-.38*max(forest,cultivated*.70);
+            photoWeight*=mix(.40,1.,smoothstep(.23,.62,n.y));
+            photoWeight*=smoothstep(4.,28.,-shore)*smoothstep(.28,2.4,-wet);
+            ground=mix(ground,lit,photo.a*photoWeight);
+          }
+        #endif
+
         if(dist<2200.) {
           // Pebbles and open earth only resolve where the screen samples
           // their scale. Mipmaps filter the repeating scalar material maps.

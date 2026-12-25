@@ -12,7 +12,9 @@ export async function area(name: string) {
   return loadArea(...(await files(name)));
 }
 export async function scenery(name: string) {
-  return loadScenery(...(await files(name)));
+  const [metadata, read] = await files(name);
+  const scene = await loadScenery(metadata, read, "verify");
+  return { ...scene, hasOrtho: "ortho" in metadata };
 }
 if (process.argv[1]?.endsWith("areas.ts"))
   for (const name of await readdir("public/areas")) {
@@ -25,6 +27,7 @@ if (process.argv[1]?.endsWith("areas.ts"))
       partRoofs,
       roofs,
       vegetation,
+      hasOrtho,
     } = await scenery(name);
     if (w.area.id !== name) throw Error("ID mismatch " + name);
     const allowed = new Set(["area.json", ...w.grids.map((g) => g.file)]);
@@ -35,6 +38,7 @@ if (process.argv[1]?.endsWith("areas.ts"))
     if (roofs) allowed.add("roofs.bin");
     if (roads) allowed.add("roads.bin");
     if (vegetation) allowed.add("vegetation.bin");
+    if (hasOrtho) allowed.add("ortho.bin");
     for (const file of await readdir("public/areas/" + name, {
       withFileTypes: true,
     })) {
@@ -63,5 +67,6 @@ if (process.argv[1]?.endsWith("areas.ts"))
       "mapped tree points",
       vegetation?.parcels.length ?? 0,
       "vegetation polygons",
+      hasOrtho ? "verified local orthophotos" : "no orthophotos",
     );
   }

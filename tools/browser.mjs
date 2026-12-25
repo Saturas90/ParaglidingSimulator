@@ -35,6 +35,7 @@ try {
     resources.filter((u) => u.endsWith(".bin")).sort(),
     [
       "buildings.bin",
+      "ortho.bin",
       "part-roofs.bin",
       "parts.bin",
       "profiles.bin",

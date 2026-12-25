@@ -146,6 +146,7 @@ async function launch(folder) {
       [
         "area.json",
         "buildings.bin",
+        "ortho.bin",
         "part-roofs.bin",
         "parts.bin",
         "profiles.bin",

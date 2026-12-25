@@ -5,7 +5,7 @@ type Grid = Terrain["grids"][number];
 
 // Use the original height samples for mountain shadows. Recalculate only
 // when a different sun direction is selected, never from camera motion.
-export function reliefLight(g: Grid, sun: T.Vector3) {
+function gridLight(g: Grid, sun: T.Vector3) {
   const light = new Float32Array(g.nx * g.ny);
   const { nx, ny, step, data } = g;
   const horizontal = Math.hypot(sun.x, sun.z);
@@ -48,6 +48,41 @@ export function reliefLight(g: Grid, sun: T.Vector3) {
     }
   }
   return light;
+}
+
+// The fine grid cannot see the same surrounding ridges as the next
+// coarser one. Match its interpolated light at the shared edge and fade
+// back to the local detail over one coarse cell. Heights stay untouched.
+export function reliefLight(grids: Grid[], sun: T.Vector3) {
+  const values = grids.map((grid) => gridLight(grid, sun));
+  for (let k = grids.length - 2; k >= 0; k--) {
+    const g = grids[k],
+      outer = grids[k + 1];
+    const coarse = values[k + 1],
+      fine = values[k];
+    const width = outer.step / g.step;
+    for (let j = 0; j < g.ny; j++) {
+      for (let i = 0; i < g.nx; i++) {
+        const edge = Math.min(i, j, g.nx - 1 - i, g.ny - 1 - j);
+        if (edge >= width) continue;
+        const u = (g.x - outer.x + i * g.step) / outer.step;
+        const v = (g.y - outer.y + j * g.step) / outer.step;
+        const x = Math.min(Math.floor(u), outer.nx - 2);
+        const y = Math.min(Math.floor(v), outer.ny - 2);
+        const a = x + y * outer.nx,
+          b = a + outer.nx;
+        const south = T.MathUtils.lerp(coarse[a], coarse[a + 1], u - x);
+        const north = T.MathUtils.lerp(coarse[b], coarse[b + 1], u - x);
+        const n = i + j * g.nx;
+        fine[n] = T.MathUtils.lerp(
+          T.MathUtils.lerp(south, north, v - y),
+          fine[n],
+          T.MathUtils.smoothstep(edge, 0, width),
+        );
+      }
+    }
+  }
+  return values;
 }
 
 // Seamless scalar maps for limestone, crowns, granular soil and cavities.

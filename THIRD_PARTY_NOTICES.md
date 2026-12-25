@@ -1,5 +1,7 @@
 # ParaglidingSimulator · Credits
 
+Monte Baldo orthophotos · Agenzia per le Erogazioni in Agricoltura (AGEA) · [Ortofoto AgEA volo 2024](https://geodati.gov.it/geoportal-catalog/rest/metadata/item/agea%3AOI%3AORTOIMMAGINI%3Am005%2B-%2B%2B-%2B2026-09-25%2B13%3A30%3A51/html) for Veneto and Lombardia and [Ortofoto AgEA volo 2023](https://geodati.gov.it/geoportale/visualizzazione-metadati/scheda-metadati?metadataid=agea%3AOI%3AORTOIMMAGINI%3Am004+-++-+2026-09-25+13%3A18%3A27) for Trento · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The imagery was cropped, reprojected, bilinearly resampled and encoded as WebP with edge masks. Game lighting changes its appearance. Landscape, building colours and plants are separate additions. Project code is excluded from this data license.
+
 Monte Baldo · Modified Copernicus GLO-30, AWS 2021 release, N45 E010, retrieved 2026-12-22 from https://registry.opendata.aws/copernicus-dem/ . Cropped, resampled, quantised and locally adjusted. Shore and 140 × 25 m field are estimates. No Veneto LiDAR included. Approximate field dimensions follow Paragliding Club Malcesine ASD (https://paraglidingclubmalcesine.it/decolliatterraggi/).
 
 produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.

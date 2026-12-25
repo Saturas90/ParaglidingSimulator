@@ -1,5 +1,7 @@
 # Architecture and model
 
+Version 0.24.0 adds an optional local `ortho.bin` to the display layers. The browser and desktop verify the package before decoding its five WebP images. Command-line area checks verify the same package without a browser. The terrain shader samples each layer in local east/north metres, blending from the regional overview to the finest available photograph. Procedural materials remain visible outside the imagery and on steep rock or near shore. Height, water, collision, lift and flight controls continue to use the simulation data alone.
+
 Version 0.22.0 adds local Veneto-derived `vegetation.bin` data for Monte Baldo scenery. Forest and agricultural polygons guide estimated density and rows. Individual mapped points retain their positions where clearance permits. Outside coverage vegetation remains procedural. Existing protected areas and clearances from ways and buildings apply. Vegetation does not affect flight physics. See [area data](area-data.md).
 
 The shared TypeScript simulation runs headlessly in Node, independent of Three.js, DOM and Electron. A 120 Hz fixed tick advances per-tick controls; rendering interpolates separately. Local coordinates are SI east, north and height; WGS84 conversion is isolated. The area package defines geometry, water, start scenarios, task and sources; scoring reads contact events and does not apply flight forces. The synthetic `test` area exercises the data boundary.

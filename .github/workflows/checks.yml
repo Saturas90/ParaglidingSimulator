@@ -23,11 +23,12 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - run: python -m pip install rasterio scipy shapely==2.1.2 pyproj==3.7.2 pyshp==2.3.1 py_straight_skeleton==0.1.0
+      - run: python -m pip install rasterio scipy shapely==2.1.2 pyproj==3.7.2 pyshp==2.3.1 py_straight_skeleton==0.1.0 pillow==12.2.0 numpy==2.4.4
       - run: python tools/test_import.py
       - run: python tools/test_import_buildings.py
       - run: python tools/test_import_roads.py
       - run: python tools/test_import_profiles.py
       - run: python tools/test_import_parts.py
       - run: python tools/test_import_vegetation.py
+      - run: python tools/test_import_ortho.py
       - run: python tools/test_roofs.py
