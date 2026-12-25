@@ -9,7 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 
 def axes(origin, layer):
@@ -128,12 +128,50 @@ def check_position(origin, layer, pixels):
         raise ValueError("Control mismatch " + layer["name"])
 
 
+def reduce_shadows(pixels, step):
+    """Reduce baked-in shade on the resampled mosaic, in AGEA sRGB levels."""
+    r, g, b, a = np.moveaxis(pixels.astype(np.float32), -1, 0)
+
+    def ramp(value, start, end):
+        return np.clip((value - start) / (end - start), 0, 1)
+
+    # Green varies least with the blue skylight cast. Average premultiplied
+    # green and coverage together, excluding NoData from both neighbourhoods.
+    field = Image.fromarray(np.stack((g * a / 255, a), axis=-1).round().astype(np.uint8))
+
+    def mean_green(metres):
+        blurred = field.filter(ImageFilter.GaussianBlur(metres / step))
+        value, weight = np.moveaxis(np.asarray(blurred, np.float32), -1, 0)
+        return np.divide(value * 255, weight, out=g.copy(), where=weight > 32)
+
+    # The ridge casts deep, almost neutral shade at launch and distinctly
+    # blue shade nearer the lake. Exclude strongly green foliage and other
+    # saturated colours, which can be dark even under direct illumination.
+    green = np.minimum(g - r, g - b)
+    deep = ramp(g, 128, 64) * ramp(b - g, -25, -10) * ramp(green, 18, 10)
+    blue = ramp(g, 160, 90) * ramp(b - r, 5, 24) * ramp(b - g, -14, 0)
+    shade = np.maximum(deep, blue) * ramp(g, 5, 32) * (a > 0)
+    shade *= ramp(r / np.maximum(g, 1), .48, .61) * ramp(b - r, 63, 45) * ramp(r - g, 25, 5)
+
+    # Lift small shadows more against bright surroundings. Retain fine
+    # contrast, limiting the detail term at strong edges to avoid halos.
+    near, broad = mean_green(10), mean_green(64)
+    detail = np.clip(1.25 * (g - near), -6, 9)
+    lift = np.clip(.50 * (120 - g) + .15 * (broad - g) + detail, 0, 56)
+    warmth = 7 + 19 * ramp(broad, 131, 75)
+    r += shade * (lift + .72 * np.clip(g - r - 8, -1, 19))
+    b += shade * (lift - .84 * np.maximum(b - g + warmth, 0))
+    g += shade * lift
+    pixels[:, :, :3] = np.stack((r, g, b), axis=-1).round().clip(0, 255).astype(np.uint8)
+
+
 def encode(origin, layer, files):
     u, v = axes(origin, layer)
     extent = bounds(u, v)
     image = mosaic(files, layer["z"], extent)
     pixels = resample(image, u - 256 * extent[0], v - 256 * extent[1])
     check_position(origin, layer, pixels)
+    reduce_shadows(pixels, layer["step"])
     stream = BytesIO()
     Image.fromarray(pixels).save(stream, "WEBP", quality=91, alpha_quality=100, method=6)
     return stream.getvalue()

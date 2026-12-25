@@ -3,6 +3,7 @@ import { center, inside, type Point, type Terrain } from "../sim/area";
 import type { Layers } from "./scenery";
 import { edgeKey, leanTo, subdivide } from "./volumes";
 import type { Roof } from "./roof-data";
+import { roofTint } from "./photo-fit";
 import type { BuildingData } from "./building-data";
 import { limewash, masonry, roofTile, stucco } from "./village-materials";
 
@@ -361,7 +362,10 @@ export function buildFootprints(
   scene: T.Scene,
   world: Terrain,
   data: BuildingData,
-  layers: Pick<Layers, "profiles" | "roofs" | "parts" | "partRoofs"> = {},
+  layers: Pick<
+    Layers,
+    "profiles" | "roofs" | "parts" | "partRoofs" | "ortho"
+  > = {},
 ) {
   const group = new T.Group();
   group.name = "Mapped buildings";
@@ -541,12 +545,19 @@ export function buildFootprints(
     const flat = rise < 2.35 || (area > 370 && rise < 5.2);
     const gabled = simple && !tower && (length > 1.65 * width || area < 48);
     const mono = sides && !flat ? leanTo(rings, sides, eaves, area) : undefined;
+    const colour = layers.ortho && roofTint(layers.ortho, rings);
+    if (colour && !flat) tiles.lerp(colour, 0.43);
     const roofStart = faces[4].indices.length;
     const surface = flat ? faces[0] : faces[4];
     const roofVertex = surface.positions.length;
     let ends: ReturnType<typeof pitchedRoof> | undefined;
     if (flat) {
-      flatRoof(rings, faces[0], eaves, stone);
+      flatRoof(
+        rings,
+        faces[0],
+        eaves,
+        colour ? stone.clone().lerp(colour, 0.56) : stone,
+      );
       details.flat++;
     } else if (mono) {
       const start = faces[4].positions.length / 3,

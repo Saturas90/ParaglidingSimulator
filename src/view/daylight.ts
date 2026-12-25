@@ -93,11 +93,14 @@ const vary = `
   varying float relief;
 `;
 
-// Estimate paved yards only in continuous blocks. Mip levels measure the
-// fraction of a neighbourhood covered by roofs, independent of valley LOD.
-function roofCover({ buildings, profiles }: Layers) {
+// Red measures the roof fraction for paved yards. In the shared survey
+// area, green marks individual tree sites, even where an old tree has
+// to be omitted to keep a road or approach clear. Mipmaps soften both.
+function objectCover({ buildings, profiles, vegetation, ortho }: Layers) {
   const size = buildings ? 2048 : 1;
-  const pixels = new Uint8Array(size * size);
+  const trees = buildings && ortho?.length && vegetation?.trees;
+  const stride = trees ? 2 : 1;
+  const pixels = new Uint8Array(size * size * stride);
   if (buildings) {
     const [west, south, east, north] = buildings.coverage;
     const dx = (east - west) / size,
@@ -119,11 +122,26 @@ function roofCover({ buildings, profiles }: Layers) {
             inside(rings[0], x, y) &&
             !rings.some((r, k) => k > 0 && inside(r, x, y))
           )
-            pixels[j * size + i] = 255;
+            pixels[(j * size + i) * stride] = 255;
         }
     }
+    if (trees) {
+      for (const {
+        point: [x, y],
+      } of trees) {
+        const i = Math.floor((x - west) / dx),
+          j = Math.floor((y - south) / dy);
+        if (i >= 0 && i < size && j >= 0 && j < size)
+          pixels[(j * size + i) * stride + 1] = 255;
+      }
+    }
   }
-  const cover = new T.DataTexture(pixels, size, size, T.RedFormat);
+  const cover = new T.DataTexture(
+    pixels,
+    size,
+    size,
+    trees ? T.RGFormat : T.RedFormat,
+  );
   cover.generateMipmaps = true;
   cover.minFilter = T.LinearMipmapLinearFilter;
   cover.magFilter = T.LinearFilter;
@@ -171,7 +189,7 @@ export function terrainMaterial(air: Atmosphere, layers: Layers = {}) {
       mirror: { value: null },
       mirrorSize: { value: new T.Vector2() },
       surfaceDetail: { value: reliefTexture() },
-      roofCover: { value: roofCover(layers) },
+      objectCover: { value: objectCover(layers) },
       plantCover: { value: null },
       surveyCover: { value: null },
       surveyBounds: {
@@ -217,7 +235,7 @@ export function terrainMaterial(air: Atmosphere, layers: Layers = {}) {
       uniform sampler2D mirror;
       uniform vec2 mirrorSize;
       uniform sampler2D surfaceDetail;
-      uniform sampler2D roofCover;
+      uniform sampler2D objectCover;
       uniform sampler2D plantCover;
       uniform sampler2D surveyCover;
       uniform vec4 surveyBounds;
@@ -278,11 +296,17 @@ export function terrainMaterial(air: Atmosphere, layers: Layers = {}) {
       ${forestShader}
 
       vec3 hillside(float dist,float pixel,vec3 dx,vec3 dy) {
+        float town=0.,yard=0.,treeSite=0.;
+        bool surveyed=covered(blocks);
+        if(surveyed){
+          vec2 uv=(vec2(pos.x,-pos.z)-blocks.xy)/(blocks.zw-blocks.xy);
+          town=textureLod(objectCover,uv,3.55).r;
+          vec2 nearby=textureLod(objectCover,uv,1.55).rg;
+          yard=nearby.r;
+          treeSite=smoothstep(.005,.055,nearby.g);
+        }
         ${slopeShader}
-        if(covered(blocks)){
-          vec2 uv=(vec2(p.x,-p.y)-blocks.xy)/(blocks.zw-blocks.xy);
-          float town=textureLod(roofCover,uv,3.55).r;
-          float yard=textureLod(roofCover,uv,1.55).r;
+        if(surveyed){
           float paved=smoothstep(.15,.43,.72*town+.28*yard+.09*(tuft-.5));
           vec3 stone=vec3(.542,.492,.423)+.095*(fine-.5)+.07*(tuft-.5);
           ground=mix(ground,stone,paved);

@@ -1,4 +1,6 @@
 import type { Point, Terrain } from "../sim/area";
+import { fitOlive } from "./photo-fit";
+import type { OrthoData } from "./ortho-data";
 import type { VegetationData } from "./vegetation-data";
 
 type Parcel = VegetationData["parcels"][number];
@@ -135,6 +137,7 @@ export function groveRows(
   world: Terrain,
   parcel: Parcel,
   emit: (plant: Plant) => void,
+  photos?: OrthoData,
 ): void {
   const vine = parcel.kind === "vine";
   const outline = parcel.rings[0];
@@ -241,7 +244,7 @@ export function groveRows(
             ? 0
             : Math.min(0.7, step - 2 * footprint * width) * (variation - 0.5);
           const along = left + headland + (c + 0.5) * step + jitter;
-          emit({
+          const tree = {
             x: x + along * u - row * v,
             y: y + along * v + row * u,
             angle: direction,
@@ -250,7 +253,18 @@ export function groveRows(
               (vine ? depth : Math.min(width, depth)) *
               (0.83 + 0.17 * variation),
             variation,
-          });
+          };
+          if (!vine && photos) {
+            // Keep the entire footprint inside its slot and the same
+            // hole-free band used to clip the planted row.
+            fitOlive(
+              photos,
+              tree,
+              Math.max(0, step / 2 - Math.abs(jitter) - footprint * width),
+              band - footprint * tree.depth,
+            );
+          }
+          emit(tree);
           planted++;
         }
         if (column === perRow) break;

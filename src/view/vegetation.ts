@@ -4,6 +4,7 @@ import { center, contains, inside, type Terrain } from "../sim/area";
 import { plantClearance } from "./plant-clearance";
 import { landCover, type Cover } from "./land-cover";
 import { groveRows } from "./groves";
+import type { OrthoData } from "./ortho-data";
 import type { VegetationData } from "./vegetation-data";
 
 type Species = "wood" | "fir" | "olive" | "cypress" | "vine";
@@ -823,6 +824,7 @@ function collect(
   blocked: ReturnType<typeof plantClearance>,
   extent: Record<string, number>,
   mapped?: VegetationData,
+  photos?: OrthoData,
 ) {
   const target = center(world.area.task.polygon);
   const [startX, startY] = world.area.scenarios.flight.at;
@@ -926,27 +928,32 @@ function collect(
     for (const parcel of mapped.parcels) {
       const { kind } = parcel;
       if (kind !== "olive" && kind !== "vine") continue;
-      groveRows(world, parcel, ({ x, y, angle, width, depth, variation }) => {
-        if (excluded(x, y) || cover.at(x, y) !== kind) return;
-        const ground = world.surface(x, y);
-        if (ground.water || ground.depth > -1.5 || ground.normal.z < 0.72)
-          return;
-        const height =
-          kind === "vine"
-            ? 1.32 + 0.54 * variation
-            : Math.min(3.75 + 2.2 * variation, 1.2 * width);
-        plant({
-          x,
-          y,
-          z: ground.height,
-          width,
-          depth,
-          height,
-          species: kind,
-          angle: kind === "vine" ? angle : angle + 6.28 * variation,
-          tint: 0.87 + 0.25 * variation,
-        });
-      });
+      groveRows(
+        world,
+        parcel,
+        ({ x, y, angle, width, depth, variation }) => {
+          if (excluded(x, y) || cover.at(x, y) !== kind) return;
+          const ground = world.surface(x, y);
+          if (ground.water || ground.depth > -1.5 || ground.normal.z < 0.72)
+            return;
+          const height =
+            kind === "vine"
+              ? 1.32 + 0.54 * variation
+              : Math.min(3.75 + 2.2 * variation, 1.2 * width);
+          plant({
+            x,
+            y,
+            z: ground.height,
+            width,
+            depth,
+            height,
+            species: kind,
+            angle: kind === "vine" ? angle : angle + 6.28 * variation,
+            tint: 0.87 + 0.25 * variation,
+          });
+        },
+        photos,
+      );
     }
   }
   // Keep the decorative parcels for areas without a local survey.
@@ -1416,6 +1423,7 @@ export function plantTrees(
   nearHouse: (x: number, y: number) => boolean,
   air: Atmosphere,
   mapped?: VegetationData,
+  photos?: OrthoData,
 ) {
   const {
     quality,
@@ -1447,6 +1455,7 @@ export function plantTrees(
     plantClearance(scene),
     extent,
     mapped,
+    photos,
   );
   const clusters = new Map<string, Tree[]>();
   for (const tree of trees) {

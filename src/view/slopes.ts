@@ -79,21 +79,53 @@ export const slopeShader = `
             float value=dot(source,luma);
             float brightness=dot(average,luma);
 
-            // The orthophotos already contain shadows on the hillsides.
-            // Keep the relative detail there and let the scene light the
-            // ground, instead of applying blue mountain shadows twice.
-            float shade=1.-smoothstep(.10,.43,brightness);
+            // The importer lifts cast shadows. Retain relief and local
+            // contrast in the deepest remaining shade without lighting a
+            // photographed blue shadow a second time.
+            float shade=1.-smoothstep(.12,.39,brightness);
             float blue=smoothstep(.018,.09,average.b-average.r);
             float detailGain=clamp((value-brightness)/max(.18,brightness),-.48,.55);
             vec3 shaded=ground*(.94+.60*detailGain);
             vec3 lit=source*vec3(.986,1.,.922);
-            // Strongly coloured details such as tiled roofs are not haze.
             float chroma=max(max(source.r,source.g),source.b)-min(min(source.r,source.g),source.b);
             float correction=max(.90*shade,.83*blue)*(1.-smoothstep(.17,.37,chroma));
             lit=mix(lit,shaded,correction);
 
-            // Keep low-altitude vegetation, rock texture and the banks
-            // distinct while the aerial pattern carries farther views.
+            // Match the footprint and its immediate surroundings. The
+            // neighbourhood mask also catches displaced terracotta roofs
+            // without treating the whole mountain as a settlement.
+            float eaves=smoothstep(.018,.32,yard);
+            float blockCover=smoothstep(.012,.13,town);
+            float tile=smoothstep(.024,.095,source.r-source.g)*smoothstep(.045,.15,source.r-source.b);
+            float roofs=max(eaves,blockCover*tile);
+            // In these flights the darkest part of a cast shadow lies
+            // about 3 m west and 1.5 m north of the object. Only reject
+            // darker photo detail there, never the live shadow map.
+            vec2 toCaster=vec2(3.,-1.5);
+            float dark=smoothstep(.018,.105,brightness-value);
+            if(surveyed){
+              vec2 roofUV=(vec2(p.x,-p.y)+toCaster-blocks.xy)/(blocks.zw-blocks.xy);
+              float caster=textureLod(objectCover,roofUV,.65).r;
+              roofs=max(roofs,dark*smoothstep(.02,.38,caster));
+            }
+            vec3 paving=vec3(.57,.53,.45)+.10*(fine-.5)+.055*(tuft-.5);
+            vec3 yardBase=mix(ground,paving,smoothstep(.015,.205,town+.25*yard));
+
+            // Keep the colour of the field but take individual crown
+            // footprints from the planted stand and rows. This prevents
+            // two sets of trees and their shadows in gaps between rows.
+            float rows=max(cultivated,cover.g);
+            float stand=max(smoothstep(.018,.48,cover.r),forest*survey.r);
+            // The broad footprint extends to both sides of each visible
+            // crown. It covers the baked shadow as well as a displaced
+            // sunlit crown, leaving the live sun free to change direction.
+            float nearCrown=textureLod(plantCover,plot+.5,1.62).r*plots;
+            float treesAround=smoothstep(.003,.084,nearCrown);
+            float plants=max(max(.92*rows,.72*stand),max(treesAround*survey.r,treeSite));
+            vec3 fieldBase=mix(ground*clamp(.65+.76*brightness,.77,1.15),average,.21);
+            lit=mix(lit,fieldBase,plants);
+            lit=mix(lit,yardBase,roofs);
+
             float photoWeight=mix(mix(.24,.50,sharpness),.90,smoothstep(14.,330.,dist));
             photoWeight*=1.-.38*max(forest,cultivated*.70);
             photoWeight*=mix(.40,1.,smoothstep(.23,.62,n.y));

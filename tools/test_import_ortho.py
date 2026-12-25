@@ -12,7 +12,7 @@ import unittest
 import numpy as np
 from PIL import Image
 
-from import_ortho import build, encode
+from import_ortho import build, encode, reduce_shadows
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -58,6 +58,34 @@ def fixture(folder):
 
 
 class OrthoImport(unittest.TestCase):
+    def test_shadows_lose_contrast_and_blue_cast_but_keep_fine_detail(self):
+        # A narrow cast shadow on grass and a broad blue hillside shadow.
+        pixels = np.full((16, 600, 4), [156, 162, 98, 255], np.uint8)
+        pixels[:, 100:104, :3] = [44, 54, 46]
+        pixels[:, 200:, :3] = [47, 70, 92]
+        pixels[:, 400, :3] += 4
+        pixels[:, :3, :3] = [[32, 54, 31], [163, 96, 68], [62, 119, 130]]
+        original = pixels.copy()
+        reduce_shadows(pixels, 1)
+        np.testing.assert_array_equal(pixels[:, :100], original[:, :100])
+        self.assertTrue(74 < pixels[8, 102, 1] < pixels[8, 99, 1])
+        r, g, b = pixels[8, 399, :3].astype(int)
+        self.assertGreater(g, 85)
+        self.assertLess(abs(b - r), 16)
+        self.assertGreater(pixels[8, 400, 1], g)
+
+    def test_shadow_neighbourhoods_ignore_hidden_colours_and_preserve_coverage(self):
+        pixels = np.full((32, 96, 4), [47, 70, 92, 255], np.uint8)
+        pixels[:, :32] = [0, 0, 0, 0]
+        pixels[:, 32, 3] = 128
+        alpha = pixels[:, :, 3].copy()
+        other = pixels.copy()
+        other[:, :32, :3] = 255
+        for image in (pixels, other):
+            reduce_shadows(image, 2.4)
+            np.testing.assert_array_equal(image[:, :, 3], alpha)
+        np.testing.assert_array_equal(pixels[:, 32:], other[:, 32:])
+
     def test_south_first_bilinear_join_and_nodata_in_both_years(self):
         with TemporaryDirectory() as tmp:
             folder = Path(tmp)
@@ -110,7 +138,9 @@ class OrthoImport(unittest.TestCase):
                 pixels = np.asarray(image)
             control = layer["check"]
             x, y = control["pixel"]
-            np.testing.assert_allclose(pixels[y, x], [*control["rgb"], 255], atol=10)
+            # The importer checks the original RGB before reducing shadows.
+            expected = control.get("correctedRgb", control["rgb"])
+            np.testing.assert_allclose(pixels[y, x], [*expected, 255], atol=10)
             width = layer["width"]
             edge = math.ceil(width * 0.05)
             alpha = pixels[:, :, 3]

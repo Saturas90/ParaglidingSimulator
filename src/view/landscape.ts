@@ -170,7 +170,14 @@ function details(
     nearHouse(x, y) || !!routes?.near(x, y);
   const blades = launchGrass(scene, w, rand, occupied);
   if (sites.length) piers(scene, w, sites, occupied);
-  const trees = plantTrees(scene, w, occupied, air, layers.vegetation);
+  const trees = plantTrees(
+    scene,
+    w,
+    occupied,
+    air,
+    layers.vegetation,
+    layers.ortho,
+  );
   const normal = xyz(w.surface(...w.area.scenarios.flight.at).normal);
   function update(camera: T.Camera) {
     blades.material.color.setScalar(

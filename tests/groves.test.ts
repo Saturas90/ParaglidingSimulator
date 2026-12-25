@@ -129,3 +129,37 @@ it("ignores forest parcels and bounds the number of plants on exceptional parcel
   expect(plants.some((p) => p.x < -90_000 && p.y < -90_000)).toBe(true);
   expect(plants.some((p) => p.x > 90_000 && p.y > 90_000)).toBe(true);
 });
+
+it("fits inferred olives to foliage in a detailed photo, keeping the slot when evidence is missing", () => {
+  const rings = [rectangle(-4, -6, 4, 6)];
+  const world = plane(0, 0);
+  const parcel = { id: "terrace-1", kind: "olive" as const, rings };
+  const initial = plant(rings, "olive", world);
+  expect(initial).toHaveLength(1);
+  const photo = {
+    width: 64,
+    height: 64,
+    coverage: [-16, -16, 16, 16],
+    pixels: new Uint8Array(64 * 64 * 4),
+  };
+  function row() {
+    const plants: Plant[] = [];
+    groveRows(world, parcel, (p) => plants.push(p), [photo]);
+    return plants;
+  }
+  for (let i = 0; i < 64 * 64; i++)
+    photo.pixels.set([160, 163, 120, 255], 4 * i);
+  // A darker blue-grey shadow west of the tree must not attract the trunk.
+  for (let i = 27; i < 32; i++)
+    for (let j = 29; j < 35; j++)
+      photo.pixels.set([54, 72, 83, 255], 4 * (i + j * 64));
+  expect(row()).toEqual(initial);
+  for (let i = 34; i < 39; i++)
+    for (let j = 31; j < 33; j++)
+      photo.pixels.set([76, 104, 72, 255], 4 * (i + j * 64));
+  const aligned = row();
+  expect(aligned[0].x).toBeGreaterThan(initial[0].x + 0.6);
+  expectFootprintsInside(aligned, rings);
+  for (let i = 3; i < photo.pixels.length; i += 4) photo.pixels[i] = 0;
+  expect(row()).toEqual(initial);
+});
