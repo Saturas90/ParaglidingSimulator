@@ -23,7 +23,7 @@ type Route = {
 };
 
 const wakeAge = (motor: boolean) => (motor ? 14 : 8);
-const wakeWidth = (distance: number) => 1.6 + distance * 0.32;
+const wakeWidth = (distance: number) => 1.4 + distance * 0.2;
 const wakeSegments = 24;
 
 function vesselRoutes(world: Terrain) {
@@ -305,12 +305,12 @@ function wakes(scene: T.Scene, routes: Route[]) {
         float feather = .044 + .47 * fwidth(side);
         float wedge = 1. - smoothstep(.015 + feather, .047 + feather, abs(side - .91));
         float secondary = 1. - smoothstep(.008 + feather, .034 + feather, abs(side - .68));
-        float churn = exp(-side * side * (19. + 48. * age));
+        float churn = exp(-side * side * (34. + 60. * age));
         float broken = .53 + .47 * sin(dot(point.xz, vec2(3.79, 1.91)) + 1.1 * clock);
         float detail = mix(broken, .72, clamp(fwidth(point.x) * .44, 0., 1.));
         float fade = 1. - smoothstep(.11, .99, age);
         float visible = 1. - smoothstep(4100., 7000., length(cameraPosition - point));
-        float foam = force * fade * visible * (.65 * churn * detail + .38 * wedge + .12 * secondary);
+        float foam = force * fade * visible * (.62 * churn * detail + .25 * wedge + .06 * secondary);
         gl_FragColor = vec4(.68, .84, .89, foam);
         gl_FragColor.rgb = sRGBTransferEOTF(gl_FragColor).rgb;
         #include <colorspace_fragment>

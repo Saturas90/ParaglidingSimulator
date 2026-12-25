@@ -1,4 +1,38 @@
 // World-space materials for the terrain shader. All masks affect colour only.
+export const slopeRelief = `
+  // Filtered height differences in metres per metre along a material plane.
+  // The step follows the pixel footprint, so distant relief fades to its mean.
+  vec2 groundRise(vec2 uv,float scale,vec2 dx,vec2 dy,float here) {
+    dx*=scale;
+    dy*=scale;
+    float e=max(.0016,.7*max(length(dx),length(dy)));
+    float u=textureGrad(surfaceDetail,uv+vec2(e,0.),dx,dy).g;
+    float v=textureGrad(surfaceDetail,uv+vec2(0.,e),dx,dy).g;
+    return vec2(u-here,v-here)*scale/e;
+  }
+  // Buttresses, beds and joints share a vertical plane. XY is the slope of
+  // the combined relief, Z the exposure of the open faces between joints.
+  vec4 wallRise(vec2 at,vec2 dx,vec2 dy,float pixel) {
+    vec2 slope=vec2(0.);
+    float open=0.;
+    // Joints below a few pixels fade out, so skip their lookups entirely.
+    float joints=1.-smoothstep(2.6,5.2,pixel);
+    int octaves=joints>0.?3:2;
+    for(int i=0;i<octaves;i++) {
+      vec2 scale=i==0?vec2(.00105,.00036):i==1?vec2(.0031,.0044):vec2(.0112,.0171);
+      float depth=i==0?17.:i==1?3.6:.82*joints;
+      vec2 uv=at*scale+float(i)*.37,ux=dx*scale,uy=dy*scale;
+      float e=max(i==0?.009:i==1?.0045:.0022,.7*max(length(ux),length(uy)));
+      vec4 here=textureGrad(surfaceDetail,uv,ux,uy);
+      float u=textureGrad(surfaceDetail,uv+vec2(e,0.),ux,uy).r;
+      float v=textureGrad(surfaceDetail,uv+vec2(0.,e),ux,uy).r;
+      slope+=vec2(u-here.r,v-here.r)*depth*scale/e;
+      float exposed=.62*here.a+.76*(here.r-.25);
+      open+=(i==0?.2:i==1?.8-.4*joints:.4*joints)*exposed;
+    }
+    return vec4(clamp(slope,-1.5,1.5),clamp(open,0.,1.),0.);
+  }
+`;
 export const slopeShader = `
         vec2 p=pos.xz;
         vec3 n=normalize(norm);
@@ -9,11 +43,11 @@ export const slopeShader = `
         float tuft=fb(p*.112);
         float fine=textureGrad(surfaceDetail,p*.029,dx.xz*.029,dy.xz*.029).b;
         float meadow=smoothstep(.22,.74,.54*pasture+.29*detail+.17*tuft);
-        vec3 grass=mix(vec3(.175,.282,.108),vec3(.536,.548,.249),meadow);
+        vec3 grass=mix(vec3(.166,.272,.112),vec3(.438,.505,.24),meadow);
         grass+=vec3(.137,.121,.046)*(tuft-.49);
         float alpine=smoothstep(990.,1600.,pos.y);
         float bare=smoothstep(.50,.83,.5*detail+.31*tuft+.19*fine);
-        grass=mix(grass,vec3(.51,.46,.294),bare*(.18+.34*alpine));
+        grass=mix(grass,vec3(.51,.46,.294),bare*(.18+.17*alpine));
 
         // Canopy tone survives beyond individual trees and shades the floor
         // beneath a stand. Keep the mottling independent of the grass tint.
@@ -62,10 +96,43 @@ export const slopeShader = `
         float cliff=smoothstep(.20,.363,exposure-.045*forest);
         float fragments=scree*alpine*smoothstep(.09,.22,1.-n.y);
         float block=.35*face.r+.24*bedding+.25*runoff+.16*detail;
-        vec3 rock=mix(vec3(.20,.203,.184),vec3(.904,.809,.670),smoothstep(.24,.737,block));
-        rock*=.75+.29*smoothstep(.12,.77,face.a);
+        vec3 rock=mix(vec3(.20,.203,.184),vec3(.79,.722,.611),smoothstep(.24,.737,block));
+        rock*=.68+.36*smoothstep(.12,.77,face.a);
         rock=mix(rock,grass,.34*smoothstep(.58,.8,tuft)*smoothstep(.17,.37,n.y));
         ground=mix(ground,rock,max(cliff,fragments*.55));
+
+        // Shape gullies, ledges and closed crowns below the elevation grid.
+        // This tilts the shading normal only, never the displayed surface.
+        float wall=max(cliff,fragments*.55);
+        float chips=1.;
+        vec3 lean=vec3(0.);
+        if(quality>0. && dist>260. && forestFloor*(1.-wall)>.02) {
+          // Two turned scales with uneven height avoid a woven pattern.
+          const mat2 turn=mat2(.819,.574,-.574,.819);
+          vec2 finer=turn*p*.0063+.08*detail;
+          vec2 fdx=turn*dx.xz,fdy=turn*dy.xz;
+          float small=textureGrad(surfaceDetail,finer,fdx*.0063,fdy*.0063).g;
+          vec2 rise=3.3*groundRise(crownUV,.00265,dx.xz,dy.xz,cluster.g);
+          rise+=1.9*(groundRise(finer,.0063,fdx,fdy,small)*turn);
+          lean+=vec3(rise.x,0.,rise.y)*(.35+1.1*tuft)*forestFloor*(1.-wall)*smoothstep(260.,1100.,dist);
+        }
+        if(quality>0. && wall>.02) {
+          float across=smoothstep(.14,.86,abs(n.x));
+          float riseX=dot(dx,strikeHeight),riseY=dot(dy,strikeHeight);
+          vec2 gx=vec2(dx.x,riseX),gy=vec2(dy.x,riseY);
+          vec2 hx=vec2(dx.z,riseX),hy=vec2(dy.z,riseY);
+          vec2 a=vec2(p.x,strike.y),b=vec2(p.y,strike.y);
+          // Each plane is sampled only where it contributes.
+          vec4 facetA=vec4(0.),facetB=vec4(0.);
+          if(across<1.)facetA=wallRise(a+14.*detail,gx,gy,pixel);
+          if(across>0.)facetB=wallRise(b+14.*detail,hx,hy,pixel);
+          vec4 facet=mix(facetA,facetB,across);
+          lean+=vec3(facetA.x*(1.-across),facet.y,facetB.x*across)*wall;
+          chips=mix(1.,.70+.46*facet.z,wall);
+        }
+        lean-=n*dot(lean,n);
+        float shaped=smoothstep(-.05,.94,dot(normalize(n-lean),sunDir));
+        sun=mix(sun,shaped,smoothstep(.8,3.,-wet));
 
         #if ORTHO_MAP_COUNT > 0
           if(shore < -4. && wet < -.28) {
@@ -86,7 +153,7 @@ export const slopeShader = `
             float blue=smoothstep(.018,.09,average.b-average.r);
             float detailGain=clamp((value-brightness)/max(.18,brightness),-.48,.55);
             vec3 shaded=ground*(.94+.60*detailGain);
-            vec3 lit=source*vec3(.986,1.,.922);
+            vec3 lit=source*vec3(.955,1.,.93);
             float chroma=max(max(source.r,source.g),source.b)-min(min(source.r,source.g),source.b);
             float correction=max(.90*shade,.83*blue)*(1.-smoothstep(.17,.37,chroma));
             lit=mix(lit,shaded,correction);
@@ -128,12 +195,13 @@ export const slopeShader = `
 
             float photoWeight=mix(mix(.24,.50,sharpness),.90,smoothstep(14.,330.,dist));
             photoWeight*=1.-.38*max(forest,cultivated*.70);
-            photoWeight*=mix(.40,1.,smoothstep(.23,.62,n.y));
+            photoWeight*=mix(.40,1.,smoothstep(.23,.62,n.y))*(1.-.62*wall*step(.5,quality));
             photoWeight*=smoothstep(4.,28.,-shore)*smoothstep(.28,2.4,-wet);
             ground=mix(ground,lit,photo.a*photoWeight);
           }
         #endif
 
+        ground*=chips;
         if(dist<2200.) {
           // Pebbles and open earth only resolve where the screen samples
           // their scale. Mipmaps filter the repeating scalar material maps.

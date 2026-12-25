@@ -602,6 +602,13 @@ function crownAtlas(species: Species) {
         }
       }
   }
+  // Coarse mipmaps reach far beyond the dilated rim. Face the remaining
+  // background to the viewer so small crowns never gain a black outline.
+  for (let i = 0; i < data.length; i += 4)
+    if (!data[i] && !data[i + 1] && !data[i + 2]) {
+      data[i] = data[i + 1] = 128;
+      data[i + 2] = 255;
+    }
   const atlas = new T.DataTexture(data, stride, atlasSize * atlasElevations);
   atlas.generateMipmaps = true;
   atlas.minFilter = T.LinearMipmapLinearFilter;
@@ -611,9 +618,9 @@ function crownAtlas(species: Species) {
 }
 
 const palette = {
-  wood: { shade: 0x1e3329, light: 0x6a8548, bark: 0x635342, scale: 0.85 },
-  fir: { shade: 0x18312e, light: 0x507049, bark: 0x584d42, scale: 1.32 },
-  olive: { shade: 0x334538, light: 0x9ca780, bark: 0x776a57, scale: 1.1 },
+  wood: { shade: 0x24382a, light: 0x7a9150, bark: 0x635342, scale: 0.85 },
+  fir: { shade: 0x1d3630, light: 0x5c7c4d, bark: 0x584d42, scale: 1.32 },
+  olive: { shade: 0x3a4735, light: 0xa2a87b, bark: 0x776a57, scale: 1.1 },
   cypress: { shade: 0x182b24, light: 0x5e733f, bark: 0x594a35, scale: 1.45 },
   vine: { shade: 0x374726, light: 0x808d47, bark: 0x65523b, scale: 0.73 },
 };
@@ -652,9 +659,9 @@ const foliageLighting = `
   }
   vec3 crownAir(vec3 colour,vec3 position,float distanceToTree){
     colour*=.52+.48*cloudShade(position);
-    float haze=1.-exp(-distanceToTree*mix(.000073,.000094,warmth));
+    float haze=hazeAmount(distanceToTree,warmth);
     colour*=mix(vec3(1.),vec3(1.,.742,.617),warmth);
-    return mix(colour,mix(vec3(.349,.529,.767),vec3(.656,.484,.527),warmth),haze);
+    return mix(colour,hazeColour(warmth),haze);
   }
 `;
 
@@ -729,6 +736,7 @@ function distantMaterial(species: Species, air: Atmosphere) {
       varying vec2 atlasUV;
       varying vec2 horizontalOffset;
       void main(){
+        vec2 texels=fwidth(atlasUV)*vec2(${atlasAzimuths * atlasSize}.,${atlasElevations * atlasSize}.);
         vec4 texel=texture2D(atlas,atlasUV);
         if(texel.a<.32 || dot(horizontalOffset,horizontalOffset)>${atlasRadius * atlasRadius}) discard;
         #ifdef SUN_VIEW
@@ -738,6 +746,11 @@ function distantMaterial(species: Species, air: Atmosphere) {
         vec3 normal=normalize(shape.x*crownRight+shape.y*crownUp+shape.z*crownEye);
         float exposure=mix(.66,.99,smoothstep(.48,.93,texel.a));
         float detail=clamp((texel.a-.69)*2.7,0.,1.);
+        // Alpha carries both shade and coverage. Once a crown spans only a
+        // few pixels its rim would read as shade, so settle on the mean.
+        float coarse=smoothstep(1.2,5.,max(texels.x,texels.y));
+        exposure=mix(exposure,.88,coarse);
+        detail=mix(detail,.5,coarse);
         vec3 colour=crownColour(normal,normalize(cameraPosition-crownPoint),tint,detail,exposure);
         colour=crownAir(colour,crownPoint,length(crownPoint-cameraPosition));
         gl_FragColor=vec4(colour,1.);

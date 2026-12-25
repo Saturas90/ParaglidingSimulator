@@ -161,3 +161,28 @@ it("preserves individual surveyed roots, protects the flight corridor and leaves
   expect(inVines).toBeGreaterThan(0);
   expect(outside).toEqual([[545.25, -3.5]]);
 });
+
+it("keeps a viewer-facing background behind every distant crown", async () => {
+  const { terrain } = await scenery("test");
+  const scene = new Scene();
+  plantTrees(scene, terrain, () => false, atmosphere());
+  let atlases = 0;
+  scene.traverse((mesh) => {
+    if (!(mesh instanceof InstancedMesh)) return;
+    const pixels = mesh.material.uniforms?.atlas?.value.image.data;
+    if (!pixels) return;
+    atlases++;
+    let black = 0,
+      empty = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (!pixels[i] && !pixels[i + 1] && !pixels[i + 2]) black++;
+      if (!pixels[i + 3]) empty++;
+    }
+    // A black texel would bleed into a dark outline through the mipmaps.
+    expect(black).toBe(0);
+    // The corner lies outside every crown and must face the viewer.
+    expect([...pixels.slice(0, 4)]).toEqual([128, 128, 255, 0]);
+    expect(empty).toBeGreaterThan(0);
+  });
+  expect(atlases).toBeGreaterThan(0);
+});

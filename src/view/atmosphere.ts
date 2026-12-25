@@ -84,7 +84,7 @@ export function sunlight(
     ambient.color.setHex(morning ? 0xe7ebff : evening ? 0xf3dded : 0xdeeaff);
     ambient.groundColor.setHex(evening ? 0x8c86ab : 0x9ca5c3);
     ambient.intensity = morning ? 1.78 : evening ? 1.41 : 1.84;
-    scene.fog?.color.setHex(evening ? 0xd4b4ac : morning ? 0xc1ccda : 0xaccce2);
+    scene.fog?.color.setHex(evening ? 0xb58d93 : morning ? 0x8c93ad : 0x6b92c5);
     sun.castShadow = renderer.shadowMap.enabled = sky.quality.value >= 2;
     const resolution = Math.min(
       q === "ultra" ? 3072 : 2048,
@@ -114,7 +114,19 @@ export function sunlight(
   return { configure, follow };
 }
 
+// The same summer haze for the terrain, everything standing on it and the
+// lake's mirror image, so no layer detaches from the slope in the distance.
+export const hazeShader = `
+  float hazeAmount(float metres,float glow){
+    return 1.-exp(-metres*mix(.000058,.000088,glow));
+  }
+  vec3 hazeColour(float glow){
+    return mix(vec3(.418,.572,.772),vec3(.656,.484,.527),glow);
+  }
+`;
+
 export const airShader = `
+  ${hazeShader}
   uniform vec3 sunDir;
   uniform float warmth;
   uniform float quality;

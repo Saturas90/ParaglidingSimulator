@@ -23,7 +23,7 @@ export function createScene(
   });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(54, 1, 0.055, 40000);
-  scene.fog = new T.FogExp2(0xaccce2, 0.000195);
+  scene.fog = new T.FogExp2(0x6b92c5, 0.000108);
   const air = atmosphere(),
     light = sunlight(scene, renderer, air);
   const ground = landscape(scene, world, air, layers);

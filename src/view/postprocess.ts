@@ -91,7 +91,12 @@ export function finishImage(renderer: T.WebGLRenderer, air: Atmosphere) {
           float edge=min(min(sunScreen.x,sunScreen.y),min(1.-sunScreen.x,1.-sunScreen.y));
           c+=vec3(1.,.616,.314)*visibility*smoothstep(0.,.09,edge)*(.11*exp(-dot(delta,delta)*12.));
         }
-        c=mix(vec3(brightness(c)),c,1.04);
+        // A gentle film curve on the encoded signal, then sunlit warmth.
+        vec3 film=sqrt(clamp(c,0.,1.));
+        film=mix(film,film*film*(3.-2.*film),.24);
+        c=film*film;
+        c=mix(vec3(brightness(c)),c,1.045);
+        c*=mix(vec3(1.),vec3(1.018,1.003,.968),smoothstep(.12,.7,brightness(c)));
         c*=mix(vec3(1.015,1.,.986),vec3(1.066,.959,.919),warmth);
         c=mix(c,vec3(.012,.024,.051),.062*(1.-smoothstep(.0,.32,brightness(c))));
         gl_FragColor=vec4(clamp(c,0.,1.),1.);

@@ -177,7 +177,7 @@ function details(
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const routes =
     layers.roads && buildRoads(scene, w, layers.roads, air, layers);
-  const nearHouse = buildVillages(scene, w, layers);
+  const nearHouse = buildVillages(scene, w, air, layers);
   const occupied = (x: number, y: number) =>
     nearHouse(x, y) || !!routes?.near(x, y);
   const blades = launchGrass(scene, w, rand, occupied);

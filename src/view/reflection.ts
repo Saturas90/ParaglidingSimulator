@@ -1,5 +1,6 @@
 import * as T from "three";
 import { waterThreshold } from "../sim/area";
+import { hazeShader } from "./atmosphere";
 
 type ReflectedBatch = {
   source: T.InstancedMesh;
@@ -18,7 +19,11 @@ export function mountainReflection(
   const scene = new T.Scene();
   scene.add(sky);
   // Raw texels in this target contain display RGB, including the sky shader.
-  const target = new T.WebGLRenderTarget(1, 1);
+  // Mipmaps supply the smooth, rough-water image seen from altitude.
+  const target = new T.WebGLRenderTarget(1, 1, {
+    generateMipmaps: true,
+    minFilter: T.LinearMipmapLinearFilter,
+  });
   const size = new T.Vector2();
   const mirror = new T.Matrix4().makeScale(1, -1, 1);
   mirror.setPosition(0, 2 * level, 0);
@@ -33,6 +38,7 @@ export function mountainReflection(
     vertexShader: `
       uniform vec3 sunDir;
       uniform float warmth;
+      ${hazeShader}
       attribute float water;
       varying float wet;
       varying vec3 reflected;
@@ -43,9 +49,9 @@ export function mountainReflection(
         float crag = smoothstep(.16, .42, 1. - normal.y);
         vec3 trees = vec3(.082, .16, .098) + vec3(.195, .215, .044) * light;
         vec3 rock = vec3(.14, .16, .178) + vec3(.545, .493, .438) * light;
-        float haze = 1. - exp(-distance(p.xyz, cameraPosition) * .000088);
+        float haze = hazeAmount(distance(p.xyz, cameraPosition), warmth);
         vec3 tone = mix(vec3(1.), vec3(1.11, .83, .67), warmth);
-        reflected = mix(mix(trees, rock, crag) * tone, vec3(.405, .585, .802), haze);
+        reflected = mix(mix(trees, rock, crag) * tone, hazeColour(warmth), haze);
         gl_Position = projectionMatrix * viewMatrix * p;
       }`,
     fragmentShader: `
@@ -112,6 +118,7 @@ export function mountainReflection(
         uniform float level;
         uniform float warmth;
         uniform vec3 sunDir;
+        ${hazeShader}
         varying vec3 tint;
         varying vec3 point;
         varying vec3 outward;
@@ -136,8 +143,8 @@ export function mountainReflection(
             vec3 lit = tint * (vec3(.39, .46, .52) + sunlight * sunlit * .68);
             vec3 colour = sRGBTransferOETF(vec4(lit, 1.)).rgb;
           #endif
-          float haze = 1. - exp(-length(point - cameraPosition) * .000088);
-          gl_FragColor = vec4(mix(colour, vec3(.405, .585, .802), haze), 1.);
+          float haze = hazeAmount(length(point - cameraPosition), warmth);
+          gl_FragColor = vec4(mix(colour, hazeColour(warmth), haze), 1.);
         }`,
     });
     appearance.set(original, material);

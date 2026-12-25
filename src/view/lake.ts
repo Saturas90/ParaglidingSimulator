@@ -25,7 +25,7 @@ export const lakeShader = `
     float windPatch = noise(bands * vec2(.005, .012)) - .5;
     float gust = mix(.7, 1.35, windPatch + .5);
     float depth = max(max(wet, 0.), max(shore, 0.) * mix(.052, .18, noise(p * .009)));
-    float shoal = 1. - smoothstep(.8, 11., depth);
+    float shoal = 1. - smoothstep(.8, 16., depth);
     float amplitude = (.54 + .46 * smoothstep(0., 3., depth)) * (.11 + 1.13 * windStrength) * gust;
     vec2 bend = vec2(noise(drift * .034 + 19.), noise(drift * .041 - 32.)) - .5;
     vec2 grouped = p + bend * 7.38;
@@ -77,10 +77,24 @@ export const lakeShader = `
     vec3 reflectedShift = reflect(ray, waterNormal) - reflect(ray, up);
     reflectedShift.y = -reflectedShift.y;
     vec2 distortion = (mat3(viewMatrix) * reflectedShift).xy * vec2(.047, .041);
-    vec3 reflections = lakeReflection(distortion);
+    vec3 reflections = lakeReflection(distortion, 0.);
     if (quality >= 2.) {
       vec2 blur = vec2(.0009, .00155) * mix(.5, 1.55, windStrength);
-      reflections = .54 * reflections + .23 * (lakeReflection(distortion + blur) + lakeReflection(distortion - blur));
+      reflections = .54 * reflections + .23 * (lakeReflection(distortion + blur, 0.) + lakeReflection(distortion - blur, 0.));
+    }
+    // From altitude one pixel covers many facets. Smear the mirror image
+    // upright in the world instead of printing hard cloud edges on the lake.
+    float rough = smoothstep(.12, 1.6, pixel) * mix(.35, 1., windStrength);
+    if (quality > 0. && rough > 0.) {
+      vec2 upright = normalize((mat3(viewMatrix) * up).xy + vec2(0., 1e-4));
+      vec2 spread = .011 * rough * upright;
+      vec3 smear = .4 * lakeReflection(distortion, 4.2 * rough);
+      for (int i = 1; i <= 2; i++) {
+        vec2 offset = distortion + spread * float(i);
+        vec2 opposite = distortion - spread * float(i);
+        smear += .15 * (lakeReflection(offset, 4.2 * rough) + lakeReflection(opposite, 4.2 * rough));
+      }
+      reflections = mix(reflections, smear, smoothstep(0., .2, rough));
     }
     reflections *= vec3(.68, .84, .93);
     water = mix(water, reflections, reflectance * (1. - .45 * clarity));

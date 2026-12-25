@@ -1,5 +1,6 @@
 import type { Layers } from "./scenery";
 import * as T from "three";
+import { hazeShader, type Atmosphere } from "./atmosphere";
 import { center, contains, inside, type Terrain } from "../sim/area";
 import { buildFootprints } from "./footprints";
 import { plantLaneRanges, plantOpenGround } from "./plant-clearance";
@@ -150,7 +151,11 @@ function shores(world: Terrain, origin: { x: number; y: number }) {
 
 // A ground-fitted mesh holds access lanes and the contact shadows of all
 // buildings. The fade out at the edge hides the terrain tessellation.
-function groundPatches(world: Terrain, group: T.Group) {
+function groundPatches(
+  world: Terrain,
+  group: T.Group,
+  warmth: T.IUniform<number>,
+) {
   const points: number[] = [];
   const alpha: number[] = [];
   const tint: number[] = [];
@@ -222,7 +227,10 @@ function groundPatches(world: Terrain, group: T.Group) {
           gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
         }
       `,
+        uniforms: { warmth },
         fragmentShader: `
+        uniform float warmth;
+        ${hazeShader}
         varying vec3 groundTint;
         varying vec3 worldPoint;
         varying float fade;
@@ -236,8 +244,8 @@ function groundPatches(world: Terrain, group: T.Group) {
           float block=fract(sin(dot(floor(uv),vec2(38.33,71.9)))*873.12);
           float contrast=stone*(1.-smoothstep(.2,.82,max(width.x,width.y)));
           vec3 color=groundTint*(1.+contrast*(block*.12-.06-.21*max(joints.x,joints.y)));
-          float haze=1.-exp(-length(worldPoint-cameraPosition)*.000083);
-          gl_FragColor=vec4(mix(color,vec3(.357,.578,.823),haze),fade);
+          float haze=hazeAmount(length(worldPoint-cameraPosition),warmth);
+          gl_FragColor=vec4(mix(color,hazeColour(warmth),haze),fade);
           gl_FragColor.rgb=sRGBTransferEOTF(gl_FragColor).rgb;
           #include <colorspace_fragment>
         }
@@ -253,6 +261,7 @@ function groundPatches(world: Terrain, group: T.Group) {
 export function buildVillages(
   scene: T.Scene,
   world: Terrain,
+  air: Atmosphere,
   layers: Layers = {},
 ) {
   if (!world.area.water.length) return () => false;
@@ -289,7 +298,7 @@ export function buildVillages(
 
   const group = new T.Group();
   group.name = "Lake villages";
-  const ground = groundPatches(world, group);
+  const ground = groundPatches(world, group, air.warmth);
   const occupied = new Map<string, Plot[]>();
   const key = (i: number, j: number) => `${i}:${j}`;
   const cell = 18;

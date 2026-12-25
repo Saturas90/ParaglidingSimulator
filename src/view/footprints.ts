@@ -647,7 +647,9 @@ export function buildFootprints(
     const gabled = simple && !tower && (length > 1.65 * width || area < 48);
     const mono = sides && !flat ? leanTo(rings, sides, eaves, area) : undefined;
     const colour = layers.ortho && roofTint(layers.ortho, rings);
-    if (colour && !flat) tiles.lerp(colour, 0.61);
+    // Aerial tiles look washed out by haze and their own sunlight. Keep the
+    // variation between houses on top of a fired terracotta base.
+    if (colour && !flat) tiles.lerp(colour, 0.34);
     const roofStart = faces[4].indices.length;
     const surface = flat ? faces[0] : faces[4];
     const roofVertex = surface.positions.length;

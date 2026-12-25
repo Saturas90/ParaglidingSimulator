@@ -3,7 +3,7 @@ import type { Layers } from "./scenery";
 import { inside } from "../sim/area";
 import { waterThreshold } from "../sim/area";
 import { airShader, skyShader, type Atmosphere } from "./atmosphere";
-import { slopeShader } from "./slopes";
+import { slopeRelief, slopeShader } from "./slopes";
 import { lakeShader } from "./lake";
 import { forestShader } from "./vegetation";
 import { distantShadowShader } from "./distant-shadows";
@@ -283,10 +283,10 @@ export function terrainMaterial(air: Atmosphere, layers: Layers = {}) {
         }
       #endif
 
-      vec3 lakeReflection(vec2 distortion) {
+      vec3 lakeReflection(vec2 distortion,float blur) {
         if(mirrorSize.x==0.)return vec3(.51,.68,.85);
         vec2 uv=gl_FragCoord.xy/mirrorSize;
-        return textureLod(mirror,clamp(uv+distortion,0.,1.),0.).rgb;
+        return textureLod(mirror,clamp(uv+distortion,0.,1.),blur).rgb;
       }
 
       // The same mottled pebble bed continues under the clear shallows.
@@ -298,6 +298,7 @@ export function terrainMaterial(air: Atmosphere, layers: Layers = {}) {
       }
       ${lakeShader}
       ${forestShader}
+      ${slopeRelief}
 
       vec3 hillside(float dist,float pixel,vec3 dx,vec3 dy) {
         float town=0.,yard=0.,treeSite=0.;
@@ -317,10 +318,10 @@ export function terrainMaterial(air: Atmosphere, layers: Layers = {}) {
           ground*=1.-.33*yard;
         }
         float sunlight=cloudShade(pos)*directLight(pos);
-        vec3 direct=mix(vec3(.997,.91,.763),vec3(1.47,.823,.413),warmth)*sun*sunlight;
-        vec3 ambient=mix(vec3(.323,.385,.48),vec3(.385,.336,.414),warmth);
+        vec3 direct=mix(vec3(1.10,.995,.812),vec3(1.47,.823,.413),warmth)*sun*sunlight;
+        vec3 ambient=mix(vec3(.292,.335,.398),vec3(.385,.336,.414),warmth);
         vec3 colour=ground*(ambient+direct)*min(relief,1.08);
-        colour+=vec3(.029,.059,.11)*(1.-sun);
+        colour+=vec3(.017,.034,.062)*(1.-sun);
         if(wet>-1.8) {
           float gravel=1.-smoothstep(.13,.64+.88*detail+.32*(fine-.5),-wet);
           gravel=max(gravel,(1.-smoothstep(.22,.96,-beach))*(1.-smoothstep(.72,1.8,-wet)));
@@ -357,8 +358,8 @@ export function terrainMaterial(air: Atmosphere, layers: Layers = {}) {
         float pixel=max(length(dx),length(dy));
         vec3 colour=wet>=${waterThreshold} ? lake(normalize(ray),pixel) : hillside(dist,pixel,dx,dy);
         // Keep nearby slopes warm. Distant ridges merge into the skylight.
-        float haze=1.-exp(-dist*mix(.000073,.000094,warmth));
-        vec3 mist=mix(vec3(.349,.529,.767),vec3(.656,.484,.527),warmth);
+        float haze=hazeAmount(dist,warmth);
+        vec3 mist=hazeColour(warmth);
         float forwardLight=pow(max(0.,dot(normalize(ray),sunDir)),7.);
         mist+=vec3(.296,.189,.107)*forwardLight;
         colour=mix(colour,mist,haze);
@@ -483,8 +484,8 @@ export function roadMaterial(air: Atmosphere) {
         vec3 ambient=mix(vec3(.385,.435,.521),vec3(.388,.336,.414),warmth);
         vec3 light=mix(vec3(.95,.9,.78),vec3(1.43,.83,.44),warmth);
         vec3 color=base*(ambient+light*sun*cloudShade(pos)*directLight(pos));
-        float haze=1.-exp(-distance(pos,cameraPosition)*.0001);
-        gl_FragColor=vec4(mix(color,vec3(.38,.54,.76),haze),alpha);
+        float haze=hazeAmount(distance(pos,cameraPosition),warmth);
+        gl_FragColor=vec4(mix(color,hazeColour(warmth),haze),alpha);
         ${output}
       }`,
   });
