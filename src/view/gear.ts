@@ -8,7 +8,7 @@ import type { Navigation } from "./navigation";
 import { navigationDisplay } from "./navigation-display";
 import { drawThermal } from "./thermal-display";
 import { drawDisplay, flightComputer } from "./flight-display";
-import { closureTab, bentPadding, crease, softForm } from "./pilot-form";
+import { bentPadding, crease, softForm } from "./pilot-form";
 
 export { closureTab, pilotCuff, pilotKnee, pilotLimb } from "./pilot-form";
 
@@ -769,18 +769,17 @@ export function glove(
     ),
     fabric.gloveShell,
   );
-  // Elastic wrist band with a rolled edge on both sides.
+  // Elastic wrist band with a rolled edge toward the hand.
   part(
     hand,
     fineGrain(
       softForm([
-        [-0.152, 0.044, 0.043],
-        [-0.148, 0.049, 0.048],
-        [-0.142, 0.047, 0.046],
-        [-0.112, 0.046, 0.045],
-        [-0.105, 0.048, 0.047],
-        [-0.1, 0.047, 0.046],
-        [-0.097, 0.04, 0.039],
+        [-0.142, 0.045, 0.044],
+        [-0.125, 0.047, 0.046],
+        [-0.096, 0.048, 0.047],
+        [-0.086, 0.05, 0.049],
+        [-0.08, 0.049, 0.048],
+        [-0.077, 0.04, 0.039],
       ]),
       5,
       1,
@@ -821,14 +820,13 @@ export function glove(
           [0.96, radius * 0.4, radius * 0.38],
           [1, 0, 0],
         ],
-        (_, t) => 1.02 - 0.45 * crease(t - 0.045, 0.03),
+        undefined,
         undefined,
         lateral,
       ),
-      fabric.grip,
+      fabric.glove,
     );
   };
-  const up = vec(0, 1, 0);
   for (const [i, [y, radius, reach]] of [
     [0.047, 0.0135, 0.002],
     [0.021, 0.0137, 0.007],
@@ -942,11 +940,6 @@ export function glove(
     [point(0.018, 0.031, 0), point(0.03, -0.012, 0), point(0.032, -0.07, 0)],
   ])
     stitch(new T.CatmullRomCurve3(line).getPoints(16), palm, fabric.glove);
-  part(
-    hand,
-    closureTab(0.0475, side * 0.42, 0.5, -0.139, -0.113, side * 0.002),
-    fabric.panel,
-  );
   const p = [
     knot.clone(),
     point(-0.036, 0.035, -0.004),

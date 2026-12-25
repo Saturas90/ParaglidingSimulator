@@ -336,7 +336,6 @@ export function pilotFabrics(reflection: T.Texture) {
     pants: material(pants, 0x54545d, 0.98, 0.83, true),
     knee: material(knee, 0x56575f, 1, 0.95, true),
     glove: material(grip, 0x353639, 0.94, 0.91),
-    grip: material(grip, 0x393a3e, 0.9, 0.8, true),
     gloveShell: material(stretch, 0x3b3b3c, 0.97, 1.7, true),
     pebble: material(pebble, 0x3d3b39, 0.92, 0.8, true),
     leather: material(leather, 0x8b8370, 0.94, 0.93, true),
