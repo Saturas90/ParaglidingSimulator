@@ -726,154 +726,238 @@ export function glove(
   const hand = new T.Group();
   body.add(hand);
   const point = (x: number, y: number, z: number) => vec(side * x, y, z);
+  // The fist holds the toggle upright. The back of the hand faces outboard,
+  // the fingers wrap around the far side and close toward the pilot's middle.
   const palm = part(
     hand,
     fineGrain(
       softForm(
         [
-          [-0.113, 0.038, 0.042],
-          [-0.089, 0.045, 0.045],
-          [-0.058, 0.049, 0.041],
-          [-0.02, 0.056, 0.044],
-          [0.014, 0.057, 0.041],
-          [0.043, 0.052, 0.032],
-          [0.06, 0.038, 0.024],
-          [0.064, 0, 0],
+          [-0.116, 0.041, 0.041],
+          [-0.092, 0.042, 0.041],
+          [-0.062, 0.046, 0.04],
+          [-0.025, 0.051, 0.041],
+          [0.012, 0.051, 0.041],
+          [0.042, 0.044, 0.035],
+          [0.06, 0.03, 0.025],
+          [0.068, 0, 0],
         ],
-        (angle, t) =>
-          0.004 *
-          Math.sin(Math.PI * t) *
-          Math.cos(3 * angle + 31 * t) *
-          crease(t - 0.32, 0.22),
-        (t) => 0.006 * Math.sin(Math.PI * t),
-        (angle, t) =>
-          0.92 -
-          0.27 * crease(t - 0.47 - 0.12 * Math.cos(angle), 0.044) -
-          0.19 * crease(t - 0.27 - 0.065 * Math.cos(angle), 0.04) +
-          0.18 * Math.max(0, Math.cos(angle)) ** 4 * crease(t - 0.64, 0.16),
+        (angle, t) => {
+          // Slack cloth gathers above the wrist band and at the thumb.
+          const lie = t + 0.05 * Math.cos(angle - side * 0.9);
+          return (
+            0.0058 * crease(lie - 0.29, 0.035) -
+            0.0044 * crease(lie - 0.225, 0.026) +
+            0.0038 * crease(lie - 0.16, 0.024) -
+            0.0028 * crease(lie - 0.46, 0.03) +
+            0.002 * Math.sin(Math.PI * t) * Math.cos(3 * angle + 9 * t)
+          );
+        },
+        undefined,
+        (angle, t) => {
+          const lie = t + 0.05 * Math.cos(angle - side * 0.9);
+          return (
+            0.95 -
+            0.24 * crease(lie - 0.225, 0.028) -
+            0.16 * crease(lie - 0.46, 0.03) -
+            0.13 * crease(lie - 0.345, 0.024)
+          );
+        },
       ),
-      3,
+      2,
       2,
     ),
-    fabric.grip,
+    fabric.gloveShell,
   );
+  // Elastic wrist band with a rolled edge on both sides.
   part(
     hand,
-    softForm([
-      [-0.152, 0.049, 0.048],
-      [-0.128, 0.047, 0.047],
-      [-0.103, 0.047, 0.047],
-      [-0.087, 0.049, 0.049],
-      [-0.067, 0.051, 0.046],
-      [-0.056, 0.04, 0.034],
-    ]),
+    fineGrain(
+      softForm([
+        [-0.152, 0.044, 0.043],
+        [-0.148, 0.049, 0.048],
+        [-0.142, 0.047, 0.046],
+        [-0.112, 0.046, 0.045],
+        [-0.105, 0.048, 0.047],
+        [-0.1, 0.047, 0.046],
+        [-0.097, 0.04, 0.039],
+      ]),
+      5,
+      1,
+    ),
     fabric.glove,
   );
-  const thumb = part(
-    hand,
-    bentPadding(
-      [
-        point(-0.02, -0.034, 0.022),
-        point(-0.043, -0.008, 0.038),
-        point(-0.051, 0.025, 0.045),
-        point(-0.058, 0.049, 0.039),
-        point(-0.064, 0.056, 0.019),
-        point(-0.059, 0.053, 0.006),
-      ],
-      [
-        [0, 0, 0],
-        [0.19, 0.02, 0.018],
-        [0.39, 0.0185, 0.017],
-        [0.58, 0.0145, 0.0135],
-        [0.8, 0.0145, 0.0135],
-        [0.95, 0.01, 0.01],
-        [1, 0, 0],
-      ],
-      (angle, t) =>
-        0.9 -
-        0.32 * crease(t - 0.56 - Math.cos(angle) * 0.037, 0.052) +
-        0.13 * crease(t - 0.77, 0.11) * Math.max(0, Math.cos(angle)),
-    ),
-    fabric.grip,
-  );
-  for (const [x, y, radius] of [
-    [-0.042, 0.073, 0.0125],
-    [-0.015, 0.081, 0.012],
-    [0.01, 0.076, 0.0115],
-    [0.034, 0.064, 0.0105],
-  ]) {
+  const jointFolds = (t: number, turn: number, joints: readonly number[]) =>
+    joints.reduce((sum, joint) => {
+      const lie = t - joint - 0.02 * turn;
+      return (
+        sum +
+        crease(lie, 0.016) -
+        0.72 * crease(lie - 0.034, 0.018) -
+        0.72 * crease(lie + 0.034, 0.018)
+      );
+    }, 0);
+  // Take the end of a padded path for a cap with the same bend and taper.
+  const capped = (
+    path: T.Vector3[],
+    radius: number,
+    begin: number,
+    lateral: T.Vector3,
+  ) => {
+    const curve = new T.CatmullRomCurve3(path);
+    const end = Array.from({ length: 6 }, (_, i) =>
+      curve.getPoint(begin + ((1 - begin) * i) / 5),
+    );
     part(
       hand,
       bentPadding(
+        end,
         [
-          point(x * 0.83, y - 0.055, -0.025),
-          point(x, y - 0.024, -0.033),
-          point(x, y, -0.026),
-          point(x - 0.003, y + 0.005, -0.006),
-          point(x - 0.006, y - 0.01, 0.016),
-          point(x - 0.011, y - 0.027, 0.019),
-        ],
-        [
-          [0, 0, 0],
-          [0.19, radius, radius * 1.12],
-          [0.36, radius * 1.05, radius * 1.13],
-          [0.48, radius * 0.91, radius * 0.96],
-          [0.65, radius * 0.95, radius],
-          [0.82, radius * 0.84, radius * 0.93],
-          [0.95, radius * 0.61, radius * 0.64],
+          [0, radius * 0.93, radius * 0.93],
+          [0.05, radius * 1.04, radius * 1.03],
+          [0.32, radius * 1.05, radius * 1.02],
+          [0.62, radius, radius * 0.96],
+          [0.85, radius * 0.77, radius * 0.72],
+          [0.96, radius * 0.4, radius * 0.38],
           [1, 0, 0],
         ],
-        (angle, t) =>
-          0.98 -
-          0.24 * crease(t - 0.48 - 0.036 * Math.cos(angle), 0.042) -
-          0.22 * crease(t - 0.68 - 0.026 * Math.cos(angle), 0.042),
+        (_, t) => 1.02 - 0.45 * crease(t - 0.045, 0.03),
+        undefined,
+        lateral,
       ),
       fabric.grip,
     );
+  };
+  const up = vec(0, 1, 0);
+  for (const [i, [y, radius, reach]] of [
+    [0.047, 0.0135, 0.002],
+    [0.021, 0.0137, 0.007],
+    [-0.005, 0.013, 0.004],
+    [-0.029, 0.0117, -0.004],
+  ].entries()) {
+    const lift = i ? 0 : 0.012;
+    const path = [
+      point(0.034, y - 0.012 - lift, 0.008),
+      point(0.045, y - 0.002, -0.018),
+      point(0.026, y + 0.004 + lift, -0.043),
+      point(-0.01, y + 0.005 + lift, -0.053),
+      point(-0.047 - reach, y + 0.003 + lift, -0.044),
+      point(-0.066 - reach, y - lift * 0.3, -0.016),
+      point(-0.054 - reach, y - 0.004 - lift * 0.5, 0.01),
+    ];
+    part(
+      hand,
+      bentPadding(
+        path,
+        [
+          [0, radius * 0.6, radius * 0.7],
+          [0.13, radius * 1.02, radius * 1.1],
+          [0.24, radius * 1.1, radius * 1.13],
+          [0.4, radius * 0.96, radius],
+          [0.55, radius * 1.03, radius * 1.05],
+          [0.74, radius * 0.94, radius * 0.96],
+          [0.82, radius * 0.62, radius * 0.62],
+          [0.9, radius * 0.3, radius * 0.3],
+          [1, 0, 0],
+        ],
+        (angle, t) =>
+          0.96 +
+          0.13 * Math.min(0, jointFolds(t, Math.cos(angle), [0.27, 0.54])),
+        (angle, t) =>
+          0.0011 *
+          jointFolds(t, Math.cos(angle), [0.27, 0.54]) *
+          Math.sin(Math.PI * t),
+        up,
+      ),
+      fabric.gloveShell,
+    );
+    capped(path, radius, 0.7, up);
   }
+  // A long pebbled gusset covers the ball of the thumb up to its last joint.
+  const thumbPath = [
+    point(-0.004, -0.092, 0.026),
+    point(-0.014, -0.062, 0.035),
+    point(-0.026, -0.024, 0.041),
+    point(-0.039, 0.016, 0.042),
+    point(-0.053, 0.044, 0.034),
+    point(-0.068, 0.062, 0.02),
+  ];
+  const across = vec(1, 0, 0);
+  const thumb = part(
+    hand,
+    fineGrain(
+      bentPadding(
+        thumbPath,
+        [
+          [0, 0, 0],
+          [0.06, 0.014, 0.009],
+          [0.24, 0.026, 0.02],
+          [0.42, 0.027, 0.0215],
+          [0.62, 0.0205, 0.0185],
+          [0.79, 0.0165, 0.0155],
+          [0.86, 0.011, 0.0105],
+          [0.94, 0.005, 0.005],
+          [1, 0, 0],
+        ],
+        (angle, t) =>
+          0.96 -
+          0.28 * Math.max(0, -Math.cos(angle)) +
+          0.1 * Math.min(0, jointFolds(t, Math.cos(angle), [0.61])),
+        (angle, t) =>
+          0.0012 * jointFolds(t, Math.cos(angle), [0.61]) +
+          0.0009 * Math.sin(Math.PI * t) * Math.cos(2 * angle + 11 * t),
+        across,
+      ),
+      3,
+      3.4,
+    ),
+    fabric.pebble,
+  );
+  capped(thumbPath, 0.0176, 0.76, across);
+  thumb.updateMatrixWorld();
   palm.updateMatrixWorld();
-  const patch = new T.CatmullRomCurve3([
-    point(-0.028, -0.043, 0),
-    point(0.014, -0.04, 0),
-    point(0.035, -0.022, 0),
-    point(0.038, 0.015, 0),
-    point(0.022, 0.043, 0),
-    point(-0.017, 0.04, 0),
-  ]);
   const trace = new T.Raycaster(vec(0, 0, 1), vec(0, 0, -1));
-  const stitching = patch.getPoints(21).flatMap(({ x, y }) => {
-    trace.ray.origin.set(x, y, 1);
-    const surface = trace.intersectObject(palm, false)[0];
-    return surface ? [surface.point.add(vec(0, 0, 0.0007))] : [];
-  });
-  if (stitching.length >= 2) seam(hand, fabric.stitch, stitching, 0.00082);
-  // The thumb is sewn in as a gusset with a seam along its outer face.
-  const gusset = new T.CatmullRomCurve3([
-    point(-0.026, -0.026, 0),
-    point(-0.035, -0.004, 0),
-    point(-0.044, 0.022, 0),
-    point(-0.053, 0.046, 0),
-  ])
-    .getPoints(16)
-    .flatMap(({ x, y }) => {
+  // Lay a sewn line on the face that looks back toward the pilot.
+  const stitch = (points: T.Vector3[], skin: T.Mesh, material: T.Material) => {
+    const line = points.flatMap(({ x, y }) => {
       trace.ray.origin.set(x, y, 1);
-      const surface = trace.intersectObject(thumb, false)[0];
-      return surface ? [surface.point.add(vec(0, 0, 0.0004))] : [];
+      const hit = trace.intersectObject(skin, false)[0];
+      return hit ? [hit.point] : [];
     });
-  if (gusset.length >= 2) seam(hand, fabric.stitch, gusset, 0.0007);
+    if (line.length > 3) seam(hand, material, line, 0.001);
+  };
+  const thumbCurve = new T.CatmullRomCurve3(thumbPath);
+  stitch(
+    Array.from({ length: 15 }, (_, i) => {
+      const t = 0.08 + (0.62 * i) / 14;
+      const centre = thumbCurve.getPoint(t);
+      const width = 0.0245 * Math.sin(Math.PI * Math.min(0.62, 0.1 + t));
+      return centre.add(vec(side * width * 0.86, 0, 0));
+    }),
+    thumb,
+    fabric.glove,
+  );
+  for (const line of [
+    [point(-0.012, 0.047, 0), point(0.01, 0.034, 0), point(0.044, 0.024, 0)],
+    [point(0.018, 0.031, 0), point(0.03, -0.012, 0), point(0.032, -0.07, 0)],
+  ])
+    stitch(new T.CatmullRomCurve3(line).getPoints(16), palm, fabric.glove);
   part(
     hand,
-    closureTab(0.0505, side * 0.1, 0.85, -0.102, -0.077, side * 0.004),
+    closureTab(0.0475, side * 0.42, 0.5, -0.139, -0.113, side * 0.002),
     fabric.panel,
   );
   const p = [
     knot.clone(),
-    point(-0.077, -0.018, 0.012),
-    point(-0.115, -0.078, 0.01),
-    point(-0.118, -0.119, 0.019),
-    point(-0.089, -0.124, 0.029),
-    point(-0.07, -0.085, 0.03),
-    point(-0.038, 0.015, 0.027),
+    point(-0.036, 0.035, -0.004),
+    point(-0.034, -0.024, -0.006),
+    point(-0.074, -0.066, -0.002),
+    point(-0.108, -0.104, 0.006),
+    point(-0.105, -0.134, 0.017),
+    point(-0.079, -0.127, 0.024),
+    point(-0.054, -0.07, 0.012),
+    point(-0.03, -0.02, 0.004),
+    point(-0.034, 0.035, 0.002),
   ];
   const web = belt.clone();
   web.side = T.DoubleSide;
@@ -894,9 +978,20 @@ export function glove(
   }
   ribbon.computeVertexNormals();
   part(hand, ribbon, web);
-  seam(hand, fabric.thread, edges[1], 0.0028, true);
+  const piping = fabric.thread.clone();
+  piping.color.set(0xd8431c);
+  seam(hand, piping, edges[1], 0.0028, true);
   seam(hand, fabric.harness, edges[0], 0.0026, true);
-  link(hand, fabric, knot.x, knot.y, knot.z, 0, 0.35);
+  // A moulded eye joins the control line to the webbing.
+  const eye = part(
+    hand,
+    new T.TorusGeometry(0.0115, 0.0032, 10, 24),
+    fabric.rubber,
+    knot.x,
+    knot.y,
+    knot.z,
+  );
+  eye.scale.y = 1.25;
   return hand;
 }
 

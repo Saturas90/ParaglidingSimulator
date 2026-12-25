@@ -164,14 +164,15 @@ export function bentPadding(
   path: T.Vector3[],
   profile: readonly Section[],
   shade?: Surface,
+  surface?: Surface,
+  lateral = new T.Vector3(1, 0, 0),
 ) {
   const curve = new T.CatmullRomCurve3(path);
-  const geometry = softForm(profile, undefined, undefined, shade);
+  const geometry = softForm(profile, surface, undefined, shade);
   const point = new T.Vector3();
   const tangent = new T.Vector3();
   const across = new T.Vector3();
   const normal = new T.Vector3();
-  const lateral = new T.Vector3(1, 0, 0);
   const vertex = new T.Vector3();
   const positions = geometry.getAttribute("position");
   const around = segments(shade);

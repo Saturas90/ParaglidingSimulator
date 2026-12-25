@@ -18,7 +18,7 @@ describe("pilot materials", () => {
     },
   );
 
-  it.each(["jacketPanels", "grip", "leather"] as const)(
+  it.each(["jacketPanels", "grip", "gloveShell", "pebble", "leather"] as const)(
     "keeps %s normal detail continuous across the wrap and filtered at distance",
     (name) => {
       const { normalMap, vertexColors } = materials[name];

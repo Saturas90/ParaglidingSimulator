@@ -193,6 +193,28 @@ function hide(columns: number, rows: number, seed: number): Surface {
   };
 }
 
+// Raised rubber pebbles on the palm side, in staggered rows.
+function pebbles(columns: number, rows: number, seed: number): Surface {
+  return (u, v) => {
+    const row = v * rows;
+    let height = 0;
+    for (let j = Math.floor(row) - 1; j <= Math.floor(row) + 1; j++) {
+      const shift = wrap(j, 2) / 2;
+      const column = u * columns - shift;
+      for (let i = Math.floor(column) - 1; i <= Math.floor(column) + 1; i++) {
+        const a = hash(wrap(i, columns), wrap(j, rows), seed) - 0.5;
+        const b = hash(wrap(i, columns), wrap(j, rows), seed + 1) - 0.5;
+        const dx = column - i - 0.5 - 0.22 * a;
+        const dy = row - j - 0.5 - 0.22 * b;
+        height = Math.max(height, 1 - (dx * dx * 1.05 + dy * dy * 1.5) * 3.6);
+      }
+    }
+    const dome = Math.sqrt(Math.max(0, height));
+    const wear = noise(u, v, 5, 7, seed + 2);
+    return [0.0085 * dome, 0.62 + 0.3 * dome + 0.08 * wear, 0.94 - 0.3 * dome];
+  };
+}
+
 function tile(
   bytes: Uint8Array,
   size: number,
@@ -281,6 +303,7 @@ function createSwatches() {
     knee: surfaceMaps(256, kneePanels()),
     pants: surfaceMaps(256, textile(trouserFolds, 61, 43, 47)),
     grip: surfaceMaps(256, hide(61, 49, 87)),
+    pebble: surfaceMaps(256, pebbles(20, 20, 131)),
     leather: surfaceMaps(256, hide(55, 68, 25)),
     shell: { normalMap: lacquer.normalMap, roughnessMap: lacquer.roughnessMap },
   };
@@ -303,8 +326,8 @@ function material(
 }
 
 export function pilotFabrics(reflection: T.Texture) {
-  const { jacket, stretch, knee, pants, grip, leather, shell } = (swatches ??=
-    createSwatches());
+  const { jacket, stretch, knee, pants, grip, pebble, leather, shell } =
+    (swatches ??= createSwatches());
   return {
     jacket: material(jacket, 0x147f9f, 0.88, 1),
     jacketPanels: material(jacket, 0x147f9f, 0.88, 1.12, true),
@@ -313,7 +336,9 @@ export function pilotFabrics(reflection: T.Texture) {
     pants: material(pants, 0x54545d, 0.98, 0.83, true),
     knee: material(knee, 0x56575f, 1, 0.95, true),
     glove: material(grip, 0x353639, 0.94, 0.91),
-    grip: material(grip, 0x3c3936, 0.92, 1, true),
+    grip: material(grip, 0x393a3e, 0.9, 0.8, true),
+    gloveShell: material(stretch, 0x3b3b3c, 0.97, 1.7, true),
+    pebble: material(pebble, 0x3d3b39, 0.92, 0.8, true),
     leather: material(leather, 0x8b8370, 0.94, 0.93, true),
     sole: material(stretch, 0x514b42, 1, 0.48),
     lace: material(stretch, 0xcdbb8a, 1, 0.52),
