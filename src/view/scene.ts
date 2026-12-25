@@ -118,6 +118,11 @@ export function createScene(
     draw(s: Frame, seconds: number, menu: boolean, nav?: Navigation) {
       if (innerWidth === 0 || innerHeight === 0) return;
       const onboard = this.first && !menu;
+      air.plumes.value.forEach((value, i) => {
+        const cloud = nav?.course?.clouds[i];
+        if (cloud) value.set(cloud.x, -cloud.y, cloud.activity);
+        else value.z = -1;
+      });
       const mesh = update(s, onboard, onboard ? nav : undefined);
       camera.setViewOffset(
         innerWidth,

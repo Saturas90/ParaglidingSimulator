@@ -4,10 +4,11 @@ import type { Frame } from "../sim/session";
 import type de from "./de.json";
 import { direction } from "./practice";
 import { terrainMap } from "../view/terrain-map";
+import type { Checkpoint } from "../sim/cross-country";
 export function instruments(canvas: HTMLCanvasElement, w: Terrain) {
   const ctx = canvas.getContext("2d")!,
     raster = terrainMap(w);
-  const target = center(w.area.task.polygon);
+  const meadow = center(w.area.task.polygon);
   const round = (x: number, y: number, r: number) => {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -39,7 +40,9 @@ export function instruments(canvas: HTMLCanvasElement, w: Terrain) {
     track: { position: { x: number; y: number } }[],
     thermalMap: boolean,
     gamepad: string,
+    checkpoint?: Checkpoint,
   ) => {
+    const target = checkpoint ?? meadow;
     const d = Math.min(devicePixelRatio, 2),
       W = innerWidth,
       H = innerHeight;
@@ -355,6 +358,18 @@ export function instruments(canvas: HTMLCanvasElement, w: Terrain) {
         cy - ((p.y - s.p.y) / m) * scale,
       );
     ctx.stroke();
+    if (checkpoint) {
+      round(
+        cx + (dx * scale) / m,
+        cy - (dy * scale) / m,
+        (checkpoint.radius * scale) / m,
+      );
+      ctx.fillStyle = "#ffb55324";
+      ctx.fill();
+      ctx.strokeStyle = "#ffca4b";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
     const k = Math.min(scale / m, (r - 10) / (dist || 1));
     round(cx + dx * k, cy - dy * k, 5);
     ctx.fillStyle = "#ff8e21";

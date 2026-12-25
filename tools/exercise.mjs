@@ -778,7 +778,29 @@ export async function exercise(page, build) {
       attempts.selectedIndex = 2;
       attempts.dispatchEvent(new Event("change"));
       if (!sameScores()) throw Error("Could not compare a previous flight");
+      // Fly the course with ordinary weight-shift inputs and irregular frames.
+      choose("training");
+      choose("course");
+      choose("depart");
+      display(35000);
+      key("KeyR");
+      display(29000);
+      for (const [direction, turn, glide] of [
+        ["KeyE", 39700, 118300],
+        ["KeyQ", 41800, 111200],
+        ["KeyQ", 41950, 112000],
+      ]) {
+        key(direction);
+        display(turn);
+        key(direction, "keyup");
+        display(glide);
+      }
+      if (!document.querySelector('[data-outcome="success"]'))
+        throw Error("Cross-country goal missed");
+      const course = document.querySelector(".xc tbody").innerText;
+      choose("training");
       return {
+        course,
         runs,
         pictures,
         held,
@@ -800,6 +822,7 @@ export async function exercise(page, build) {
     }
   });
   assert(trace.blocked.every(Boolean));
+  await writeFile("test-results/" + build + "-course.txt", trace.course);
   assert(Math.abs(trace.pressed + 0.25) < 1e-6);
   assert.equal(trace.centred, 0);
   assert(trace.held.includes("A 29%") && trace.held.includes("D 29%"));

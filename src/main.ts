@@ -8,6 +8,8 @@ import { score } from "./sim/score";
 import { centering, evaluateCentering, trainerWeather } from "./sim/centering";
 import type { Trial } from "./ui/centering";
 import { Trainer } from "./ui/trainer";
+import { Attempt, crossCountry, task } from "./sim/cross-country";
+import { coursePanel, courseStatus } from "./ui/cross-country";
 import { hz } from "./sim/input";
 import { graphicsOptions } from "./ui/graphics";
 import { Gamepads } from "./ui/gamepad";
@@ -88,6 +90,8 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
   const axis = disturbance(root, (ms, value) => keyboard.disturb(ms, value));
   const practice = defaultPractice();
   const training = new Trainer(flight.state);
+  const route = crossCountry(w);
+  let xc: Attempt | undefined;
   const endTick = centering.seconds * hz;
   let trial: Trial | undefined,
     incomplete = false;
@@ -110,6 +114,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     | "legal"
     | "wind"
     | "training"
+    | "course"
     | "comparison"
     | "progress"
     | "gamepad" = "menu";
@@ -232,7 +237,9 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
               " · " +
               t.training[trial] +
               " · <b></b></div>"
-            : "") +
+            : xc
+              ? '<div class="timer"><span></span> · <b></b><small></small></div>'
+              : "") +
           '<div class="tools">' +
           sounds.map(speaker).join("") +
           btn("view", "C · " + t.view) +
@@ -281,6 +288,10 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
       return;
     }
     let content = "";
+    if (route && (mode === "course" || (mode === "result" && xc))) {
+      layer.innerHTML = lang + coursePanel(route, flight, xc, t, btn);
+      return;
+    }
     if (
       mode === "training" ||
       mode === "progress" ||
@@ -296,6 +307,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         t,
         btn,
         render,
+        !!route,
       );
       return;
     }
@@ -317,12 +329,22 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         t.pause +
         "</h2>" +
         (trial ? row(t.training[trial], remaining()) : "") +
+        (xc
+          ? row(
+              t.xc.title,
+              Object.values(courseStatus(xc, flight.state.tick, t.xc)).join(
+                " · ",
+              ),
+            )
+          : "") +
         btn("resume", t.resume, true, "→") +
         volumeRows +
         btn("restart", t.restart) +
-        (trial
-          ? btn("training", t.training.title)
-          : btn("wind", t.windPractice)) +
+        (xc
+          ? btn("course", t.xc.briefing)
+          : trial
+            ? btn("training", t.training.title)
+            : btn("wind", t.windPractice)) +
         '<div class="pad-links">' +
         btn("help", t.controls) +
         padButton +
@@ -359,13 +381,15 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         "<h2>" +
         t.controls +
         "</h2><p>" +
-        (trial
-          ? t.training.goal + " " + t.training[`${training.level}Tip`]
-          : t.goal) +
+        (xc
+          ? t.xc.rules + " " + t.xc.finish
+          : trial
+            ? t.training.goal + " " + t.training[`${training.level}Tip`]
+            : t.goal) +
         "</p><p>" +
-        t.instrumentHelp +
+        (xc ? t.xc.instrument : t.instrumentHelp) +
         "</p><p>" +
-        t.mapHelp +
+        (xc ? t.xc.nav + " " + t.xc.hint : t.mapHelp) +
         "</p><p>" +
         (trial === "plain" ? t.training.aid : t.assistantHelp) +
         "</p><p>" +
@@ -377,7 +401,9 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         " " +
         t.airHelp +
         "</p><p>" +
-        (trial ? t.training.technique : t.thermalHelp + " " + t.valleyHelp) +
+        (trial || xc
+          ? t.training.technique
+          : t.thermalHelp + " " + t.valleyHelp) +
         "</p><p>" +
         t.varioHelp +
         "</p><p>" +
@@ -479,6 +505,10 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         [notes, threeLicense, zodLicense].join("\n\n");
   }
   function ended() {
+    if (xc) {
+      xc.update(flight);
+      return !!xc.outcome;
+    }
     return flight.state.finished || (!!trial && flight.state.tick >= endTick);
   }
   function finish() {
@@ -518,13 +548,15 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
       drag = false;
       switch (name) {
         case "training":
+        case "course":
         case "progress":
         case "comparison":
         case "menu":
           mode = name;
           scene.reset();
-          if (trial) {
+          if (trial || xc) {
             trial = undefined;
+            xc = undefined;
             ({ assistant, mapOpen, mapNear } = priorView);
             if (scene.first !== priorView.first) scene.toggle();
           }
@@ -550,6 +582,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
           break;
         case "guided":
         case "plain":
+        case "depart":
         case "restart":
         case "practice":
         case "launch":
@@ -560,8 +593,11 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
               priorView = { first: scene.first, assistant, mapOpen, mapNear };
             trial = name;
           }
+          const cross = name === "depart" || (name === "restart" && !!xc);
+          if (name === "depart")
+            priorView = { first: scene.first, assistant, mapOpen, mapNear };
           const scenario: Scenario =
-            name === "guided" || name === "plain"
+            name === "guided" || name === "plain" || name === "depart"
               ? "flight"
               : name === "restart"
                 ? flight.state.scenario
@@ -572,23 +608,27 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
                       ? "reverse"
                       : "launch"
                   : name;
-          const weather = trial
-            ? trainerWeather(w, training.level)
-            : name === "restart"
-              ? flight.state.weather
-              : name === "practice"
-                ? areaWeather(w, practice)
-                : undefined;
+          const weather = cross
+            ? route!.weather
+            : trial
+              ? trainerWeather(w, training.level)
+              : name === "restart"
+                ? flight.state.weather
+                : name === "practice"
+                  ? areaWeather(w, practice)
+                  : undefined;
           flight = new Flight(w, scenario, weather);
+          xc = cross ? new Attempt(route!, flight.current.p) : undefined;
           keyboard = new KeyboardFlight(
             flight,
             ms,
-            trial ? endTick : undefined,
+            xc ? task.seconds * hz : trial ? endTick : undefined,
           );
           scene.reset();
-          if (trial) {
+          if (trial || xc) {
             assistant = trial === "guided";
-            mapOpen = false;
+            mapOpen = !!xc;
+            if (xc) mapNear = false;
             if (!scene.first) scene.toggle();
           }
           mode = "active";
@@ -652,9 +692,12 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         action("restart", e.timeStamp);
       else if (
         e.code === "Escape" &&
-        (mode === "training" || mode === "progress" || mode === "comparison")
+        (mode === "training" ||
+          mode === "progress" ||
+          mode === "comparison" ||
+          mode === "course")
       )
-        action("menu", e.timeStamp);
+        action(mode === "course" ? "training" : "menu", e.timeStamp);
       else if (
         e.code === "Escape" &&
         (mode === "help" ||
@@ -774,19 +817,29 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         ? keyboard.sample(now, axes)
         : keyboard.advanceTo(now);
     if (active && !ended()) for (const { channel } of sounds) channel.update(s);
-    const thermalMap = !trial && practice.thermalMap;
+    const thermalMap = !trial && !xc && practice.thermalMap;
+    const course = xc
+      ? {
+          ...courseStatus(xc, s.tick, t.xc),
+          target: xc.target,
+          clouds: xc.route.clouds(s.tick / hz),
+          chart: mapOpen,
+        }
+      : undefined;
     scene.draw(
       s,
       elapsed,
       mode === "menu" ||
         mode === "training" ||
+        mode === "course" ||
         mode === "progress" ||
         mode === "comparison" ||
         mode === "legal" ||
         ((mode === "help" || mode === "wind" || mode === "gamepad") &&
           from === "menu"),
-      mapOpen || assistant
+      mapOpen || assistant || course
         ? {
+            course,
             track: flight.track,
             assistant: assistant ? t.thermalLabels : undefined,
             thermals: thermalMap,
@@ -796,6 +849,25 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         : undefined,
     );
     if (active && showHud) {
+      if (course) {
+        const label = layer.querySelector(".timer span")!;
+        const phase = layer.querySelector(".timer small")!;
+        const cloud = course.clouds[xc!.passes.length];
+        const text = !cloud
+          ? ""
+          : cloud.activity === 0
+            ? t.xc.quiet
+            : cloud.activity >= 0.95
+              ? t.xc.active
+              : cloud.growing
+                ? t.xc.growing
+                : t.xc.fading;
+        if (phase.textContent !== text) phase.textContent = text;
+        const timer = layer.querySelector(".timer b")!;
+        if (label.textContent !== course.label)
+          label.textContent = course.label;
+        if (timer.textContent !== course.time) timer.textContent = course.time;
+      }
       if (trial) {
         const timer = layer.querySelector(".timer b")!;
         if (timer.textContent !== remaining()) timer.textContent = remaining();
@@ -804,10 +876,15 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         s,
         t,
         keyboard.rate,
-        scene.mark(mark),
+        scene.mark(
+          course && course.target !== route?.goal
+            ? { ...course.target, z: s.p.z }
+            : (course?.target ?? mark),
+        ),
         flight.track,
         thermalMap,
         pads.indicator,
+        course?.target,
       );
       axis.draw(s, t);
     }

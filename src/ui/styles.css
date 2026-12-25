@@ -604,6 +604,35 @@ button[aria-pressed="false"] .waves {
 .timer b {
   color: #ffbc65;
 }
+.timer small:not(:empty) {
+  display: block;
+  color: #92e4d4;
+  font-weight: 500;
+}
+.xc-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.xc-heading button {
+  padding: 8px 14px;
+  color: #72e7c7;
+  border-color: #72e7c777;
+}
+.xc-plot {
+  width: 100%;
+  background: linear-gradient(150deg, #123b58, #061b2a);
+  border-radius: 12px;
+  text-anchor: middle;
+  font-weight: 650;
+  font-size: 19px;
+  display: block;
+}
+.panel.xc > button.primary {
+  padding: 12px 18px;
+}
 .training {
   width: min(702px, 92vw);
   gap: 12px;

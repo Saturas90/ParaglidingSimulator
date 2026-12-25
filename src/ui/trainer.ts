@@ -143,6 +143,7 @@ export class Trainer {
     language: typeof de,
     btn: (id: string, label: string, primary?: boolean) => string,
     refresh: () => void,
+    hasCourse: boolean,
   ) {
     const t = language.training,
       locale = document.documentElement.lang;
@@ -158,7 +159,7 @@ export class Trainer {
     const tabs = `<div class="difficulty" role="group" aria-label="${t.level}">${difficulties.map((d) => `<button data-level="${d}" aria-pressed="${d === level}">${t[d]}</button>`).join("")}</div>`;
     const heading = page === "training" ? language.airStart : t.title;
     panel.innerHTML = `<div class="kicker">${heading} · ${t[level]} · ${centering.seconds} s</div>
-      <h2>${titles[page]}</h2>${pick ? tabs : ""}
+      <div class="xc-heading"><h2>${titles[page]}</h2>${page === "training" && hasCourse ? btn("course", language.xc.open + " ↗") : ""}</div>${pick ? tabs : ""}
       ${
         page === "training"
           ? `${conditions(level, t, locale)}<p>${t.goal} ${t.technique}</p><p>${t.aid}</p>`

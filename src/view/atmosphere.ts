@@ -1,4 +1,5 @@
 import * as T from "three";
+import { cloudBase } from "../sim/thermals";
 
 export const qualities = ["low", "medium", "high", "ultra"] as const;
 export const times = ["morning", "noon", "evening"] as const;
@@ -32,6 +33,9 @@ export function atmosphere() {
     warmth: new T.Uniform(0),
     time: new T.Uniform(0),
     breeze: new T.Uniform(new T.Vector2()),
+    plumes: new T.Uniform(
+      Array.from({ length: 3 }, () => new T.Vector3(0, 0, -1)),
+    ),
     cloudField: new T.Uniform(cloudTexture()),
   };
 }
@@ -116,8 +120,9 @@ export const airShader = `
   uniform float quality;
   uniform float time;
   uniform vec2 breeze;
+  uniform vec3 plumes[3];
   uniform highp sampler3D cloudField;
-  const float baseHeight=2580.;
+  #define baseHeight (plumes[0].z < 0. ? 2580. : ${cloudBase}.)
   const float thickness=1300.;
   vec3 skyline() {
     return mix(vec3(.811,.884,.96),vec3(.997,.753,.554),warmth);
@@ -134,6 +139,23 @@ export const airShader = `
   // level cuts off the bottom while the top follows its turbulent updraft.
   float envelope(vec3 point){
     vec3 p=cloudPoint(point);
+    // The three task clouds replace the decorative layer in this exercise.
+    // Both the sky and ground shadows sample the same growing lobes.
+    if(plumes[0].z>=0.){
+      float gap=40000.;
+      for(int i=0;i<3;i++){
+        float life=plumes[i].z;
+        vec2 delta=point.xz-plumes[i].xy;
+        float h=point.y-baseHeight;
+        float tower=length(vec3(delta,(h-170.*life)*1.12))-410.*life;
+        float shelf=length(vec3(delta+vec2(110.,-65.),h*1.85))-355.*life;
+        gap=min(gap,min(tower,shelf)+210.*(1.-life)*(1.-life));
+      }
+      if(gap>380.) return gap-185.;
+      gap+=190.*(volume(p*7.)-.5)+95.*(volume(p*17.)-.5);
+      if(quality>1.5) gap+=46.*(volume(p*36.)-.5);
+      return max(gap,baseHeight-point.y+58.*(volume(p*14.)-.5));
+    }
     vec2 grid=(point.xz-time*vec2(4.2,-1.7)-vec2(2020.,2470.))/4850.;
     vec2 id=floor(grid+.5);
     vec3 random=vec3(volume(vec3(id,2.)),volume(vec3(id,11.)),volume(vec3(id,17.)));

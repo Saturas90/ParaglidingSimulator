@@ -8,6 +8,7 @@ export type Source = {
   strength: number;
   interval: number;
   phase: number;
+  cyclic?: boolean;
 };
 export type Convection = {
   sources: Source[];
@@ -21,6 +22,20 @@ export type Section = {
   lift: number;
 };
 export const rimRatio = 1.6;
+export const cloudBase = 2160;
+
+// Sustained plumes in the cross-country task. The cloud and lift share
+// one clock, with a quiet interval between successive active phases.
+export function cycleAngle(source: Source, time: number) {
+  return (2 * Math.PI * (time + source.phase)) / source.interval;
+}
+export function cycle(source: Source, time: number) {
+  return clamp(0.47 + 0.62 * Math.cos(cycleAngle(source, time)));
+}
+
+export function plume(source: Source, drift: Vec, z: number) {
+  return add(source.base, drift, Math.max(0, z - source.base.z) / 4);
+}
 
 // Land-based triggers along and to either side of the launch path.
 // The first source is timed for a repeatable encounter in the air start.
@@ -64,6 +79,21 @@ export function thermalSections(
   for (const source of convection.sources) {
     const { base, interval, phase, strength } = source;
     const height = z - base.z;
+    if (source.cyclic) {
+      const activity = cycle(source, time);
+      const lift =
+        strength * activity * clamp(height / 60) * clamp((cloudBase - z) / 250);
+      if (lift > 0) {
+        const { x, y } = plume(source, convection.drift, z);
+        sections.push({
+          x,
+          y,
+          radius: source.radius * (0.65 + 0.35 * activity),
+          lift,
+        });
+      }
+      continue;
+    }
     if (height <= 0 || height >= 1600) continue;
     const rise = 1.5 + 0.3 * strength;
     // Narrow the search to pulses within one maximum half-depth.

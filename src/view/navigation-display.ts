@@ -15,8 +15,8 @@ export function navigationDisplay(
   world: Terrain,
 ) {
   const field = world.area.task.polygon;
-  const target = center(field);
-  target.z = world.surface(target.x, target.y).height;
+  const meadow = center(field);
+  meadow.z = world.surface(meadow.x, meadow.y).height;
   const raster = terrainMap(world, true);
   function text(
     value: string,
@@ -42,6 +42,7 @@ export function navigationDisplay(
     ctx.fill();
   }
   return (s: Frame, nav: Navigation, r: Readings) => {
+    const target = nav.course?.target ?? meadow;
     const view = mapView(s.p, target, nav.near);
     const { m, project, flag } = view;
     const pilot = project(s.p);
@@ -107,6 +108,16 @@ export function navigationDisplay(
     ctx.setLineDash([12, 10]);
     stroke("white", 4);
     ctx.setLineDash([]);
+
+    if (nav.course) {
+      const zone = project(target);
+      ctx.beginPath();
+      ctx.arc(zone.x, zone.y, nav.course.target.radius / m, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffca4b29";
+      ctx.fill();
+      stroke(ink, 8);
+      stroke(accent, 4);
+    }
 
     ctx.beginPath();
     for (const [x, y] of field) {
@@ -229,14 +240,19 @@ export function navigationDisplay(
     const arrival = arrivalHeight(s, target, nav.mass);
     ctx.fillStyle = "#eaf3e9";
     ctx.fillRect(512, 154, 256, 144);
-    text("ARR (m)", 640, 202, 44, 226, ink);
+    text(nav.course?.label ?? "ARR (m)", 640, 202, 44, 226, ink);
     text(
-      arrival === null ? "—" : (arrival > 0 ? "+" : "") + arrival,
+      nav.course?.time ??
+        (arrival === null ? "—" : (arrival > 0 ? "+" : "") + arrival),
       640,
       281,
       84,
       232,
-      arrival === null ? ink : arrival > 0 ? "#00634f" : "#ae390a",
+      nav.course || arrival === null
+        ? ink
+        : arrival > 0
+          ? "#00634f"
+          : "#ae390a",
     );
 
     const wind = mapWind(s.wind);

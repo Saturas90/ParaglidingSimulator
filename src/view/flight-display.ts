@@ -1,6 +1,7 @@
 import { center, inside, type Point } from "../sim/area";
 import { rad } from "../sim/math";
 import type { Frame } from "../sim/session";
+import { distanceTo, type Checkpoint } from "../sim/cross-country";
 
 type Sample = Pick<
   Frame,
@@ -10,8 +11,9 @@ const degrees = (angle: number) =>
   ((Math.round(angle / rad) % 360) + 360) % 360;
 
 export function flightComputer(field: Point[]) {
-  const target = center(field);
-  return (s: Sample) => {
+  const meadow = center(field);
+  return (s: Sample, checkpoint?: Checkpoint) => {
+    const target = checkpoint ?? meadow;
     const east = target.x - s.p.x,
       north = target.y - s.p.y;
     const metres = Math.round(Math.hypot(east, north));
@@ -27,7 +29,9 @@ export function flightComputer(field: Point[]) {
       bearing: metres ? degrees(Math.atan2(east, north)) : null,
       distance:
         metres < 1000 ? metres + " m" : (metres / 1000).toFixed(2) + " km",
-      overField: inside(field, s.p.x, s.p.y),
+      overField: checkpoint
+        ? distanceTo(s.p, checkpoint) <= checkpoint.radius
+        : inside(field, s.p.x, s.p.y),
     };
   };
 }

@@ -852,7 +852,8 @@ export function instrument(parent: T.Group, fabric: Fabrics, world: Terrain) {
     }
   let last = "";
   return (s: Frame, nav?: Navigation) => {
-    const readings = read(s);
+    const readings = read(s, nav?.course?.target);
+    if (nav?.course && !nav.course.chart && !nav.assistant) nav = undefined;
     // Chart refresh is tied to simulation time (10 Hz at normal speed).
     // A new flight starts with a new track even if it has the same tick.
     const key = nav

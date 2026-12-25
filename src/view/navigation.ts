@@ -2,6 +2,7 @@ import { profile } from "../sim/canopy";
 import { rad, type Vec } from "../sim/math";
 import type { Frame, TrackPoint } from "../sim/session";
 import type de from "../ui/de.json";
+import type { Checkpoint } from "../sim/cross-country";
 
 export type Navigation = {
   track: readonly TrackPoint[];
@@ -9,6 +10,13 @@ export type Navigation = {
   thermals: boolean;
   near: boolean;
   mass: number;
+  course?: {
+    target: Checkpoint;
+    clouds: (Vec & { activity: number })[];
+    label: string;
+    time: string;
+    chart: boolean;
+  };
 };
 
 type Position = Pick<Vec, "x" | "y">;
