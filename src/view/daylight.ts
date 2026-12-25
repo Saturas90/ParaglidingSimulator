@@ -145,6 +145,10 @@ export function terrainMaterial(air: Atmosphere, layers: Layers = {}) {
       surfaceDetail: { value: reliefTexture() },
       roofCover: { value: roofCover(layers) },
       plantCover: { value: null },
+      surveyCover: { value: null },
+      surveyBounds: {
+        value: new T.Vector4(...(layers.vegetation?.coverage ?? [0, 0, 0, 0])),
+      },
       plantRegion: { value: new T.Vector3(0, 0, 1) },
       blocks: {
         value: new T.Vector4(...(layers.buildings?.coverage ?? [0, 0, 0, 0])),
@@ -183,6 +187,8 @@ export function terrainMaterial(air: Atmosphere, layers: Layers = {}) {
       uniform sampler2D surfaceDetail;
       uniform sampler2D roofCover;
       uniform sampler2D plantCover;
+      uniform sampler2D surveyCover;
+      uniform vec4 surveyBounds;
       uniform vec3 plantRegion;
       uniform vec4 blocks;
       uniform vec4 mappedRoutes;

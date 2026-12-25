@@ -154,6 +154,7 @@ async function launch(folder) {
         "terrain-120.bin",
         "terrain-30.bin",
         "terrain-5.bin",
+        "vegetation.bin",
       ].map((name) => "/areas/monte-baldo/" + name),
     );
     assert.deepEqual(errors, []);

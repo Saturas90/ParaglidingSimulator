@@ -1,5 +1,7 @@
 # Architecture and model
 
+Version 0.22.0 adds local Veneto-derived `vegetation.bin` data for Monte Baldo scenery. Forest and agricultural polygons guide estimated density and rows. Individual mapped points retain their positions where clearance permits. Outside coverage vegetation remains procedural. Existing protected areas and clearances from ways and buildings apply. Vegetation does not affect flight physics. See [area data](area-data.md).
+
 The shared TypeScript simulation runs headlessly in Node, independent of Three.js, DOM and Electron. A 120 Hz fixed tick advances per-tick controls; rendering interpolates separately. Local coordinates are SI east, north and height; WGS84 conversion is isolated. The area package defines geometry, water, start scenarios, task and sources; scoring reads contact events and does not apply flight forces. The synthetic `test` area exercises the data boundary.
 
 Version 0.18.0 adds separately attributed Veneto building parts and estimated roofs. Road geometry is adjusted locally for display around building footprints. The independent source packages remain unchanged. These changes affect scenery only and do not control flight simulation.

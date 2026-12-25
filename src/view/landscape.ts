@@ -129,6 +129,7 @@ export function landscape(
   const vegetation = details(scene, world, sites, air, layers);
   mat.uniforms.plantCover.value = vegetation.floor.map;
   mat.uniforms.plantRegion.value = vegetation.floor.origin;
+  mat.uniforms.surveyCover.value = vegetation.survey ?? null;
   const ships = vessels(scene, world);
   reflection?.collect();
   return (camera: T.Camera, s: Frame, renderer?: T.WebGLRenderer) => {
@@ -168,7 +169,7 @@ function details(
     nearHouse(x, y) || !!routes?.near(x, y);
   const blades = launchGrass(scene, w, rand, occupied);
   if (sites.length) piers(scene, w, sites, occupied);
-  const trees = plantTrees(scene, w, occupied, air);
+  const trees = plantTrees(scene, w, occupied, air, layers.vegetation);
   const normal = xyz(w.surface(...w.area.scenarios.flight.at).normal);
   function update(camera: T.Camera) {
     blades.material.color.setScalar(
@@ -177,7 +178,7 @@ function details(
     );
     trees.update(camera);
   }
-  return { update, floor: trees.floor };
+  return { update, floor: trees.floor, survey: trees.survey };
 }
 
 function launchGrass(

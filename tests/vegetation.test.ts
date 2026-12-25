@@ -10,6 +10,9 @@ import {
 import { expect, it } from "vitest";
 import { scenery } from "../tools/areas";
 import { atmosphere } from "../src/view/atmosphere";
+import type { Point } from "../src/sim/area";
+import { landCover } from "../src/view/land-cover";
+import type { VegetationData } from "../src/view/vegetation-data";
 import { plantTrees } from "../src/view/vegetation";
 
 it("keeps whole crowns clear of built strips while retaining nearby vegetation at both mesh resolutions", async () => {
@@ -54,4 +57,107 @@ it("keeps whole crowns clear of built strips while retaining nearby vegetation a
     expect(alongside).toBeGreaterThan(0);
     expect(nearest).toBeGreaterThan(0);
   }
+});
+
+function square(x: number, y: number, size: number): Point[] {
+  return [
+    [x, y],
+    [x + size, y],
+    [x + size, y + size],
+    [x, y + size],
+  ];
+}
+
+it("uses the same forest edges, clearings and farm overrides for planting and distant ground", () => {
+  const cover = landCover({
+    coverage: [0, 0, 1000, 1000],
+    boundary: [[square(0, 0, 900), square(100, 50, 40)]],
+    parcels: [
+      { id: "1", kind: "olive", rings: [square(100, 300, 120)] },
+      {
+        id: "2",
+        kind: "wood",
+        rings: [square(100, 200, 600), square(300, 300, 200)],
+      },
+      { id: "3", kind: "vine", rings: [square(750, 300, 100)] },
+      { id: "4", kind: "fir", rings: [square(750, 500, 130)] },
+    ],
+    trees: [],
+  });
+  const { image } = cover.texture();
+  for (const [x, y, kind, rgba] of [
+    [30, 200, "open", [255, 0, 0, 0]],
+    [180, 380, "olive", [255, 0, 255, 0]],
+    [200, 570, "wood", [255, 255, 0, 0]],
+    [430, 405, "open", [255, 0, 0, 0]],
+    [800, 330, "vine", [255, 0, 0, 255]],
+    [800, 550, "fir", [255, 255, 0, 0]],
+    [120, 70, undefined, [0, 0, 0, 0]],
+    [980, 600, undefined, [0, 0, 0, 0]],
+  ] as const) {
+    expect(cover.at(x, y)).toBe(kind);
+    const offset =
+      4 *
+      (Math.floor((y * image.height) / 1000) * image.width +
+        Math.floor((x * image.width) / 1000));
+    expect(Array.from(image.data!.slice(offset, offset + 4))).toEqual(rgba);
+  }
+});
+
+it("preserves individual surveyed roots, protects the flight corridor and leaves unmapped ground inside the survey bare", async () => {
+  const { terrain } = await scenery("test");
+  const scene = new Scene();
+  const data: VegetationData = {
+    coverage: [-2000, -2000, 2000, 2000],
+    boundary: [[square(-2000, -2000, 4000)]],
+    parcels: [
+      {
+        id: "1",
+        kind: "wood",
+        rings: [square(200, 200, 500), square(300, 300, 250)],
+      },
+      { id: "2", kind: "olive", rings: [square(550, -390, 110)] },
+      { id: "3", kind: "vine", rings: [square(780, -390, 110)] },
+    ],
+    trees: [
+      { id: "1", point: [545.25, -3.5] },
+      { id: "2", point: [0, -140] },
+      { id: "3", point: [-550, -200] },
+      { id: "4", point: [-400, 300] },
+      { id: "5", point: [0, 0] },
+    ],
+  };
+  plantTrees(scene, terrain, (x) => x === -400, atmosphere(), data);
+  const matrix = new Matrix4();
+  const outside: Point[] = [];
+  let inForest = 0,
+    inOlives = 0,
+    inVines = 0;
+  scene.traverse((mesh) => {
+    if (
+      !(mesh instanceof InstancedMesh) ||
+      !mesh.geometry.hasAttribute("surfaceTone")
+    )
+      return;
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, matrix);
+      const x = matrix.elements[12],
+        y = -matrix.elements[14];
+      if (
+        x >= 200 &&
+        x < 700 &&
+        y >= 200 &&
+        y < 700 &&
+        !(x >= 300 && x < 550 && y >= 300 && y < 550)
+      )
+        inForest++;
+      else if (x >= 550 && x < 660 && y >= -390 && y < -280) inOlives++;
+      else if (x >= 780 && x < 890 && y >= -390 && y < -280) inVines++;
+      else outside.push([x, y]);
+    }
+  });
+  expect(inForest).toBeGreaterThan(0);
+  expect(inOlives).toBeGreaterThan(0);
+  expect(inVines).toBeGreaterThan(0);
+  expect(outside).toEqual([[545.25, -3.5]]);
 });

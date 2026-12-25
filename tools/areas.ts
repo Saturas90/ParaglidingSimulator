@@ -24,6 +24,7 @@ if (process.argv[1]?.endsWith("areas.ts"))
       parts,
       partRoofs,
       roofs,
+      vegetation,
     } = await scenery(name);
     if (w.area.id !== name) throw Error("ID mismatch " + name);
     const allowed = new Set(["area.json", ...w.grids.map((g) => g.file)]);
@@ -33,6 +34,7 @@ if (process.argv[1]?.endsWith("areas.ts"))
     if (profiles) allowed.add("profiles.bin");
     if (roofs) allowed.add("roofs.bin");
     if (roads) allowed.add("roads.bin");
+    if (vegetation) allowed.add("vegetation.bin");
     for (const file of await readdir("public/areas/" + name, {
       withFileTypes: true,
     })) {
@@ -57,5 +59,9 @@ if (process.argv[1]?.endsWith("areas.ts"))
       "parts",
       partRoofs?.size ?? 0,
       "part roofs",
+      vegetation?.trees.length ?? 0,
+      "mapped tree points",
+      vegetation?.parcels.length ?? 0,
+      "vegetation polygons",
     );
   }

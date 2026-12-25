@@ -4,6 +4,7 @@ import { readProfiles } from "./profile-data";
 import { readParts } from "./part-data";
 import { readRoofs, readPartRoofs } from "./roof-data";
 import { readRoads } from "./road-data";
+import { readVegetation } from "./vegetation-data";
 
 // Only display layers consume these local files. Metadata URLs are credits,
 // never asset paths. Terrain-only packages use the same simulation loader.
@@ -48,7 +49,19 @@ export async function loadScenery(
   const partRoofs = parts
     ? readPartRoofs(await read("part-roofs.bin"), parts)
     : undefined;
-  return { terrain, buildings, roads, profiles, roofs, parts, partRoofs };
+  const vegetation = declared("vegetation")
+    ? await readVegetation(await read("vegetation.bin"), terrain)
+    : undefined;
+  return {
+    terrain,
+    buildings,
+    roads,
+    profiles,
+    roofs,
+    parts,
+    partRoofs,
+    vegetation,
+  };
 }
 export type Layers = Partial<
   Omit<Awaited<ReturnType<typeof loadScenery>>, "terrain">

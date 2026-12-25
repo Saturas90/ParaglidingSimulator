@@ -17,7 +17,15 @@ export const slopeShader = `
 
         // Canopy tone survives beyond individual trees and shades the floor
         // beneath a stand. Keep the mottling independent of the grass tint.
-        float forest=forestCover(pos);
+        // The four channels distinguish surveyed land, woods, olives and
+        // vineyards. Filtering preserves small clearings in the distance.
+        vec4 survey=vec4(0.);
+        if(covered(surveyBounds)){
+          vec2 uv=(vec2(p.x,-p.y)-surveyBounds.xy)/(surveyBounds.zw-surveyBounds.xy);
+          vec2 scale=vec2(1.,-1.)/(surveyBounds.zw-surveyBounds.xy);
+          survey=textureGrad(surveyCover,uv,dx.xz*scale,dy.xz*scale);
+        }
+        float forest=forestCover(pos)*(1.-survey.r)+survey.g;
         vec2 crownUV=(p+detail*9.)*.00265;
         vec4 cluster=textureGrad(surfaceDetail,crownUV,dx.xz*.00265,dy.xz*.00265);
         float leaves=textureGrad(surfaceDetail,p*.0077,dx.xz*.0077,dy.xz*.0077).g;
@@ -31,7 +39,9 @@ export const slopeShader = `
         float plots=1.-smoothstep(.415,.495,max(abs(plot.x),abs(plot.y)));
         vec2 cover=textureGrad(plantCover,plot+.5,dx.xz*vec2(1.,-1.)/plantRegion.z,dy.xz*vec2(1.,-1.)/plantRegion.z).rg*plots;
         vec3 orchard=mix(vec3(.274,.316,.145),vec3(.554,.48,.287),smoothstep(.24,.81,.65*tuft+.35*fine));
-        ground=mix(ground,orchard,.58*cover.g);
+        float cultivated=max(survey.b+survey.a,cover.g*(1.-survey.r));
+        ground=mix(ground,orchard,.67*cultivated);
+        ground=mix(ground,vec3(.39,.381,.201)+.131*(tuft-.5),.64*survey.a);
         ground=mix(ground,vec3(.126,.157,.068)+.078*tuft,cover.r*(.36+.19*forest));
 
         // Broken limestone beds read across the slope. Vertical runoff
@@ -82,6 +92,6 @@ export const slopeShader = `
             smoothstep(.49,.65,pasture)*smoothstep(215.,445.,pos.y)*
             (1.-smoothstep(720.,2200.,dist));
           vec3 worn=mix(vec3(.43,.377,.245),vec3(.62,.546,.383),fine);
-          if(!covered(mappedRoutes))ground=mix(ground,worn,line*trackMask*.67*(1.-smoothstep(.01,.21,cover.r+cover.g)));
+          if(!covered(mappedRoutes))ground=mix(ground,worn,line*trackMask*.67*(1.-smoothstep(.01,.21,cover.r+cultivated)));
         }
 `;

@@ -29,4 +29,5 @@ jobs:
       - run: python tools/test_import_roads.py
       - run: python tools/test_import_profiles.py
       - run: python tools/test_import_parts.py
+      - run: python tools/test_import_vegetation.py
       - run: python tools/test_roofs.py

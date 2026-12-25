@@ -9,6 +9,7 @@
   "profiles": "profiles.bin",
   "roads": "roads.bin",
   "roofs": "roofs.bin",
+  "vegetation": "vegetation.bin",
   "origin": {
     "lat": 45.782167,
     "lon": 10.817833

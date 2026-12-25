@@ -23,6 +23,8 @@ For the existing Monte Baldo data, place the following source files in `raw/`. T
 - `roads-overpass.json` from the Overpass URL in `tools/roads.json`. The original response SHA-256 and canonical `elements` SHA-256 are separate. Overpass response metadata can change.
 - `profiles-bima.zip` from the BIMA URL in `tools/profiles.json`, SHA-256 `101463356f66ee6b0c10f83744497448c1c6f084f9027820697559794247adf7`.
 
+- `trees-bima.zip` from the BIMA URL in `tools/profiles.json` with `type=punti`, SHA-256 `e7deb4dca30b152ae26269525ab7ff095a59c851d08b43c7b2546565074c4c5f`. `profiles-bima.txt` is the BIMA specification. Vegetation also uses `profiles-bima.zip`.
+
 With `uv` and Python 3.12, reproduce the package locally using rasterio, scipy, shapely 2.1.2, pyproj 3.7.2, pyshp 2.3.1 and py_straight_skeleton 0.1.0.
 
 ```sh
@@ -33,6 +35,7 @@ uv run --python 3.12 --with shapely==2.1.2 --with pyproj==3.7.2 --with pyshp==2.
 uv run --python 3.12 --with shapely==2.1.2 --with py_straight_skeleton==0.1.0 python tools/generate_roofs.py tools/roofs.json public/areas/monte-baldo/buildings.bin public/areas/monte-baldo
 uv run --python 3.12 --with shapely==2.1.2 --with pyproj==3.7.2 --with pyshp==2.3.1 python tools/import_parts.py tools/parts.json raw public/areas/monte-baldo
 uv run --python 3.12 --with shapely==2.1.2 --with py_straight_skeleton==0.1.0 python tools/generate_roofs.py tools/part-roofs.json public/areas/monte-baldo/parts.bin public/areas/monte-baldo
+uv run --python 3.12 --with shapely==2.1.2 --with pyproj==3.7.2 --with pyshp==2.3.1 python tools/import_vegetation.py tools/vegetation.json raw public/areas/monte-baldo
 npm run areas
 ```
 

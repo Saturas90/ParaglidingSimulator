@@ -43,6 +43,7 @@ try {
       "terrain-120.bin",
       "terrain-30.bin",
       "terrain-5.bin",
+      "vegetation.bin",
     ].map((name) => url + "areas/monte-baldo/" + name),
   );
   await page.goto(url + "?area=test");

@@ -2,6 +2,9 @@ import * as T from "three";
 import { airShader, type Atmosphere } from "./atmosphere";
 import { center, contains, inside, type Terrain } from "../sim/area";
 import { plantClearance } from "./plant-clearance";
+import { landCover, type Cover } from "./land-cover";
+import { groveRows } from "./groves";
+import type { VegetationData } from "./vegetation-data";
 
 type Species = "wood" | "fir" | "olive" | "cypress" | "vine";
 type Tree = {
@@ -769,11 +772,57 @@ function crownExtent(lod: T.BufferGeometry[]) {
   return radius;
 }
 
+// ALBERO gives positions. Estimate the tree from its parcel and elevation.
+function individualTree(
+  x: number,
+  y: number,
+  elevation: number,
+  kind: Cover | undefined,
+): Tree {
+  const east = Math.round(x * 100),
+    north = Math.round(y * 100);
+  const variety = hash(east, north, 972);
+  const species =
+    kind === "olive" || kind === "fir"
+      ? kind
+      : elevation < 380 && variety > 0.84
+        ? "cypress"
+        : "wood";
+  const h = hash(east, north, 361);
+  const height =
+    species === "olive"
+      ? 3.8 + 2.2 * h
+      : species === "cypress"
+        ? 7.6 + 5.2 * h
+        : 5 + 7.4 * h;
+  const width =
+    height *
+    (species === "cypress"
+      ? 0.2
+      : species === "fir"
+        ? 0.48
+        : species === "olive"
+          ? 1.09
+          : 0.59 + 0.26 * variety);
+  return {
+    x,
+    y,
+    z: elevation,
+    width,
+    height,
+    species,
+    depth: width * (0.78 + 0.25 * hash(east, north, 125)),
+    angle: 6.28 * hash(east, north, 26),
+    tint: 0.84 + 0.29 * hash(east, north, 57),
+  };
+}
+
 function collect(
   world: Terrain,
   nearHouse: (x: number, y: number) => boolean,
   blocked: ReturnType<typeof plantClearance>,
   extent: Record<string, number>,
+  mapped?: VegetationData,
 ) {
   const target = center(world.area.task.polygon);
   const [startX, startY] = world.area.scenarios.flight.at;
@@ -789,21 +838,46 @@ function collect(
   const halfWidth = 44,
     halfDepth = 31;
   const radius = Math.hypot(halfWidth, halfDepth);
+  const cover = mapped && landCover(mapped);
+  // Give individual surveyed roots priority over inferred trees in a plot.
+  const reserved = new Map<number, Tree[]>();
+  const tile = (x: number, y: number) =>
+    Math.floor(x / 12) + 65536 * Math.floor(y / 12);
+  function nearRoot(x: number, y: number, width: number) {
+    if (!reserved.size) return false;
+    const cell = tile(x, y);
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) {
+        const row = reserved.get(cell + i + 65536 * j);
+        if (
+          row &&
+          row.some(
+            (t) =>
+              (x - t.x) ** 2 + (y - t.y) ** 2 < (0.32 * (t.width + width)) ** 2,
+          )
+        )
+          return true;
+      }
+    return false;
+  }
   // The footprint of all LODs fits in one circle even after rotation and
   // nonuniform scale. Leave a small margin beyond the last projected leaf.
-  function plant(tree: Tree) {
+  function plant(tree: Tree, individual = false) {
     const { x, y, width, height, species } = tree;
+    if (!individual && nearRoot(x, y, width)) return false;
     const radius = Math.max(width, tree.depth ?? width) * extent[species];
     if (blocked(x, y, radius + 0.3)) {
       // A smaller tree can fit on a narrow verge. Never distort a vineyard
       // row or move the trunk sideways onto a different terrain sample.
-      if (species === "vine" || blocked(x, y, radius * 0.62 + 0.3)) return;
+      if (species === "vine" || blocked(x, y, radius * 0.62 + 0.3))
+        return false;
       const factor = blocked(x, y, radius * 0.82 + 0.3) ? 0.62 : 0.82;
       tree.width = width * factor;
       if (tree.depth) tree.depth *= factor;
       tree.height = height * Math.sqrt(factor);
     }
     trees.push(tree);
+    return true;
   }
   function excluded(x: number, y: number) {
     if (
@@ -833,13 +907,56 @@ function collect(
       );
     });
 
-  // Small olive and vine parcels follow the local contours above the lake.
+  if (mapped && cover) {
+    for (const {
+      point: [x, y],
+    } of mapped.trees) {
+      if (excluded(x, y)) continue;
+      const ground = world.surface(x, y);
+      if (ground.water || ground.depth > -1.7 || ground.normal.z < 0.66)
+        continue;
+      const tree = individualTree(x, y, ground.height, cover.at(x, y));
+      if (!plant(tree, true)) continue;
+      const key = tile(x, y);
+      const row = reserved.get(key) ?? [];
+      row.push(tree);
+      reserved.set(key, row);
+    }
+
+    for (const parcel of mapped.parcels) {
+      const { kind } = parcel;
+      if (kind !== "olive" && kind !== "vine") continue;
+      groveRows(world, parcel, ({ x, y, angle, width, depth, variation }) => {
+        if (excluded(x, y) || cover.at(x, y) !== kind) return;
+        const ground = world.surface(x, y);
+        if (ground.water || ground.depth > -1.5 || ground.normal.z < 0.72)
+          return;
+        const height =
+          kind === "vine"
+            ? 1.32 + 0.54 * variation
+            : Math.min(3.75 + 2.2 * variation, 1.2 * width);
+        plant({
+          x,
+          y,
+          z: ground.height,
+          width,
+          depth,
+          height,
+          species: kind,
+          angle: kind === "vine" ? angle : angle + 6.28 * variation,
+          tint: 0.87 + 0.25 * variation,
+        });
+      });
+    }
+  }
+  // Keep the decorative parcels for areas without a local survey.
   if (world.area.water.length) {
     for (let j = -19; j <= 19; j++)
       for (let i = -10; i <= 10; i++) {
         const x = target.x + 121 * (i + 0.54 * hash(i, j, 95));
         const y = target.y + 121 * (j + 0.54 * hash(i, j, 96));
-        if (excluded(x, y) || hash(i, j, 97) < 0.34) continue;
+        if (cover?.at(x, y) || excluded(x, y) || hash(i, j, 97) < 0.34)
+          continue;
         const s = world.surface(x, y);
         if (s.water || s.height < 91 || s.height > 470 || s.normal.z < 0.902)
           continue;
@@ -866,7 +983,7 @@ function collect(
             const along = offset + k * 6.2 + 0.9 * (r - 0.5);
             const east = x + along * u - across * v;
             const north = y + along * v + across * u;
-            if (excluded(east, north)) continue;
+            if (cover?.at(east, north) || excluded(east, north)) continue;
             const ground = world.surface(east, north);
             if (ground.water || ground.depth > -1.7 || ground.normal.z < 0.88)
               continue;
@@ -890,7 +1007,7 @@ function collect(
               const across = row * 4.7 + 0.0016 * along * along;
               const east = x + along * u - across * v;
               const north = y + along * v + across * u;
-              if (excluded(east, north)) continue;
+              if (cover?.at(east, north) || excluded(east, north)) continue;
               const ground = world.surface(east, north);
               if (ground.water || ground.depth > -1.5 || ground.normal.z < 0.91)
                 continue;
@@ -917,7 +1034,8 @@ function collect(
             const across = 7.7 * row + Math.sin(col * 0.48) * 1.55;
             const east = x + along * u - across * v;
             const north = y + along * v + across * u;
-            if (r < 0.057 || excluded(east, north)) continue;
+            if (r < 0.057 || cover?.at(east, north) || excluded(east, north))
+              continue;
             const ground = world.surface(east, north);
             if (ground.water || ground.depth > -1.5 || ground.normal.z < 0.9)
               continue;
@@ -963,13 +1081,15 @@ function collect(
         );
         if (distance < from || distance >= to || !contains(limit, x, y))
           continue;
+        const stand = cover?.at(x, y);
+        if (stand && stand !== "wood" && stand !== "fir") continue;
         const ground = world.surface(x, y);
         if (
           ground.water ||
           ground.depth > -1.7 ||
           ground.normal.z < 0.66 ||
           excluded(x, y) ||
-          inGrove(x, y)
+          (!stand && inGrove(x, y))
         )
           continue;
         const mass =
@@ -978,11 +1098,13 @@ function collect(
           0.14 * patch(x, y, 39);
         const high = T.MathUtils.smoothstep(ground.height, 1250, 1740);
         const cliff = 1 - T.MathUtils.smoothstep(ground.normal.z, 0.68, 0.87);
-        const forest = T.MathUtils.smoothstep(
-          mass,
-          0.37 + 0.31 * high,
-          0.62 + 0.28 * high + 0.08 * cliff,
-        );
+        const forest = stand
+          ? 0.81 + 0.19 * mass
+          : T.MathUtils.smoothstep(
+              mass,
+              0.37 + 0.31 * high,
+              0.62 + 0.28 * high + 0.08 * cliff,
+            );
         const r = hash(i, j, 427);
         const scrub = T.MathUtils.smoothstep(patch(x + 62, y, 28), 0.56, 0.9);
         const woodland = forest * (0.98 - 0.36 * cliff);
@@ -990,10 +1112,11 @@ function collect(
         const variant = hash(i, j, 183);
         const low = world.area.water.length > 0 && ground.height < 370;
         const cypress =
-          low && (variant > 0.92 || (forest < 0.3 && variant > 0.64));
-        const fir =
-          !cypress &&
-          variant < 0.77 * T.MathUtils.smoothstep(ground.height, 310, 1450);
+          !stand && low && (variant > 0.92 || (forest < 0.3 && variant > 0.64));
+        const fir = stand
+          ? stand === "fir"
+          : !cypress &&
+            variant < 0.77 * T.MathUtils.smoothstep(ground.height, 310, 1450);
         const h = hash(i, j, 534);
         const height =
           (cypress ? 7.3 + h * 5.2 : fir ? 7 + h * 10 : 5 + h * 9.5) *
@@ -1038,7 +1161,12 @@ function collect(
           const reach = 0.4 * width + 1.4 + hash(i, j, 810 + k) * 4.7;
           const east = x + Math.cos(direction) * reach;
           const north = y + Math.sin(direction) * reach;
-          if (excluded(east, north) || inGrove(east, north)) continue;
+          if (
+            cover?.at(east, north) !== stand ||
+            excluded(east, north) ||
+            (!stand && inGrove(east, north))
+          )
+            continue;
           const local = world.surface(east, north);
           if (local.water || local.depth > -1.7 || local.normal.z < 0.72)
             continue;
@@ -1059,7 +1187,7 @@ function collect(
         }
       }
   }
-  return trees;
+  return { trees, cover };
 }
 
 // Static ground colour under the actual stand, independent of the direction
@@ -1287,6 +1415,7 @@ export function plantTrees(
   world: Terrain,
   nearHouse: (x: number, y: number) => boolean,
   air: Atmosphere,
+  mapped?: VegetationData,
 ) {
   const {
     quality,
@@ -1312,7 +1441,13 @@ export function plantTrees(
   const extent = Object.fromEntries(
     types.map((species) => [species, crownExtent(geometry[species])]),
   );
-  const trees = collect(world, nearHouse, plantClearance(scene), extent);
+  const { trees, cover } = collect(
+    world,
+    nearHouse,
+    plantClearance(scene),
+    extent,
+    mapped,
+  );
   const clusters = new Map<string, Tree[]>();
   for (const tree of trees) {
     const i = Math.floor(tree.x / 220);
@@ -1410,5 +1545,5 @@ export function plantTrees(
       mesh.castShadow = quality.value >= 2 && detailed;
     }
   }
-  return { update, floor: forestFloor(trees, world) };
+  return { update, floor: forestFloor(trees, world), survey: cover?.texture() };
 }
