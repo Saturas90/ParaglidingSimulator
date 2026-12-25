@@ -120,7 +120,7 @@ export function manoeuvreForce(
   const sweep = dot(sub(s.wing.velocity, s.pilot.velocity), ahead);
   const drag =
     -(3 + 5 * clamp(Math.abs(sweep) / profile.trim)) * surge * authority;
-  const side = 15 * cross * (s.canopy.right - s.canopy.left) * authority;
+  const side = 9 * cross * (s.canopy.right - s.canopy.left) * authority;
   const turn = dot(lift, right);
   const tilt = 0.34 * transfer;
   const result = add(

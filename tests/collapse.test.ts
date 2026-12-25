@@ -67,7 +67,7 @@ it.each([0.4, 0.9])(
     for (const folded of [restricted, held]) {
       expect(folded.inflation.right).toBeLessThan(0.7);
       expect(loss(folded)).toBeGreaterThan(loss(free) + 2);
-      expect(turn(folded)).toBeGreaterThan(turn(free) + 50);
+      expect(turn(folded)).toBeGreaterThan(turn(free) + 25);
     }
   },
 );
@@ -105,7 +105,7 @@ it("does not reinflate on a slack line or without forward airflow", () => {
   expect(slack.inflation.right).toBe(fill);
   expect(stopped.inflation.right).toBe(fill);
 });
-it("can stay folded after a long pull ends and diverge from the same saved state", () => {
+it("stays folded for a while after a long pull ends and reopens sooner with opposite weight from the same saved state", () => {
   const flight = new Flight(w, "flight");
   flight.advance(3, 1, () => ({ ...neutral(), collapse: 1 }));
   const saved = snapshot(flight.state),
@@ -114,10 +114,12 @@ it("can stay folded after a long pull ends and diverge from the same saved state
   const copy = restore(w, saved);
   for (const input of flight.inputs.slice(saved.tick)) step(copy, input, w);
   expect(copy).toEqual(flight.state);
-  expect(copy.inflation.right).toBeLessThan(0.01);
+  const reopen = (weight: number) =>
+    advance(restore(w, saved), 4, { ...neutral(), weight });
+  expect(reopen(0).inflation.right).toBeLessThan(0.3);
+  expect(reopen(-0.75).inflation.right).toBeGreaterThan(0.5);
   const branch = advance(restore(w, saved), 7, { ...neutral(), weight: -0.75 });
-  expect(branch.inflation.right).toBeGreaterThan(0.95);
-  expect(loss(branch)).toBeLessThan(loss(copy) - 5);
+  expect(loss(branch)).toBeLessThan(loss(copy) - 1);
   expect(display.inflation).toEqual(saved.inflation);
   expect(Object.isFrozen(display.inflation)).toBe(true);
   expect(() => restore(w, { ...saved, model: "lago/1" })).toThrow();

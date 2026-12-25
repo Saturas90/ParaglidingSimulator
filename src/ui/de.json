@@ -308,8 +308,15 @@
   "spinLeft": "Abriss links",
   "spinRight": "Abriss rechts",
   "wing": "Kappe",
-  "rotations": "Im Spiel bei 1× hoch über dem See ausprobieren. Für die Steilspirale D und E gemeinsam halten. Für den SAT mit D auf 100 % gehen und erst nach etwa vier Sekunden E halten. Fürs Trudeln mit der Leertaste beide auf etwa 60 % stellen, kurz warten und D auf 100 % ziehen. Nach links mit A und Q spiegeln. In der SAT-Anzeige im HUD bedeutet + vorwärts und − rückwärts relativ zur Luft.",
-  "swings": "Wechsle im Spiel für Rollen zwischen A + 3 und D + 1, für Nicken zwischen Leertaste und S. Positive Winkel bedeuten Kappe rechts oder vorne, negative links oder hinten.",
+  "wings": {
+    "title": "Schirmklasse",
+    "A": "Einfach: A oder D halten zieht die Bremse, Loslassen öffnet sie. Gutmütig, reißt mit den Bremsen nicht ab.",
+    "B": "Die Bremse bleibt beim Loslassen stehen, 1, 3 und S öffnen sie. Voller Bremsweg.",
+    "C": "Steuerung wie B, schaukelt stärker. Strömungsabriss ab etwa 87 % Bremsweg.",
+    "D": "Steuerung wie B, sehr lebendig. Strömungsabriss ab etwa 75 % Bremsweg."
+  },
+  "rotations": "Mit dem Lago B bei 1× hoch über dem See ausprobieren. Steilspirale: E halten, D auf etwa 60 % ziehen und ein bis zwei Umdrehungen stehen lassen. Bei etwa 80 % und offener Außenbremse sinkst du mit mehr als 16 m/s, mit 70 % innen und 15 % außen mit rund 10 bis 12 m/s. SAT: aus dieser Spirale nach vier bis sechs Sekunden D auf 100 % durchziehen. Trudeln: D aus dem Geradeausflug direkt auf 100 % ziehen. Nach links mit A und Q spiegeln. In der SAT-Anzeige bedeutet + vorwärts und − rückwärts relativ zur Luft.",
+  "swings": "Nicken: Leertaste ziehen, wenn der Schirm nach hinten durch die Senkrechte schwingt, und mit S öffnen, wenn er am weitesten hinten ist. Es baut sich über mehrere Schwünge auf. Rollen: zwischen A + 3 + Q und D + 1 + E wechseln, sobald der Schirm zurückschwingt. In großen Wingovern auf der oberen Seite etwa 25 bis 35 % Bremse halten, sonst klappt sie ein. Positive Winkel bedeuten Kappe rechts oder vorne, negative links oder hinten.",
   "lean": "Gewicht links / rechts",
   "collapse": "Klapper links / rechts",
   "disturbance": "Klapper",

@@ -3,7 +3,7 @@ import { clamp, unit, v, type Vec } from "./math";
 import type { State } from "./flight";
 export const profile = {
   id: "lago-a",
-  version: 5,
+  version: 6,
   massRange: [70, 105],
   span: 10.8,
   chord: 2.9,
@@ -18,9 +18,32 @@ export const profile = {
   rollDamping: 3.15,
   pitchSpring: 6,
   pitchDamping: 3.1,
-  pendulumDamping: 1.8,
+  // Swinging fore and aft dies away over a few cycles. Swinging sideways
+  // meets the arched wing broadside, with drag growing with its speed.
+  pendulumDamping: 0.6,
+  sideDamping: 0.2,
+  // The same drag fore and aft limits how far a pitch swing can grow.
+  foreDamping: 0.17,
+  // Part of a change of brake drag that tilts the lines. The rest slows
+  // wing and pilot together, so a single pull starts only a small swing.
+  brakeLeverage: 0.45,
+  // Sideslip turns the nose into the airflow, the stronger the faster.
+  weathercock: 0.35,
   wingFraction: 0.23,
 };
+// Game classes of the same wing, not certified ratings. Travel is the part
+// of the pilot's full pull that stalls the wing. A wing with more than the
+// whole range cannot be stalled by the brakes alone. Damping scales the
+// loss of energy in a swing, spiral the tendency to tighten a held turn.
+export const wings = {
+  A: { travel: 1.28, damping: 1.5, spiral: 0.6 },
+  B: { travel: 1, damping: 1, spiral: 1 },
+  C: { travel: 0.87, damping: 0.8, spiral: 1 },
+  D: { travel: 0.75, damping: 0.6, spiral: 1 },
+};
+export type Wing = keyof typeof wings;
+export const isWing = (id: unknown): id is Wing =>
+  typeof id === "string" && Object.hasOwn(wings, id);
 export const sections = 32 * 6,
   slices = 16;
 // Right / up / aft metres in the local wing frame (also the Three.js mesh).

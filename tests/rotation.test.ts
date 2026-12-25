@@ -10,8 +10,9 @@ import { frame, restore } from "../src/sim/session";
 const world = await area("test");
 type Turn = "spiral" | "sat" | "spin" | "symmetric";
 
-// Use the very same final keys for the spiral and SAT. Only the time of
-// the weight shift differs. A steady wind must not move the rotation axis
+// A strong pull with weight shift builds a spiral. Pulling through to the
+// stop after one turn swings it into a SAT. Going straight to the stop
+// stalls the inside half. A steady wind must not move the rotation axis
 // relative to the air, even when it reverses the ground track.
 function enter(turn: Turn, side: number) {
   const wind = side > 0 ? v() : v(8, -4, 0);
@@ -19,16 +20,15 @@ function enter(turn: Turn, side: number) {
   s.pilot.p.z += 500;
   s.wing.p.z += 500;
   const keys = new Keys();
-  const preBrake = turn === "spin" || turn === "symmetric";
-  for (let i = 0; i < 10 * hz; i++) {
+  const banked = turn === "spiral" || turn === "sat";
+  const entry = (turn === "spiral" ? 0.7 : 0.52) * hz;
+  for (let i = 0; i < 12 * hz; i++) {
     keys.held.clear();
-    if (preBrake && i < 65) keys.held.add("Space");
-    if (!preBrake || i >= 4 * hz)
+    if (!banked || i < entry || (turn === "sat" && i >= 5 * hz))
       keys.held.add(
         turn === "symmetric" ? "Space" : side > 0 ? "KeyD" : "KeyA",
       );
-    if (turn === "spiral" || (turn === "sat" && i >= 4 * hz))
-      keys.held.add(side > 0 ? "KeyE" : "KeyQ");
+    if (banked) keys.held.add(side > 0 ? "KeyE" : "KeyQ");
     step(s, keys.read(), world);
   }
   return { s, keys, wind };
@@ -37,7 +37,7 @@ function enter(turn: Turn, side: number) {
 function open(s: State, keys: Keys) {
   keys.held.clear();
   keys.held.add("KeyS");
-  for (let i = 0; i < 7 * hz; i++) step(s, keys.read(), world);
+  for (let i = 0; i < 14 * hz; i++) step(s, keys.read(), world);
   expect(s.pilotHit).toBeNull();
   expect(frame(s, world, keys.values).rotation).toBeNull();
   expect(Math.abs(s.yawRate)).toBeLessThan(0.05);
@@ -47,11 +47,10 @@ function open(s: State, keys: Keys) {
 }
 
 it.each([1, -1])(
-  "builds a loaded descending spiral or orbits between pilot and wing with later weight shift (side %i)",
+  "builds a loaded descending spiral or orbits between pilot and wing after pulling through (side %i)",
   (side) => {
     const spiral = enter("spiral", side),
       sat = enter("sat", side);
-    expect(sat.keys.values).toEqual(spiral.keys.values);
     const { s, wind } = sat;
     const heading = s.heading;
     // Sample more than one revolution so that a transient swing cannot pass.
@@ -126,3 +125,46 @@ it.each([1, -1])(
     open(s, keys);
   },
 );
+
+// Height lost per second once the turn has settled, and the turns until
+// the sink first passes ten metres per second.
+function sink(inside: number, outside: number, weight = 1) {
+  const s = initial(world, "flight");
+  s.pilot.p.z += 2000;
+  s.wing.p.z += 2000;
+  const start = s.heading;
+  let turns = Infinity,
+    height = 0;
+  for (let i = 0; i < 24 * hz; i++) {
+    // Reached at the speed of the keys, not instantly.
+    const ramp = (i / hz) * 1.15;
+    step(
+      s,
+      {
+        left: Math.min(outside, ramp),
+        right: Math.min(inside, ramp),
+        weight: Math.min(weight, (i / hz) * 2),
+      },
+      world,
+    );
+    if (s.pilot.velocity.z < -10)
+      turns = Math.min(turns, (s.heading - start) / (2 * Math.PI));
+    if (i === 16 * hz) height = s.pilot.p.z;
+  }
+  return { rate: (height - s.pilot.p.z) / 8, turns };
+}
+
+it("sinks with the difference between the brakes, from a thermal turn to a deep spiral", () => {
+  const thermal = sink(0.35, 0),
+    moderate = sink(0.7, 0.15),
+    deep = sink(0.8, 0);
+  expect(thermal.rate).toBeLessThan(3);
+  expect(moderate.rate).toBeGreaterThan(9.5);
+  expect(moderate.rate).toBeLessThan(12.5);
+  expect(deep.rate).toBeGreaterThan(16);
+  expect(deep.rate).toBeLessThan(22);
+  expect(deep.turns).toBeGreaterThan(0.4);
+  expect(deep.turns).toBeLessThan(2);
+  // The stop is no shortcut into a spiral.
+  expect(sink(1, 0).rate).toBeLessThan(8);
+});

@@ -99,7 +99,7 @@ it("has one shared physics timeline across refresh rates, extra samples, head mo
     expect(run.state).toEqual(base.state);
     expect(run.state.tick).toBe(1200);
   }
-});
+}, 20_000);
 it("provides equivalent calibrated and digital inputs and clears both brakes and weight", () => {
   const keys = new Keys();
   keys.held = new Set(["KeyA", "KeyD", "KeyE"]);

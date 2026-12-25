@@ -13,6 +13,7 @@ import { coursePanel, courseStatus } from "./ui/cross-country";
 import { RouteRun, waypoint } from "./sim/route";
 import { Planner, duration } from "./ui/planner";
 import { calm } from "./sim/air";
+import { isWing, wings, type Wing } from "./sim/canopy";
 import { hz } from "./sim/input";
 import { graphicsOptions } from "./ui/graphics";
 import { Gamepads } from "./ui/gamepad";
@@ -39,6 +40,13 @@ const layer = document.querySelector<HTMLElement>(".layer")!,
 let t = de;
 try {
   if (localStorage.getItem("language") === "en") t = en;
+} catch {
+  /* optional preferences */
+}
+let wing: Wing = "B";
+try {
+  const stored = localStorage.getItem("wing");
+  if (isWing(stored)) wing = stored;
 } catch {
   /* optional preferences */
 }
@@ -272,10 +280,21 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         t.solo +
         '</div><h1></h1><div class="facts"><span>' +
         Math.round(w.surface(...w.area.scenarios.flight.at).height) +
-        " m MSL</span><span>Lago A</span><span>" +
+        " m MSL</span><span>" +
         Math.round(w.area.scenarios.flight.heading) +
         "°" +
-        '</span></div><div class="actions">' +
+        '</span></div><div class="choices wings" role="group" aria-label="' +
+        t.wings.title +
+        '">' +
+        Object.keys(wings)
+          .map(
+            (id) =>
+              `<button data-wing="${id}" aria-pressed="${id === wing}">Lago ${id}</button>`,
+          )
+          .join("") +
+        '</div><p class="wing-note">' +
+        t.wings[wing] +
+        '</p><div class="actions">' +
         btn("launch", t.launch, true, "↗") +
         btn("wind", t.windPractice, false, "↝") +
         btn("training", t.training.title, false, "◎") +
@@ -709,7 +728,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
                   : name === "practice"
                     ? areaWeather(w, practice)
                     : undefined;
-          flight = new Flight(w, scenario, weather);
+          flight = new Flight(w, scenario, weather, undefined, wing);
           xc = cross ? new Attempt(route!, flight.current.p) : undefined;
           keyboard = new KeyboardFlight(
             flight,
@@ -740,7 +759,19 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     render();
   }
   layer.addEventListener("click", (e) => {
-    const id = (e.target as Element).closest("button")?.dataset.action;
+    const button = (e.target as Element).closest("button");
+    const choice = button?.dataset.wing;
+    if (isWing(choice)) {
+      wing = choice;
+      try {
+        localStorage.setItem("wing", wing);
+      } catch {
+        /* storage disabled */
+      }
+      render();
+      layer.querySelector<HTMLElement>(`[data-wing="${wing}"]`)?.focus();
+    }
+    const id = button?.dataset.action;
     if (id) action(id, e.timeStamp);
   });
   const commands: Record<string, string> = {

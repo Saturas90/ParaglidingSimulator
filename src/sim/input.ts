@@ -23,6 +23,8 @@ export class Keys {
   values = neutral();
   disturbance: number | null = null;
   turnRequested = false;
+  // Simple steering: a brake follows its key and eases once released.
+  constructor(readonly springs = false) {}
   clear() {
     this.held.clear();
     this.disturbance = null;
@@ -39,6 +41,8 @@ export class Keys {
     const brake = (x: number, pull: string, ease: string) => {
       const direction =
         (has(pull) || has("Space")) - (has(ease) || has("KeyS"));
+      if (this.springs && !has(pull) && !has("Space"))
+        return clamp(x - 1.6 * dt);
       return clamp(x + direction * rate * dt);
     };
     const { left, right, weight, collapse } = this.values;

@@ -9,10 +9,23 @@ import {
   sections,
   slices,
   wingPose,
+  type Wing,
 } from "../src/sim/canopy";
 import { initial, step, type State } from "../src/sim/flight";
 import { hz, Keys, neutral } from "../src/sim/input";
-import { dot, forward, length, mix, rad, sub, unit, v } from "../src/sim/math";
+import {
+  add,
+  clamp,
+  dot,
+  forward,
+  length,
+  mix,
+  rad,
+  scale,
+  sub,
+  unit,
+  v,
+} from "../src/sim/math";
 import { frame, restore, snapshot } from "../src/sim/session";
 import { attitude, harness } from "../src/view/pose";
 
@@ -165,78 +178,220 @@ it.each([v(), v(7, -3, 3)])(
   },
 );
 
-it("builds alternating lateral peaks past the horizontal with the same brake travel as a mistimed run", () => {
-  const run = trace("roll", [0, 192, 384, 576, 768, 960, 1152, 1344], 98, 2401);
-  const shifted = trace(
-    "roll",
-    [0, 122, 384, 646, 768, 890, 1152, 1414],
-    98,
-    2401,
-  );
-  expect(run.left).toBeCloseTo(shifted.left, 8);
-  expect(run.right).toBeCloseTo(shifted.right, 8);
-  let peak = 0;
-  for (const [i, start] of [240, 350, 480, 660, 850, 1050].entries()) {
-    const next = Math.max(
-      ...run.samples
-        .slice(start, start + (i < 2 ? 110 : 170))
-        .map((t) => t.angle * (-1) ** i),
-    );
-    expect(next).toBeGreaterThan(peak + 3);
-    peak = next;
+const swing = (s: State) => {
+  const line = sub(s.wing.p, s.pilot.p);
+  const angle = (heading: number) =>
+    Math.atan2(dot(line, forward(heading)), line.z) / rad;
+  return { pitch: angle(s.heading), roll: angle(s.heading + Math.PI / 2) };
+};
+const high = (wing?: Wing) => {
+  const s = initial(world, "flight", undefined, undefined, wing);
+  s.pilot.p.z += 3000;
+  s.wing.p.z += 3000;
+  return s;
+};
+// Brakes travel at the speed of the keys, whoever decides when to pull.
+function hands() {
+  const u = neutral();
+  const move = (x: number, target: number, rate: number) =>
+    x + clamp(target - x, -rate / hz, rate / hz);
+  return (left: number, right: number, weight = 0) => {
+    u.left = move(u.left, left, 1.15);
+    u.right = move(u.right, right, 1.15);
+    u.weight = move(u.weight, weight, 2);
+    return u;
+  };
+}
+
+// The pilot pulls both brakes as the wing swings back through the vertical
+// and opens them where it is furthest behind.
+function pump(timing: "good" | "single" | number, wing?: Wing) {
+  const s = high(wing),
+    pull = hands();
+  const peaks: number[] = [];
+  let on = true,
+    start = 0,
+    before = 0,
+    rising = false;
+  for (let i = 0; i < 30 * hz; i++) {
+    const { pitch } = swing(s);
+    const forwards = pitch > before;
+    if (rising && !forwards && before > 1) peaks.push(before);
+    rising = forwards;
+    if (timing === "good") {
+      if (on && forwards && pitch < -1 && i - start > 20) on = false;
+      else if (!on && before >= 0 && pitch < 0) {
+        on = true;
+        start = i;
+      }
+    } else on = (timing === "single" ? i : i % timing) < 80;
+    before = pitch;
+    step(s, pull(on ? 0.7 : 0, on ? 0.7 : 0), world);
   }
-  expect(peak).toBeGreaterThan(110);
-  expect(Math.max(...run.samples.map((t) => t.above))).toBeGreaterThan(2);
-  expect(
-    Math.max(...shifted.samples.map((t) => Math.abs(t.angle))),
-  ).toBeLessThan(70);
-  expect(run.samples.at(-1)!.above).toBeLessThan(-6);
+  return peaks;
+}
+
+it("builds a pitch swing slowly over many well timed pulls, while a single or mistimed pull stays small", () => {
+  const good = pump("good");
+  expect(good[0]).toBeLessThan(30);
+  for (let i = 1; i < 5; i++) expect(good[i]).toBeGreaterThan(good[i - 1]);
+  expect(good[5]).toBeGreaterThan(good[0] + 7);
+  expect(Math.max(...good)).toBeLessThan(60);
+  const single = pump("single");
+  expect(single[0]).toBeLessThan(20);
+  expect(single[1]).toBeLessThan(single[0]);
+  expect(Math.max(...single.slice(3), 0)).toBeLessThan(6);
+  expect(Math.max(...pump(480))).toBeLessThan(good[5] - 10);
+  // Livelier classes keep more of the energy in the swing.
+  const last = (["A", "B", "C", "D"] as const).map((w) => pump("good", w)[5]);
+  expect(last).toEqual([...last].sort((a, b) => a - b));
+  expect(last[3]).toBeGreaterThan(last[0] + 15);
 });
 
-it("surges further forward when pulling at each underpass and easing with the wing behind", () => {
-  const starts = [0, 399, 776, 1149];
-  const run = trace("pitch", starts, 80, 1800);
-  const shifted = trace("pitch", [0, 480, 960, 1440], 80, 1800);
-  expect(run.left).toBeCloseTo(shifted.left, 8);
-  let peak = 0;
-  for (const [i, start] of starts.entries()) {
-    expect(Math.abs(run.samples[start].angle)).toBeLessThan(1);
-    expect(run.samples[start + 80].angle).toBeLessThan(-8);
-    const next = Math.max(
-      ...run.samples
-        .slice(start + 80, starts[i + 1] ?? 1521)
-        .map((t) => t.angle),
-    );
-    expect(next).toBeGreaterThan(peak + 1);
-    peak = next;
+// Steer to the other side whenever the wing starts to swing back.
+function wingover(brake: number, weight: number, outer: number, turns = 9) {
+  const s = high(),
+    pull = hands();
+  const peaks: number[] = [];
+  let side = 1,
+    before = 0,
+    changed = 0,
+    pitch = 0,
+    fill = 1;
+  const course: number[] = [];
+  for (let i = 0; i < 40 * hz && peaks.length < turns; i++) {
+    const a = swing(s);
+    if (
+      i > 60 &&
+      i - changed > 40 &&
+      side * a.roll > 1 &&
+      side * (a.roll - before) < 0
+    ) {
+      peaks.push(Math.abs(before));
+      // The first swing sets the line that the others should keep.
+      if (peaks.length > 1) course.push(s.heading / rad);
+      side = -side;
+      changed = i;
+    }
+    before = a.roll;
+    pitch = Math.max(pitch, Math.abs(a.pitch));
+    fill = Math.min(fill, s.inflation.left, s.inflation.right);
+    // The upper side is opposite the lean of the wing.
+    const high = Math.abs(a.roll) > 25 ? outer : 0;
+    const left = Math.max(side < 0 ? brake : 0, a.roll > 0 ? high : 0);
+    const right = Math.max(side > 0 ? brake : 0, a.roll < 0 ? high : 0);
+    step(s, pull(left, right, side * weight), world);
   }
-  expect(peak).toBeGreaterThan(
-    Math.max(...shifted.samples.map((t) => t.angle)) + 20,
-  );
+  const drift = Math.max(...course) - Math.min(...course);
+  return { peaks, pitch, drift, fill };
+}
+
+it("keeps the flight line in a moderate roll and turns larger swings into a combined roll and pitch", () => {
+  const gentle = wingover(0.25, 0.5, 0);
+  expect(Math.max(...gentle.peaks)).toBeGreaterThan(8);
+  expect(Math.max(...gentle.peaks)).toBeLessThan(25);
+  expect(gentle.drift).toBeLessThan(5);
+  expect(gentle.pitch).toBeLessThan(15);
+  expect(gentle.fill).toBe(1);
+  // The same rhythm with more input builds up over several swings.
+  const medium = wingover(0.5, 1, 0);
+  for (let i = 3; i < 7; i++)
+    expect(medium.peaks[i]).toBeGreaterThan(medium.peaks[i - 1] + 1);
+  expect(medium.pitch).toBeLessThan(35);
+  // Large swings run into the pitch axis. Without outside brake the upper
+  // side unloads and folds.
+  const held = wingover(0.8, 1, 0.3),
+    open = wingover(0.8, 1, 0);
+  expect(held.pitch).toBeGreaterThan(35);
+  expect(Math.max(...held.peaks)).toBeGreaterThan(50);
+  expect(open.fill).toBeLessThan(0.85);
+  expect(held.fill).toBeGreaterThan(open.fill + 0.1);
 });
 
-it("vents the unloaded, surging nose, loses support and can refill, while a later pulse keeps the wing open", () => {
-  const run = trace("pitch", [0, 396], 96, 1800);
-  const later = trace("pitch", [0, 480], 96, 1800);
-  const onset = run.samples.find((t) => t.frontal > 0.2)!;
-  expect(onset.above).toBeGreaterThan(0);
-  expect(onset.angle).toBeGreaterThan(90);
-  expect(onset.tension).toBeLessThan(0.3);
-  expect(onset.normalAirspeed).toBeGreaterThan(8);
-  expect(Math.min(...run.samples.map((t) => t.fill))).toBeLessThan(0.3);
-  expect(Math.min(...run.samples.map((t) => t.vertical))).toBeLessThan(-4);
-  expect(Math.max(...later.samples.map((t) => t.frontal))).toBe(0);
-  expect(run.s.inflation.left).toBeGreaterThan(0.99);
-  expect(run.s.inflation.right).toBeGreaterThan(0.99);
+it.each(["A", "B", "C", "D"] as const)(
+  "lets every swing of class %s die out with the brakes open",
+  (wing) => {
+    const s = high(wing),
+      keys = new Keys();
+    keys.held = new Set(["KeyD", "KeyE"]);
+    for (let i = 0; i < 48 * hz; i++) {
+      if (i === 0.7 * hz) keys.held = new Set(["KeyE"]);
+      if (i === 1.3 * hz) keys.held = new Set(["KeyS"]);
+      step(s, keys.read(), world);
+    }
+    expect(Math.abs(swing(s).roll)).toBeLessThan(4);
+    expect(Math.abs(swing(s).pitch)).toBeLessThan(4);
+    expect(Math.abs(s.yawRate)).toBeLessThan(0.03);
+  },
+);
+
+it("folds the unloaded upper side high in a wingover unless the pilot holds some outside brake", () => {
+  const lean = (brake: number) => {
+    const s = high();
+    const side = forward(s.heading + Math.PI / 2);
+    const least = { left: 1, right: 1 };
+    // The wing leans right, so its left half is the upper, outer one.
+    s.supportAxis = unit(add(scale(side, 2.5), v(0, 0, 1)));
+    s.wing.p = add(s.pilot.p, s.supportAxis, profile.line);
+    s.canopy.left = brake;
+    s.tension = 0;
+    s.wing.velocity = add(s.wing.velocity, s.supportAxis, -3);
+    for (let i = 0; i < 1.2 * hz; i++) {
+      step(s, { ...neutral(), left: brake }, world);
+      least.left = Math.min(least.left, s.inflation.left);
+      least.right = Math.min(least.right, s.inflation.right);
+    }
+    return least;
+  };
+  expect(lean(0).left).toBeLessThan(0.6);
+  expect(lean(0).right).toBe(1);
+  expect(lean(0.35).left).toBe(1);
+});
+
+// A pilot thrown above the wing, with slack lines and the wing in front.
+function thrown(angle: number, closing: number, fall: number) {
+  const s = high(),
+    ahead = forward(s.heading);
+  const at = (deg: number) =>
+    add(scale(ahead, Math.sin(deg * rad)), v(0, 0, 1), Math.cos(deg * rad));
+  s.supportAxis = at(angle);
+  s.wing.p = add(s.pilot.p, s.supportAxis, profile.line);
+  s.tension = 0;
+  const common = add(scale(ahead, 8), v(0, 0, -fall));
+  const f = profile.wingFraction;
+  s.pilot.velocity = add(common, s.supportAxis, closing * f);
+  s.wing.velocity = add(
+    add(common, s.supportAxis, closing * (f - 1)),
+    at(angle + 90),
+    6,
+  );
+  return s;
+}
+
+it("vents an unloaded, surging nose, loses support and refills once the lines are taut", () => {
+  const s = thrown(95, 0, 0);
+  let folded: State | undefined;
+  let fill = 1,
+    sink = 0;
+  for (let i = 0; i < 12 * hz; i++) {
+    step(s, neutral(), world);
+    fill = Math.min(fill, s.inflation.left, s.inflation.right);
+    sink = Math.max(sink, -velocity(s).z);
+    if (!folded && s.tension > 0.6 && s.inflation.left < 0.5)
+      folded = snapshot(s);
+  }
+  expect(fill).toBeLessThan(0.3);
+  expect(sink).toBeGreaterThan(4);
+  expect(s.inflation.left).toBeGreaterThan(0.99);
+  expect(s.inflation.right).toBeGreaterThan(0.99);
   // Isolate the force deficit from the energy already lost in the swing.
-  const folded = trace("pitch", [0, 396], 96, 830).s;
-  const full = restore(world, folded);
+  const full = restore(world, folded!);
   full.inflation = { left: 1, right: 1 };
   full.flow.frontal = 0;
-  step(folded, neutral(), world);
+  step(folded!, neutral(), world);
   step(full, neutral(), world);
-  expect((velocity(full).z - velocity(folded).z) * hz).toBeGreaterThan(2);
-  const inverted = initial(world, "flight");
+  expect((velocity(full).z - velocity(folded!).z) * hz).toBeGreaterThan(2);
+  const inverted = high();
   inverted.wing.p.z -= 2 * profile.line;
   inverted.supportAxis.z = -1;
   inverted.tension = 0;
@@ -244,24 +399,16 @@ it("vents the unloaded, surging nose, loses support and can refill, while a late
   expect(inverted.flow.frontal).toBe(0);
 });
 
-it.each([
-  [98, 340, 0],
-  [102, 348, 0.001],
-])(
-  "keeps the pilot clear of the wing and the cockpit continuous through slack inversion (%i ticks, interval %i)",
-  (width, interval, weight) => {
-    const s = initial(world, "flight"),
-      keys = new Keys();
+it.each([0, 0.001])(
+  "keeps the pilot clear of the wing and the cockpit continuous through slack inversion (weight %f)",
+  (weight) => {
+    const s = thrown(125, 12, 0);
     let prior = harness(frame(s, world, neutral()));
     let closest = Infinity,
       largest = 0,
       loadAtContact = 0;
-    for (let i = 0; i < 690; i++) {
-      keys.held.clear();
-      keys.held.add(
-        i < width || (i >= interval && i < interval + width) ? "Space" : "KeyS",
-      );
-      const controls = { ...keys.read(), weight };
+    for (let i = 0; i < 6 * hz; i++) {
+      const controls = { ...neutral(), weight };
       step(s, controls, world);
       const next = harness(frame(s, world, controls));
       const gap = length(sub(s.wing.p, s.pilot.p));

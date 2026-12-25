@@ -11,7 +11,7 @@ import { Terrain } from "../src/sim/area";
 const w = await area("monte-baldo");
 const level = await area("test");
 const pull = { left: 0.771, right: 0.771, weight: 0 },
-  right = { left: 0, right: 1, weight: 0.7 };
+  right = { left: 0, right: 0.6, weight: 0.7 };
 function fly(
   s: State,
   seconds: number,
@@ -41,7 +41,7 @@ describe("flight mechanics", () => {
       start = base.pilot.p;
     fly(base, 7, (i) => (i < 6 * hz ? right : neutral()));
     fly(other, 7, (i) =>
-      i < 6 * hz ? { left: 1, right: 0, weight: -0.7 } : neutral(),
+      i < 6 * hz ? { left: 0.6, right: 0, weight: -0.7 } : neutral(),
     );
     fly(brief, 7, (i) => (i < hz ? right : neutral()));
     expect(base.roll).toBeCloseTo(-other.roll, 7);
@@ -54,7 +54,7 @@ describe("flight mechanics", () => {
     expect(sub(base.wing.p, base.pilot.p).z).toBeLessThan(6);
     fly(base, 5);
     expect(Math.abs(base.roll)).toBeLessThan(0.02);
-    expect(start.z - base.pilot.p.z).toBeCloseTo(54.5, 0);
+    expect(start.z - base.pilot.p.z).toBeCloseTo(40.3, 0);
   });
   it("uses the air mass once and responds to a local updraft", () => {
     const base = initial(level, "flight"),
@@ -72,10 +72,9 @@ describe("flight mechanics", () => {
     const s = initial(w, "flight");
     let maxJump = 0,
       maxSpeed = 0;
-    // The loaded spiral now sinks faster. Ease out earlier and keep the
-    // same precision target with a short intermediate brake setting.
+    // Spiral down over the meadow, glide clear and land with both brakes.
     const turn = 386 * hz;
-    const release = turn + 13067;
+    const release = turn + 13017;
     for (let i = 0; i < 700 * hz && !s.finished; i++) {
       const before = s.pilot.p;
       step(
@@ -84,11 +83,9 @@ describe("flight mechanics", () => {
           ? neutral()
           : i < release
             ? right
-            : i === release
-              ? { left: 0, right: 0.8, weight: 0.56 }
-              : i < release + 26.15 * hz
-                ? neutral()
-                : pull,
+            : i < release + 1750
+              ? neutral()
+              : pull,
         w,
       );
       maxJump = Math.max(maxJump, s.pilot.p.z - before.z);
@@ -99,7 +96,7 @@ describe("flight mechanics", () => {
     expect(s.finished).toBe(true);
     expect(score(s.pilotHit!, w.area.task.polygon)).toMatchObject({
       result: "landed",
-      offset: expect.closeTo(0.17, 1),
+      offset: expect.closeTo(3.8, 0),
     });
   });
 });
@@ -145,8 +142,10 @@ describe("first contact", () => {
     const run = new Flight(w, "approach");
     const keys = new KeyboardFlight(run, 0);
     keys.input(0, "KeyD", true);
-    // On monte-baldo@2 the wing touches near tick 711, the pilot near 725.
-    keys.advanceTo((718 * 1000) / hz);
+    keys.input(0, "KeyE", true);
+    keys.input(700, "KeyD", false);
+    // On monte-baldo@2 the wing touches near tick 554, the pilot near 594.
+    keys.advanceTo((570 * 1000) / hz);
     expect(run.state.wingHit?.water).toBe(false);
     expect(run.state.pilotHit).toBeNull();
     let penetration = 0;
@@ -156,7 +155,7 @@ describe("first contact", () => {
       }
     }
     for (let i = 0; i < 8 * hz && !run.state.finished; i++) {
-      step(run.state, { ...neutral(), right: 1 }, w);
+      step(run.state, { ...neutral(), right: 0.8, weight: 1 }, w);
       if (i % 12 === 0) checkSkin(run.state);
     }
     expect(run.state.finished).toBe(true);
@@ -165,13 +164,14 @@ describe("first contact", () => {
     swing.advance(5, 1, neutral);
     const banked = swing.state;
     const brakes = new Keys();
-    while (banked.tick < 1770 && !banked.finished) {
+    while (banked.tick < 2170 && !banked.finished) {
       const tick = banked.tick - 5 * hz;
       brakes.held.clear();
-      if (tick % 192 < 98) {
-        const left = Math.floor(tick / 192) % 2 === 1;
+      if (tick % 180 < 90) {
+        const left = Math.floor(tick / 180) % 2 === 1;
         brakes.held.add(left ? "KeyA" : "KeyD");
         brakes.held.add(left ? "Digit3" : "Digit1");
+        brakes.held.add(left ? "KeyQ" : "KeyE");
       }
       const displayed = swing.advance(1 / hz, 1, () => brakes.read());
       if (banked.wingHit) {

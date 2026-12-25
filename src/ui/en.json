@@ -308,8 +308,15 @@
   "spinLeft": "Left side stalled",
   "spinRight": "Right side stalled",
   "wing": "Wing",
-  "rotations": "Try these right turns in the game at 1×, high over the lake. For a steep spiral, hold D and E together. For a SAT, use D alone to reach 100%, then add and hold E about four seconds after starting. For a spin, use Space to set both brakes near 60%, wait a few seconds and pull D to 100%. Mirror with A and Q. In a SAT the HUD shows pilot and wing airspeed along the heading.",
-  "swings": "In the game, alternate A + 3 with D + 1 for roll, or Space with S for pitch. Positive angles mean the wing is to the right or ahead, negative angles mean left or behind.",
+  "wings": {
+    "title": "Wing class",
+    "A": "Easy: hold A or D to pull a brake, release the key to open it. Forgiving, the brakes alone cannot stall it.",
+    "B": "A brake stays where you release the key. Open it with 1, 3 or S. Full brake travel.",
+    "C": "Controls as on B, swings more. Stalls from about 87% brake travel.",
+    "D": "Controls as on B, very lively. Stalls from about 75% brake travel."
+  },
+  "rotations": "Try these with the Lago B at 1×, high over the lake. Steep spiral: hold E, pull D to about 60% and keep it there for one or two turns. About 80% with the outside brake open sinks at more than 16 m/s, 70% inside with 15% outside at about 10 to 12 m/s. SAT: from that spiral, pull D through to 100% after four to six seconds. Spin: pull D straight to 100% from level flight. Mirror with A and Q. In a SAT the HUD shows pilot and wing airspeed along the heading.",
+  "swings": "Pitch: pull Space as the wing swings back through the vertical and open with S when it is furthest behind. It builds up over several swings. Roll: alternate A + 3 + Q with D + 1 + E as soon as the wing swings back. In large wingovers hold about 25 to 35% brake on the upper side or it folds. Positive angles mean the wing is to the right or ahead, negative angles mean left or behind.",
   "lean": "Shift weight left / right",
   "collapse": "Collapse left / right",
   "disturbance": "Collapse",

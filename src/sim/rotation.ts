@@ -1,4 +1,4 @@
-import { profile } from "./canopy";
+import { profile, wings } from "./canopy";
 import type { State } from "./flight";
 import { dt } from "./input";
 import { add, clamp, dot, forward, mix, scale, sub, type Vec } from "./math";
@@ -28,8 +28,12 @@ export function updateRotation(
   const loaded = clamp((s.tension - 0.35) / 0.55);
   // The inside half sees less incident flow as the glider turns.
   const local = (dot(wingAir, ahead) - (yaw * profile.span) / 4) / speed;
+  // Full travel stalls the inside half at a higher speed. The fast air in
+  // an established spiral keeps it attached.
+  const deep = clamp((inside - 0.9) / 0.08);
   const slow =
-    clamp((0.86 - along / speed) / 0.12) * clamp((0.84 - local) / 0.14);
+    clamp((0.86 + 0.18 * deep - along / speed) / 0.12) *
+    clamp((0.84 + 0.18 * deep - local) / 0.14);
   const asymmetric =
     clamp((inside - 0.83) / 0.13) * clamp((Math.abs(difference) - 0.12) / 0.12);
   const spinDrive =
@@ -38,7 +42,7 @@ export function updateRotation(
     (1 - Math.abs(flow.sat)) *
     slow *
     Math.max(
-      loaded * clamp((outside - 0.25) / 0.2),
+      loaded * Math.max(clamp((outside - 0.25) / 0.2), deep),
       clamp(side * flow.spin * 3),
     );
   flow.spin += (side * spinDrive - flow.spin) * dt * 3;
@@ -51,30 +55,34 @@ export function updateRotation(
     clamp((s.tension - 1.1) / 0.4) *
     clamp((side * s.roll - 0.52) / 0.2) *
     clamp((along / speed - 0.85) / 0.15) *
-    clamp((loadingRate - 0.12) / 0.35);
+    clamp((loadingRate - 0.05) / 0.2) *
+    // Once the spiral has settled, more inside brake only tightens it.
+    clamp((0.7 - flow.spiral) / 0.15);
   const sustain =
     clamp((side * flow.sat - 0.08) * 3) * clamp((yaw - 0.5) / 0.5) * loaded;
   const drive =
     grip *
     (1 - Math.abs(flow.spin)) *
-    clamp((Math.abs(difference) - 0.78) / 0.16) *
+    clamp((Math.abs(difference) - 0.82) / 0.1) *
     clamp((c.weight * side - 0.25) / 0.5) *
     Math.max(entry, sustain);
   flow.sat += (side * drive - flow.sat) * dt * 3;
   if (!drive && Math.abs(flow.sat) < 1e-6) flow.sat = 0;
 
-  // A fast, loaded turn can steepen beyond the steady polar. The
-  // additional bank dissipates as steering, load or forward flow falls.
+  // A held, moderate to strong one-sided pull tightens over one or two
+  // turns. How far depends on the difference between the two brakes, so the
+  // outside brake limits it. It dissipates as steering or turn rate falls.
+  const pull = Math.abs(difference) + 0.08 * side * c.weight;
   const spiral =
+    wings[s.wingClass].spiral *
     grip *
     (1 - Math.abs(flow.spin)) *
     (1 - Math.abs(flow.sat)) *
-    clamp((Math.abs(difference) - 0.62) / 0.33) *
-    clamp((side * s.roll - 0.66) / 0.26) *
-    clamp((yaw - 0.55) / 0.49) *
-    clamp((s.tension - 1.15) / 0.55) *
-    clamp((along / speed - 0.9) / 0.15);
-  flow.spiral += (spiral - flow.spiral) * dt * 1.1;
+    (0.75 * clamp((pull - 0.45) / 0.22) + 0.25 * clamp((pull - 0.68) / 0.2)) *
+    clamp((yaw - 0.18) / 0.25) *
+    clamp((along / speed - 0.8) / 0.15);
+  flow.spiral +=
+    (spiral - flow.spiral) * dt * (spiral > flow.spiral ? 0.3 : 1.1);
   if (!spiral && flow.spiral < 1e-6) flow.spiral = 0;
 }
 

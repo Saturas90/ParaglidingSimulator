@@ -535,25 +535,24 @@ export async function exercise(page, build) {
         hold(105, "Space");
         await capture("stall", 255);
         key("KeyR");
-        for (let i = 0; i < 5; i++) {
-          if (i) display((94 * 1000) / 120);
-          if (i % 2) hold(98, "KeyA", "Digit3");
-          else hold(98, "KeyD", "Digit1");
+        for (let i = 0; i < 7; i++) {
+          if (i) display((80 * 1000) / 120);
+          if (i % 2) hold(90, "KeyA", "KeyQ", "Digit3");
+          else hold(90, "KeyD", "KeyE", "Digit1");
         }
-        await capture("wingover", 84);
-        key("KeyR");
-        hold(96, "Space");
-        hold(96, "KeyS");
-        await capture("pitch", 142);
-        display((62 * 1000) / 120);
-        hold(96, "Space");
-        hold(96, "KeyS");
-        await capture("front", 162);
+        await capture("wingover", 250);
         // The short approach has too little clearance for sustained turns.
         // Switch scenarios using the same menu as the player.
-        const select = (scenario, demo) => {
+        const select = (scenario, demo, wing = "B") => {
           key("KeyP");
           document.querySelector('[data-action="menu"]').click();
+          document.querySelector('[data-wing="' + wing + '"]').click();
+          if (
+            !document.querySelector(
+              '[data-wing="' + wing + '"][aria-pressed="true"]',
+            )
+          )
+            throw Error("Wing class not selected");
           document.querySelector('[data-action="' + scenario + '"]').click();
           if (scenario === "wind") {
             if (demo) {
@@ -575,6 +574,15 @@ export async function exercise(page, build) {
           }
           key("KeyR");
         };
+        // Only the lively class folds its nose when pumped this hard.
+        select("flight", undefined, "D");
+        for (let i = 0; i < 4; i++) {
+          hold(85, "Space");
+          hold(85, "KeyS");
+          if (i === 1) await capture("pitch", 180);
+          else if (i === 3) await capture("front", 174);
+          else display((180 * 1000) / 120);
+        }
         select("launch");
         await capture("laid", 0);
         key("KeyW");
@@ -675,16 +683,18 @@ export async function exercise(page, build) {
           throw Error("Still parachuting");
         key("KeyR");
         display(140_000);
-        key("KeyD");
         key("KeyE");
+        hold(62, "KeyD");
         await capture("spiral", 1200);
-        key("KeyD", "keyup");
         key("KeyE", "keyup");
         key("KeyR");
         display(140_000);
-        hold(480, "KeyD");
         key("KeyE");
-        await capture("sat", 720);
+        hold(62, "KeyD");
+        display((538 * 1000) / 120);
+        key("KeyD");
+        await capture("sat", 960);
+        key("KeyD", "keyup");
         key("KeyE", "keyup");
         key("KeyR");
         display(140_000);
@@ -810,9 +820,9 @@ export async function exercise(page, build) {
       key("KeyR");
       display(29000);
       for (const [direction, turn, glide] of [
-        ["KeyE", 39700, 118300],
-        ["KeyQ", 41800, 111200],
-        ["KeyQ", 41950, 112000],
+        ["KeyE", 39700, 116500],
+        ["KeyQ", 41600, 111750],
+        ["KeyQ", 40950, 121000],
       ]) {
         key(direction);
         display(turn);

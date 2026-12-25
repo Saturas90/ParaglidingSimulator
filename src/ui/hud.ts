@@ -270,7 +270,7 @@ export function instruments(canvas: HTMLCanvasElement, w: Terrain) {
         text(detail, x, y + 40, 13, "#c8dce8");
       } else if (warning || (transfer > 0.1 && Math.abs(swing) >= 12)) {
         const motion = rolling
-          ? line.z < 0
+          ? Math.abs(swing) > 60
             ? "Wingover"
             : lang.rolling
           : lang.pitching;

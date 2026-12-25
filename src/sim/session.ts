@@ -9,7 +9,7 @@ import { type Terrain } from "./area";
 import { Clock, Keys, dt, hz, neutral, type Controls } from "./input";
 import { mix, type Vec } from "./math";
 import { atCanopy, sampleAtmosphere, type Weather } from "./air";
-import { suspension } from "./canopy";
+import { isWing, suspension, type Wing } from "./canopy";
 import { readRotation } from "./rotation";
 import { readParachutal } from "./manoeuvres";
 export function snapshot(s: State) {
@@ -19,6 +19,7 @@ export function restore(w: Terrain, s: State) {
   const base = initial(w, "flight");
   for (const k of ["format", "model", "dt", "profile", "area", "task"] as const)
     if (s[k] !== base[k]) throw Error("Incompatible flight");
+  if (!isWing(s.wingClass)) throw Error("Incompatible flight");
   return snapshot(s);
 }
 export function frame(s: State, w: Terrain, controls: Controls) {
@@ -122,10 +123,11 @@ export class Flight {
     scenario: Scenario,
     weather?: Weather,
     save?: State,
+    wing?: Wing,
   ) {
     this.state = save
       ? restore(world, save)
-      : initial(world, scenario, weather);
+      : initial(world, scenario, weather, undefined, wing);
     this.previous = this.current = frame(this.state, world, neutral());
   }
   advance(seconds: number, rate: number, read: (tick: number) => Controls) {
@@ -165,7 +167,7 @@ export class Flight {
 // DOM timestamps and rAF use the same monotonic time origin. Always finish
 // the interval with the OLD controls and scale before applying an event.
 export class KeyboardFlight {
-  readonly keys = new Keys();
+  readonly keys: Keys;
   private analog?: Pick<Controls, "left" | "right" | "weight">;
   rate = 1;
   private paused = false;
@@ -173,7 +175,9 @@ export class KeyboardFlight {
     public flight: Flight,
     private last: number,
     private readonly endTick = Infinity,
-  ) {}
+  ) {
+    this.keys = new Keys(flight.state.wingClass === "A");
+  }
   advanceTo(ms: number) {
     if (this.paused) return this.flight.current;
     // Clip the last input interval as well as the last display frame.

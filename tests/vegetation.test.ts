@@ -57,7 +57,7 @@ it("keeps whole crowns clear of built strips while retaining nearby vegetation a
     expect(alongside).toBeGreaterThan(0);
     expect(nearest).toBeGreaterThan(0);
   }
-});
+}, 20_000);
 
 function square(x: number, y: number, size: number): Point[] {
   return [

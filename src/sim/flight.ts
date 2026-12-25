@@ -15,7 +15,14 @@ import {
   v,
   type Vec,
 } from "./math";
-import { foil, profile, updateSupport, wingPose } from "./canopy";
+import {
+  foil,
+  profile,
+  updateSupport,
+  wingPose,
+  wings,
+  type Wing,
+} from "./canopy";
 import { effectiveArea, updateInflation } from "./collapse";
 import { initialFlow, manoeuvreForce, updateFlow } from "./manoeuvres";
 import { rotationForce, updateRotation } from "./rotation";
@@ -37,6 +44,7 @@ export function initial(
   scenario: Scenario,
   weather: Weather = calm(),
   load = { pilot: 75, equipment: 10 },
+  wingClass: Wing = "B",
 ) {
   const onGround = scenario === "launch" || scenario === "reverse";
   const start = world.area.scenarios[onGround ? "flight" : scenario],
@@ -62,10 +70,11 @@ export function initial(
       );
   return {
     format: 1,
-    model: "lago/9",
+    model: "lago/10",
     area: ref(world.area),
     task: ref(world.area.task),
     profile: ref(profile),
+    wingClass,
     scenario,
     launch: ground?.launch ?? null,
     runDistance: 0,
@@ -123,16 +132,16 @@ function aerodynamic(s: State, input: Controls, wind: Vec, windBank: number) {
   const brake = (c.left * left + c.right * right) / 2,
     steer = c.right * right - c.left * left;
   const rollDemand = clamp(
-    0.095 * steer +
-      0.815 * steer ** 3 +
+    0.3 * steer +
+      0.35 * steer ** 3 +
       0.33 * c.weight +
+      0.7 * side * spiral +
       0.91 * imbalance +
       windBank * Math.min(left, right),
-    -1.02,
-    1.02,
+    -1.22,
+    1.22,
   );
-  const bank =
-    rollDemand * (1 - Math.abs(spin)) * (1 + 0.18 * spiral) + 0.1 * spin;
+  const bank = rollDemand * (1 - Math.abs(spin)) + 0.1 * spin;
   s.rollRate +=
     ((bank - s.roll) * profile.rollSpring - s.rollRate * profile.rollDamping) *
     dt;
@@ -159,8 +168,20 @@ function aerodynamic(s: State, input: Controls, wind: Vec, windBank: number) {
     (turn * (1 - Math.abs(spin)) + (2.45 * spin) / speedFactor) *
       (1 - Math.abs(sat)) +
     (2.05 * sat) / speedFactor;
+  // A wing swinging fast to one side turns into its own sideslip. Small
+  // swings keep the flight line. Large ones swing round into the pitch axis.
+  const slip =
+    dot(relative.wingAir, forward(s.heading + Math.PI / 2)) /
+    Math.max(6, speed);
+  const vane =
+    profile.weathercock *
+    slip *
+    clamp(1.6 * Math.abs(slip)) *
+    (1 - Math.abs(spin)) *
+    (1 - Math.abs(sat)) *
+    (1 - spiral);
   // The airborne yaw moment stops driving the two bodies after contact.
-  const yawDemand = s.wingHit || s.pilotHit ? 0 : yaw;
+  const yawDemand = s.wingHit || s.pilotHit ? 0 : yaw + vane;
   s.yawRate += (yawDemand - s.yawRate) * 2.5 * dt;
   s.heading += s.yawRate * dt;
   const target =
@@ -176,7 +197,7 @@ function aerodynamic(s: State, input: Controls, wind: Vec, windBank: number) {
       0.4 * brake +
       1.04 * brake ** 3 +
       4.4 * (load - 1) +
-      2.4 * spiral) *
+      10 * spiral) *
     speedFactor;
   const drag =
     (target - speed) * (0.4 + 0.055 * speed) -
@@ -233,13 +254,43 @@ function integrate(s: State, input: Controls, wind: Vec, windBank: number) {
   const delta = sub(wing.p, pilot.p),
     n = unit(delta);
   const diff = sub(wing.velocity, pilot.velocity);
-  const damping = scale(
-    add(diff, n, -dot(diff, n)),
+  const swing = add(diff, n, -dot(diff, n));
+  const ahead = forward(s.heading),
+    right = forward(s.heading + Math.PI / 2);
+  const sideways = dot(swing, right);
+  const along = add(swing, right, -sideways);
+  const { damping: loss } = wings[s.wingClass];
+  // Air drag on the swinging wing grows with its speed.
+  const drag = (loss * (1 - Math.abs(s.flow.sat))) / profile.trim;
+  const damping =
     s.tension > 0
-      ? profile.pendulumDamping *
-          (1 - 0.89 * Math.max(s.flow.transfer, Math.abs(s.flow.sat)))
-      : 0,
-  );
+      ? add(
+          add(
+            scale(
+              swing,
+              loss *
+                profile.pendulumDamping *
+                (1 -
+                  Math.max(
+                    0.95 * s.flow.transfer * (1 - Math.abs(s.flow.sat)),
+                    0.25 * Math.abs(s.flow.sat),
+                  )),
+            ),
+            along,
+            drag * profile.foreDamping * length(along),
+          ),
+          right,
+          drag * profile.sideDamping * sideways * Math.abs(sideways),
+        )
+      : v();
+  // The common part leaves the motion of the combined mass unchanged.
+  const common =
+    s.pilotHit || s.wingHit
+      ? v()
+      : scale(ahead, (1 - profile.brakeLeverage) * dot(lift, ahead));
+  lift = sub(lift, common);
+  pilot.velocity = add(pilot.velocity, common, dt);
+  wing.velocity = add(wing.velocity, common, dt);
   pilot.velocity = add(pilot.velocity, add(gravity, damping, f), dt);
   wing.velocity = add(
     wing.velocity,
@@ -334,8 +385,14 @@ function contact(
   }
 }
 function respond(s: State, input: Controls) {
+  const { travel } = wings[s.wingClass];
+  const target = {
+    left: clamp(input.left / travel),
+    right: clamp(input.right / travel),
+    weight: input.weight,
+  };
   for (const key of ["left", "right", "weight"] as const)
-    s.canopy[key] += (input[key] - s.canopy[key]) * profile.brakeResponse * dt;
+    s.canopy[key] += (target[key] - s.canopy[key]) * profile.brakeResponse * dt;
 }
 
 const leftPanel = foil(-0.65, Math.PI / 2);

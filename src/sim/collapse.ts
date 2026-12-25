@@ -3,9 +3,20 @@ import { profile } from "./canopy";
 import { dt } from "./input";
 import { clamp, dot, forward, sub, type Vec } from "./math";
 
+// High in a wingover the pilot is nearly weightless and the upper, outer
+// half loses its load first. Some brake on that side keeps it filled.
+function unloaded(s: State) {
+  const lean = dot(s.supportAxis, forward(s.heading + Math.PI / 2));
+  const outer = lean > 0 ? -1 : 1;
+  const brake = outer < 0 ? s.canopy.left : s.canopy.right;
+  const slack =
+    clamp((Math.abs(lean) - 0.72) / 0.2) * clamp((0.75 - s.tension) / 0.3);
+  return [outer, s.launch ? 0 : 0.8 * slack * clamp(1 - brake / 0.25)];
+}
+
 // Two coupled half-wings. Filling is a fraction, rates are per second.
 // The inlet needs forward flow, taut lines and an open leading edge.
-// Parameters are game assumptions for the single Lago A profile.
+// Parameters are game assumptions for the Lago profile.
 export function updateInflation(
   s: State,
   pull: number,
@@ -16,7 +27,11 @@ export function updateInflation(
   if (
     s.pilotHit ||
     s.wingHit ||
-    (!pull && !s.flow.frontal && cells.left === 1 && cells.right === 1)
+    (!pull &&
+      !s.flow.frontal &&
+      !unloaded(s)[1] &&
+      cells.left === 1 &&
+      cells.right === 1)
   )
     return;
   const air = sub(s.wing.velocity, wind);
@@ -24,9 +39,14 @@ export function updateInflation(
     dot(air, forward(s.heading)) * Math.cos(s.pitch) +
     air.z * Math.sin(s.pitch);
   const load = clamp(s.tension / 0.65);
+  const [folding, slack] = unloaded(s);
   for (const key of ["left", "right"] as const) {
     const sign = key === "left" ? -1 : 1;
-    const vent = Math.max(s.flow.frontal, clamp(sign * pull));
+    const vent = Math.max(
+      s.flow.frontal,
+      clamp(sign * pull),
+      sign === folding ? slack : 0,
+    );
     const fill = cells[key];
     // Turning slows the inside inlet. Relative dynamic pressure is
     // normalised to trim at this loading, with a restricted inlet at deep brake.
