@@ -14,7 +14,7 @@ export const task = {
   seconds: 900,
 } as const;
 
-export function crossCountry(world: Terrain) {
+export function crossCountry(world: Terrain, changing = false) {
   if (world.area.id !== "monte-baldo" || world.area.version !== 2) return;
   const start = world.area.scenarios.flight;
   const heading = start.heading * rad;
@@ -30,11 +30,16 @@ export function crossCountry(world: Terrain) {
     base.z = world.surface(base.x, base.y).height;
     return { base, interval, phase: -peak, radius, strength, cyclic: true };
   });
-  const weather: Weather = { ...wind, convection: { sources, drift } };
+  const convection = {
+    sources,
+    drift,
+    ...(changing ? { shift: add(v(), forward(heading + 2.25), 2.2) } : {}),
+  };
+  const weather: Weather = { ...wind, convection };
   // Fix the task cylinders at launch-altitude cuts. The actual lift is
   // displaced with height and can disappear before a pilot gets there.
   const stations = sources.map((source) => {
-    const { x, y } = plume(source, drift, start.altitude);
+    const { x, y } = plume(source, convection, start.altitude, 0);
     return { x, y, z: world.surface(x, y).height, radius: task.radius };
   });
   const goal = {
@@ -48,7 +53,7 @@ export function crossCountry(world: Terrain) {
     goal,
     clouds(time: number) {
       return sources.map((source) => ({
-        ...plume(source, drift, cloudBase),
+        ...plume(source, convection, cloudBase, time),
         activity: cycle(source, time),
         growing: Math.sin(cycleAngle(source, time)) < 0,
       }));

@@ -4,6 +4,22 @@ import assert from "node:assert/strict";
 
 // Check the totals after the game has reopened with the same local profile.
 export async function savedProgress(page) {
+  await page.locator('[data-action="planner"]').click();
+  // Panning back to the starting pixel must not place a waypoint.
+  const map = await page.locator(".map-box canvas").boundingBox();
+  const x = map.x + map.width * 0.4,
+    y = map.y + map.height * 0.25;
+  const count = await page.locator(".waypoint").count();
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 50, y);
+  await page.mouse.move(x, y);
+  await page.mouse.up();
+  assert.equal(await page.locator(".waypoint").count(), count);
+  await page.locator('[data-action="logbook"]').click();
+  await page.locator(".route-history [data-load]").waitFor({ timeout: 10000 });
+  assert.equal(await page.locator(".route-history tbody tr").count(), 1);
+  await page.locator('[data-action="menu"]').click();
   await page.locator('[data-action="training"]').click();
   await page.locator('[data-action="progress"]').click();
   const counts = page.locator(".comparison tbody tr:first-child td");
@@ -736,6 +752,13 @@ export async function exercise(page, build) {
           .dispatchEvent(click);
       };
       choose("menu");
+      choose("planner");
+      choose("flyRoute");
+      display(400000);
+      if (!document.querySelector('[data-result="success"]'))
+        throw Error("Open route missed");
+      const plan = document.querySelector(".route-result tbody").innerText;
+      choose("menu");
       choose("training");
       for (const mode of ["guided", "plain"]) {
         choose(mode);
@@ -800,6 +823,7 @@ export async function exercise(page, build) {
       const course = document.querySelector(".xc tbody").innerText;
       choose("training");
       return {
+        plan,
         course,
         runs,
         pictures,
@@ -823,6 +847,7 @@ export async function exercise(page, build) {
   });
   assert(trace.blocked.every(Boolean));
   await writeFile("test-results/" + build + "-course.txt", trace.course);
+  await writeFile("test-results/" + build + "-plan.txt", trace.plan);
   assert(Math.abs(trace.pressed + 0.25) < 1e-6);
   assert.equal(trace.centred, 0);
   assert(trace.held.includes("A 29%") && trace.held.includes("D 29%"));

@@ -1,0 +1,102 @@
+/* global indexedDB, IDBObjectStore, window, KeyboardEvent */
+import assert from "node:assert/strict";
+
+// The isolated profile contains a single scope with one completed open route.
+function stored(replacement) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open("paragliding-simulator:routes");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction(
+        "attempts",
+        replacement ? "readwrite" : "readonly",
+      );
+      const cursor = tx.objectStore("attempts").openCursor();
+      let recent;
+      cursor.onsuccess = () => {
+        if (!cursor.result) return;
+        recent = cursor.result.value;
+        if (replacement) cursor.result.update(replacement);
+      };
+      tx.oncomplete = () => resolve(recent);
+      tx.onabort = () => reject(tx.error);
+      db.close();
+    };
+  });
+}
+
+export async function routeStorage(page) {
+  const click = (action) =>
+    page.locator('[data-action="' + action + '"]').click();
+  async function sessionFlight(expected) {
+    const requests = [];
+    const track = (request) => requests.push(request);
+    page.on("request", track);
+    await click("planner");
+    await click("flyRoute");
+    await page.evaluate(() => {
+      const pause = new KeyboardEvent("keydown", { code: "KeyP" });
+      Object.defineProperty(pause, "timeStamp", {
+        value: performance.now() + 400000,
+      });
+      window.dispatchEvent(pause);
+    });
+    await click("logbook");
+    await page.locator(".route-history .temporary").waitFor({ timeout: 5000 });
+    assert.equal(await page.locator(".route-history tbody tr").count(), 1);
+    assert.deepEqual(await page.evaluate(stored), expected);
+    page.off("request", track);
+    for (const request of requests)
+      await (await request.response())?.finished();
+  }
+
+  await click("menu");
+  const recent = await page.evaluate(stored);
+  assert.equal(recent.length, 1);
+  const [flight] = recent;
+  assert.equal(flight.outcome, "success");
+  assert.equal(flight.plan.kind, "open");
+  assert.equal(flight.plan.points.length, 3);
+  assert.deepEqual(Object.keys(flight).sort(), [
+    "elapsed",
+    "entry",
+    "outcome",
+    "plan",
+    "reached",
+  ]);
+  assert.deepEqual(Object.keys(flight.plan).sort(), [
+    "kind",
+    "minutes",
+    "points",
+    "radius",
+    "weather",
+  ]);
+
+  // An open task cannot have a triangle's entry time. Preserve the whole row.
+  const malformed = [flight, { ...flight, entry: 0.5 }];
+  await page.evaluate(stored, malformed);
+  await sessionFlight(malformed);
+
+  await page.evaluate(stored, recent);
+  await page.reload();
+  // A successful put is not durable until the enclosing transaction commits.
+  const aborted = await page.evaluateHandle(() => {
+    let injected = false;
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      const request = put.apply(this, args);
+      if (this.name === "attempts") {
+        IDBObjectStore.prototype.put = put;
+        request.addEventListener("success", () => {
+          this.transaction.abort();
+          injected = true;
+        });
+      }
+      return request;
+    };
+    return () => injected;
+  });
+  await sessionFlight(recent);
+  assert(await aborted.evaluate((check) => check()));
+}

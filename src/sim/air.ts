@@ -5,6 +5,7 @@ import {
   thermalSections,
   thermalSources,
   thermalVelocity,
+  changingWind,
   type Convection,
 } from "./thermals";
 import { valleyProfile, valleyWind, type Valley } from "./valley";
@@ -82,7 +83,9 @@ export function sampleAtmosphere(
   time: number,
   terrain: Terrain,
 ) {
-  let wind = weather.wind;
+  let wind = weather.convection?.shift
+    ? changingWind(weather.convection, time)
+    : weather.wind;
   if (weather.gust) {
     const { heading, peak } = weather.gust;
     // Two travelling waves make smooth pulses with a varying spacing and

@@ -13,6 +13,7 @@ export type Source = {
 export type Convection = {
   sources: Source[];
   drift: Vec;
+  shift?: Vec;
   pulse?: { amplitude: number; period: number };
 };
 export type Section = {
@@ -33,8 +34,24 @@ export function cycle(source: Source, time: number) {
   return clamp(0.47 + 0.62 * Math.cos(cycleAngle(source, time)));
 }
 
-export function plume(source: Source, drift: Vec, z: number) {
-  return add(source.base, drift, Math.max(0, z - source.base.z) / 4);
+const frequency = (2 * Math.PI) / 300;
+export function changingWind(c: Convection, time: number) {
+  return c.shift ? add(c.drift, c.shift, Math.sin(time * frequency)) : c.drift;
+}
+
+export function plume(source: Source, c: Convection, z: number, time: number) {
+  const age = Math.max(0, z - source.base.z) / 4;
+  const p = add(source.base, c.drift, age);
+  // Integrate the changing wind over this parcel's entire rise. A change
+  // at pilot height must not instantly jump the cloud to a new position.
+  if (c.shift)
+    return add(
+      p,
+      c.shift,
+      (Math.cos((time - age) * frequency) - Math.cos(time * frequency)) /
+        frequency,
+    );
+  return p;
 }
 
 // Land-based triggers along and to either side of the launch path.
@@ -84,7 +101,7 @@ export function thermalSections(
       const lift =
         strength * activity * clamp(height / 60) * clamp((cloudBase - z) / 250);
       if (lift > 0) {
-        const { x, y } = plume(source, convection.drift, z);
+        const { x, y } = plume(source, convection, z, time);
         sections.push({
           x,
           y,

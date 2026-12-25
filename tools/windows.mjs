@@ -129,6 +129,10 @@ async function launch(folder) {
         JSON.parse(await readFile("test-results/desktop-trace.json", "utf8")),
         JSON.parse(await readFile("test-results/web-trace.json", "utf8")),
       );
+      assert.equal(
+        await readFile("test-results/desktop-plan.txt", "utf8"),
+        await readFile("test-results/web-plan.txt", "utf8"),
+      );
     } else {
       await page.getByText("Start flight", { exact: false }).waitFor();
       console.log("EN persisted");

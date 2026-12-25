@@ -101,6 +101,23 @@ export function navigationDisplay(
     }
 
     ctx.lineJoin = "round";
+    if (nav.course?.path) {
+      ctx.beginPath();
+      for (const point of nav.course.path) {
+        const at = project(point);
+        ctx.lineTo(at.x, at.y);
+      }
+      stroke(ink, 8);
+      stroke(gold, 4);
+      for (const point of nav.course.path) {
+        const at = project(point);
+        ctx.beginPath();
+        ctx.arc(at.x, at.y, 8, 0, Math.PI * 2);
+        ctx.fillStyle = gold;
+        ctx.fill();
+        stroke(ink, 3);
+      }
+    }
     ctx.beginPath();
     ctx.moveTo(pilot.x, pilot.y);
     ctx.lineTo(flag.x, flag.y);

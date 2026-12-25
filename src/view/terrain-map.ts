@@ -106,8 +106,16 @@ export function terrainMap(w: Terrain, relief = false) {
     }
     weather.putImageData(pixels, 0, 0);
   }
-  return (s: Frame, x: number, y: number, m: number, thermals: boolean) => {
-    if (zoom !== m || Math.hypot(ox - x, oy - y) > m * 34) paintMap(x, y, m);
+  return (
+    s: Frame,
+    x: number,
+    y: number,
+    m: number,
+    thermals: boolean,
+    exact = false,
+  ) => {
+    if (zoom !== m || Math.hypot(ox - x, oy - y) > (exact ? 0 : m * 34))
+      paintMap(x, y, m);
     const show = thermals && s.cells.length > 0;
     if (show) paintThermals(s);
     return { map, overlay: show ? overlay : undefined, ox, oy };

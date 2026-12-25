@@ -1,0 +1,241 @@
+.panel.planner {
+  width: min(1020px, 94vw);
+  gap: 15px;
+  padding: 24px;
+}
+.plan-top,
+.plan-controls,
+.plan-total,
+.plan-tabs,
+.waypoint,
+.map-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.plan-top,
+.plan-controls,
+.plan-total {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.plan-top button.link {
+  color: #7aebce;
+  font-size: 16px;
+}
+.planner-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(325px, 1fr);
+  gap: 24px;
+}
+.plan-left,
+.plan-right {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-width: 0;
+}
+.panel.planner p,
+.panel.route-history p {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.map-box {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid #ffffff3b;
+  background: #223746;
+}
+.map-box canvas {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+}
+.map-tools {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  gap: 4px;
+}
+.planner button:not(.primary),
+.plan-tabs button,
+.log-table button {
+  padding: 7px 10px;
+  font-size: 14px;
+}
+.map-tools button {
+  background: #092137ec;
+}
+.planner button:disabled {
+  opacity: 0.42;
+  cursor: default;
+  transform: none;
+}
+.plan-controls,
+.waypoint,
+.log-table {
+  font-size: 14px;
+}
+.plan-controls label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+.plan-controls select {
+  background: #133754;
+  color: white;
+  border: 1px solid #ffffff30;
+  border-radius: 7px;
+  padding: 7px;
+  font: inherit;
+}
+.plan-tabs {
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #041625;
+}
+.plan-tabs button {
+  flex: 1;
+  background: none;
+  border-color: transparent;
+  padding-block: 9px;
+}
+.plan-tabs button[aria-pressed="true"],
+.waypoint button[aria-pressed="true"] {
+  color: #102d42;
+  background: #76e5c7;
+}
+.plan-tabs button:hover,
+.map-tools button:hover {
+  background: #255774;
+  color: white;
+}
+.route-list {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+}
+.waypoint {
+  gap: 4px;
+}
+.plan-controls [data-tool="clear"] {
+  margin-left: 6px;
+}
+.waypoint button:first-child {
+  flex: 1;
+  text-align: left;
+}
+.waypoint button b {
+  display: inline-block;
+  width: 20px;
+}
+.waypoint button:last-child {
+  color: #ffb99b;
+}
+.plan-total {
+  border-block: 1px solid #ffffff26;
+  padding-block: 11px;
+}
+.plan-total strong {
+  font-size: 23px;
+  color: #7aebce;
+}
+.plan-total span,
+.plan-note.temporary {
+  color: #ffc079;
+}
+.planner .primary {
+  margin-top: auto;
+  font-size: 17px;
+}
+.panel p.plan-note {
+  color: #b4cad8;
+  text-align: center;
+  font-size: 13px;
+}
+.panel p.plan-note.temporary {
+  color: #ffca76;
+}
+.panel.route-history {
+  width: min(820px, 94vw);
+}
+.log-table {
+  overflow: auto;
+  max-height: 38vh;
+}
+.log-table table {
+  min-width: 580px;
+}
+.log-table thead th {
+  position: sticky;
+  top: 0;
+  background: #0b2942;
+}
+.log-table button {
+  color: #7aebce;
+}
+@media (min-width: 811px) and (max-height: 830px) {
+  .panel.planner {
+    width: min(938px, 94vw);
+    padding: 16px 21px;
+    gap: 10px;
+  }
+  .plan-left,
+  .plan-right {
+    gap: 8px;
+  }
+}
+@media (max-width: 810px) {
+  .planner-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .panel.planner {
+    padding: 16px;
+  }
+  .panel.planner h2 {
+    font-size: 26px;
+  }
+  .planner .plan-tabs {
+    width: 100%;
+  }
+  .planner .plan-tabs button,
+  .planner button:not(.primary) {
+    padding: 7px 6px;
+    font-size: 13px;
+  }
+}
+@media (min-height: 681px) and (max-height: 900px) {
+  .home:has([data-action="planner"]) .actions {
+    gap: 7px;
+  }
+  .home:has([data-action="planner"]) .actions button {
+    padding-block: 11px;
+  }
+  .home:has([data-action="planner"]) .facts {
+    margin-bottom: 20px;
+  }
+}
+@media (max-height: 680px) {
+  .home:has([data-action="planner"]) .actions {
+    gap: 5px;
+  }
+  .home:has([data-action="planner"]) .actions button {
+    padding-block: 8px;
+  }
+  .home:has([data-action="planner"]) .foot {
+    top: max(600px, calc(100% - 45px));
+    bottom: auto;
+  }
+  .home:has([data-action="planner"]) {
+    overflow-y: auto;
+    align-items: start;
+    padding-top: 68px;
+    padding-bottom: 70px;
+  }
+}

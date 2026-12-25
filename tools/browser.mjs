@@ -4,6 +4,7 @@ import { mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { exercise, savedProgress } from "./exercise.mjs";
 import { trainerStorage } from "./trainer-storage.mjs";
+import { routeStorage } from "./route-storage.mjs";
 const base = process.env.VITE_BASE || "/ParaglidingSimulator/";
 const server = await preview({ base, preview: { host: "127.0.0.1", port: 0 } });
 const url = server.resolvedUrls.local[0];
@@ -61,6 +62,7 @@ try {
   await isolated.goto(url);
   await savedProgress(isolated);
   await trainerStorage(isolated);
+  await routeStorage(isolated);
   await isolated.close();
   await page.goto(url + "?area=test");
   await page.getByText("Valley Lab").waitFor();

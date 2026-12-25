@@ -16,6 +16,7 @@ export type Navigation = {
     label: string;
     time: string;
     chart: boolean;
+    path?: readonly Checkpoint[];
   };
 };
 
