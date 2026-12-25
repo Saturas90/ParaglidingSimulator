@@ -10,6 +10,29 @@ const panelWidth = 64;
 const height = 512;
 const width = cellCount * panelWidth;
 
+// Portion of the original profile thickness left by deform() at a
+// partially folded rib, before any further loss of pressure at the ground.
+export function foldedThickness(u: number, fill: number) {
+  const hinge = 0.18 + 0.52 * fill;
+  const outer = Math.max(0, (Math.abs(u) - hinge) / (1 - hinge));
+  const crease = (1 - fill) * outer * (2 - outer);
+  return 1 - 0.76 * crease;
+}
+
+// Ground contact can briefly unload and then shock-load the lines in a
+// single tick. The air in a cell takes longer to escape. Let the remaining
+// pressure carry the fabric through that impulse, without a render clock.
+export function clothTension(s: Frame) {
+  if (!s.travel.contact && !s.wingContact) return s.tension;
+  const age = Math.max(s.travel.contact?.age ?? 0, s.wingContact?.age ?? 0);
+  const retained = s.fill * (s.inflation.left + s.inflation.right) * 0.5;
+  return T.MathUtils.lerp(
+    retained,
+    Math.min(1, s.tension),
+    T.MathUtils.smoothstep(age, 0.09, 0.4),
+  );
+}
+
 function canvasLayer() {
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -303,7 +326,10 @@ export function canopyCloth() {
         "#include <alphatest_fragment>",
         `float panelSide = smoothstep(0.46, 0.54, vMapUv.x);
         float panelSlack = mix(clothSlack.x, clothSlack.y, panelSide);
-        diffuseColor.a = mix(1.0, diffuseColor.a, mix(intakeOpen.x, intakeOpen.y, panelSide));
+        float openCell = mix(intakeOpen.x, intakeOpen.y, panelSide);
+        float outboard = abs(2.0 * vMapUv.x - 1.0);
+        float delay = 0.43 * outboard * outboard;
+        diffuseColor.a = mix(1.0, diffuseColor.a, smoothstep(delay, delay + 0.53, openCell));
         if (!gl_FrontFacing) diffuseColor.rgb *= 0.24;
         #include <alphatest_fragment>`,
       )
@@ -352,7 +378,7 @@ export function canopyCloth() {
   return {
     material,
     update(s: Frame) {
-      const tension = T.MathUtils.clamp(s.tension / 0.85, 0, 1);
+      const tension = T.MathUtils.clamp(clothTension(s) / 0.85, 0, 1);
       const drape = s.launch?.drape ?? 0;
       const slackAt = (fill: number, brake: number) =>
         T.MathUtils.clamp(
@@ -361,13 +387,11 @@ export function canopyCloth() {
           1,
         );
       slack.value.set(
-        slackAt(s.inflation.left, s.canopy.left),
-        slackAt(s.inflation.right, s.canopy.right),
+        slackAt(s.inflation.left * s.fill, s.canopy.left),
+        slackAt(s.inflation.right * s.fill, s.canopy.right),
       );
-      open.value.set(
-        T.MathUtils.smoothstep(s.inflation.left * (1 - drape), 0.22, 0.6),
-        T.MathUtils.smoothstep(s.inflation.right * (1 - drape), 0.22, 0.6),
-      );
+      const pressure = s.fill * (1 - 0.55 * drape);
+      open.value.set(s.inflation.left * pressure, s.inflation.right * pressure);
     },
   };
 }

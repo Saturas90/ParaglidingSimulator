@@ -1,7 +1,7 @@
 import { attitude, harness } from "./pose";
 import { bridle } from "./bridle";
 import * as T from "three";
-import { deform, scaleWing } from "../sim/canopy";
+import { deform } from "../sim/canopy";
 import type { Frame } from "../sim/session";
 import type { Terrain } from "../sim/area";
 import type { Navigation } from "./navigation";
@@ -53,9 +53,8 @@ export function glider(scene: T.Scene, world: Terrain) {
   const body = new T.Group(),
     canopy = new T.Group();
   scene.add(body, canopy);
-  const inverse = new T.Quaternion();
   const local = new T.Vector3();
-  const point: MaterialPoint = (node, s, lift = 0) => {
+  const point: MaterialPoint = (node, s) => {
     const key = node.u < 0 ? "left" : "right";
     const p = deform(
       node,
@@ -64,23 +63,13 @@ export function glider(scene: T.Scene, world: Terrain) {
       s.flow,
       s.launch?.drape,
     );
-    local.set(p.x, p.y + lift, p.z);
-    // Loose fabric and its line attachments lie on the slope. The solver
-    // checks the unconstrained skin for clearance before allowing liftoff.
-    if (s.launch) {
-      local.applyQuaternion(canopy.quaternion).add(canopy.position);
-      local.y = Math.max(
-        local.y,
-        world.surface(local.x, -local.z).height + 0.026,
-      );
-      local.sub(canopy.position).applyQuaternion(inverse);
-    }
+    local.set(p.x, p.y, p.z);
     return local;
   };
   const fabric = fabrics(),
     belt = webbing();
   const cloth = canopyCloth();
-  const updateWing = wingSurface(canopy, point, cloth.material);
+  const updateWing = wingSurface(canopy, point, cloth.material, world);
   const display = instrument(body, fabric, world);
   const cords = suspensionCords();
   const torso = new T.Group(),
@@ -174,7 +163,15 @@ export function glider(scene: T.Scene, world: Terrain) {
       ratio: number,
     ) => {
       const from = new T.Vector3();
-      const update = bridle(scene, cord, tabs, turn, ratio, updateWing.anchor);
+      const update = bridle(
+        scene,
+        cord,
+        tabs,
+        turn,
+        ratio,
+        updateWing.anchor,
+        world,
+      );
       lines.push((s) => {
         from.copy(start).applyMatrix4(body.matrixWorld);
         update(s, from, canopy.matrixWorld);
@@ -232,9 +229,6 @@ export function glider(scene: T.Scene, world: Terrain) {
     body.quaternion.copy(harness(s));
     canopy.position.copy(xyz(s.wing));
     canopy.quaternion.copy(attitude(s));
-    if (s.launch) inverse.copy(canopy.quaternion).invert();
-    const scale = scaleWing(s.fill);
-    canopy.scale.set(scale.x, scale.y, scale.z);
     torso.visible = !first;
     cloth.update(s);
     const mesh = updateWing(s);
