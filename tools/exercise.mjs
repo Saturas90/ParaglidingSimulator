@@ -1,6 +1,7 @@
 /* global requestAnimationFrame, window, document, CanvasRenderingContext2D, KeyboardEvent */
 import { writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
+import { limit } from "./limits.mjs";
 
 // Check the totals after the game has reopened with the same local profile.
 export async function savedProgress(page) {
@@ -17,19 +18,23 @@ export async function savedProgress(page) {
   await page.mouse.up();
   assert.equal(await page.locator(".waypoint").count(), count);
   await page.locator('[data-action="logbook"]').click();
-  await page.locator(".route-history [data-load]").waitFor({ timeout: 10000 });
+  await page
+    .locator(".route-history [data-load]")
+    .waitFor({ timeout: limit(10000) });
   assert.equal(await page.locator(".route-history tbody tr").count(), 1);
   await page.locator('[data-action="menu"]').click();
   await page.locator('[data-action="training"]').click();
   await page.locator('[data-action="progress"]').click();
   const counts = page.locator(".comparison tbody tr:first-child td");
-  await counts.first().waitFor({ timeout: 10000 });
+  await counts.first().waitFor({ timeout: limit(10000) });
   assert.deepEqual(await counts.allTextContents(), ["1", "3"]);
   assert.equal(await page.locator('[data-action="comparison"]').count(), 0);
 }
 export async function exercise(page, build) {
   const click = (name) =>
-    page.locator('[data-action="' + name + '"]').click({ timeout: 15000 });
+    page
+      .locator('[data-action="' + name + '"]')
+      .click({ timeout: limit(15000) });
   const key = (code) => page.keyboard.press(code);
   const snap = async (label) => {
     await page.evaluate(
@@ -44,8 +49,12 @@ export async function exercise(page, build) {
       path: "test-results/" + build + "-" + label + ".png",
     });
   };
-  await page.locator('[data-action="flight"]').waitFor({ timeout: 15000 });
-  await page.locator(".loading").waitFor({ state: "detached", timeout: 15000 });
+  await page
+    .locator('[data-action="flight"]')
+    .waitFor({ timeout: limit(15000) });
+  await page
+    .locator(".loading")
+    .waitFor({ state: "detached", timeout: limit(15000) });
   await snap("menu");
   const graphics = page.locator(".graphics-open");
   const options = page.locator("#graphics select");
@@ -164,7 +173,9 @@ export async function exercise(page, build) {
   await page.evaluate(() => {
     delete window.navigator.getGamepads;
   });
-  await page.locator('[data-action="resume"]').waitFor({ timeout: 5000 });
+  await page
+    .locator('[data-action="resume"]')
+    .waitFor({ timeout: limit(5000) });
   assert.match(await page.locator(".pad-open").innerText(), /disconnected/);
   await click("resume");
   await key("h");
@@ -207,7 +218,7 @@ export async function exercise(page, build) {
   await page
     .locator(".pad-motion")
     .filter({ hasText: "Device 5 · Axis 0" })
-    .waitFor({ timeout: 5000 });
+    .waitFor({ timeout: limit(5000) });
   await page.evaluate(() => {
     window.navigator.getGamepads()[4].axes[0] = -0.55;
   });
@@ -235,7 +246,9 @@ export async function exercise(page, build) {
   await page.evaluate(() => {
     window.navigator.getGamepads()[3] = null;
   });
-  await page.locator('[data-action="resume"]').waitFor({ timeout: 5000 });
+  await page
+    .locator('[data-action="resume"]')
+    .waitFor({ timeout: limit(5000) });
   assert.match(await page.locator(".pad-open").innerText(), /USB disconnected/);
   await page.evaluate(() => {
     delete window.navigator.getGamepads;
@@ -273,7 +286,7 @@ export async function exercise(page, build) {
   await page.waitForFunction(
     () => parseInt(document.querySelector(".disturbance output").value) < 55,
     undefined,
-    { timeout: 10000 },
+    { timeout: limit(10000) },
   );
   const pull = Number(await slider.inputValue());
   assert(pull < -0.5 && pull > -0.7);
@@ -366,7 +379,9 @@ export async function exercise(page, build) {
   await snap("approach");
   await key("t");
   await key("t");
-  await page.locator('[data-action="restart"]').waitFor({ timeout: 24000 });
+  await page
+    .locator('[data-action="restart"]')
+    .waitFor({ timeout: limit(24000) });
   await snap("result");
   await click("restart");
   await page.locator('[data-action="view"]').waitFor();
