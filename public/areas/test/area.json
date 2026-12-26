@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "id": "test",
+  "version": 1,
+  "name": "Valley Lab",
+  "origin": {
+    "lat": 48,
+    "lon": 9
+  },
+  "datum": "synthetic MSL",
+  "water": [],
+  "task": {
+    "id": "diamond",
+    "version": 1,
+    "polygon": [
+      [
+        0,
+        32
+      ],
+      [
+        32,
+        0
+      ],
+      [
+        0,
+        -32
+      ],
+      [
+        -32,
+        0
+      ]
+    ]
+  },
+  "scenarios": {
+    "flight": {
+      "at": [
+        -550,
+        -200
+      ],
+      "altitude": 300,
+      "heading": 70
+    },
+    "approach": {
+      "at": [
+        0,
+        -170
+      ],
+      "altitude": 220,
+      "heading": 0
+    }
+  },
+  "sources": [
+    {
+      "title": "Synthetic plateau",
+      "license": "Project fixture",
+      "resolution": "1000 m"
+    }
+  ],
+  "grids": [
+    {
+      "x": -2000,
+      "y": -2000,
+      "step": 1000,
+      "nx": 5,
+      "ny": 5,
+      "samples": [
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+node_modules/
+dist/
+dist-desktop/
+release/
+raw/
+.gate-logs/
+.vite/
+*.log
+__pycache__/
+test-results/
+# Local design briefs and reference images
+/Codex-Startprompt-ParaglidingSimulator.md
+/docs/visual-references/

@@ -1,0 +1,131 @@
+{
+  "area": "monte-baldo",
+  "buildingsSha256": "a17f8f0d3b8897648eb6c4a017681a2cecb41b4696281eebcc782aad9c47876a",
+  "source": {
+    "title": "DB Topografico · LOTTO BIMA VERONA · UN_VOL · Regione del Veneto – L.R. n. 28/76 – Formazione della Carta Tecnica Regionale",
+    "license": "IODL 2.0",
+    "url": "https://idt2.regione.veneto.it/idt/downloader/download",
+    "version": "FUSO12 · DATA_CRE 2009-11-19 · DB Topografico 2.6"
+  },
+  "terms": "https://idt2.regione.veneto.it/condizioni_utilizzo_geoportale/",
+  "licenseText": "https://opendefinition.org/licenses-md/inreview/IODL-2.0/",
+  "specification": "https://idt2.regione.veneto.it/idt/download/layerDownload/downloadGeoDBT?lotto=LOTTO%20BIMA%20VERONA&rif=FUSO12&type=doc",
+  "raw": {
+    "file": "profiles-bima.zip",
+    "url": "https://idt2.regione.veneto.it/idt/download/layerDownload/downloadGeoDBT?lotto=LOTTO%20BIMA%20VERONA&rif=FUSO12&type=aree",
+    "sha256": "101463356f66ee6b0c10f83744497448c1c6f084f9027820697559794247adf7"
+  },
+  "checks": [
+    {
+      "id": "ven-1635274-1",
+      "volume": "20360",
+      "cm": 657
+    },
+    {
+      "id": "ven-1997272-1",
+      "volume": "25016",
+      "cm": 1474
+    },
+    {
+      "id": "ven-200725-1",
+      "volume": "50667",
+      "cm": 352
+    }
+  ],
+  "packageSha256": "2d9bf44eb0fdc6d5f3af836d662fe07e61f6c2f416d263aad7a6a37a34e6419e",
+  "expected": {
+    "candidates": 5916,
+    "volumes": 5001,
+    "multiple": 645,
+    "profiles": 3357
+  },
+  "excluded": {
+    "missing": [
+      "ven-1018494-1",
+      "ven-1324388-1",
+      "ven-1401611-1",
+      "ven-1435724-1",
+      "ven-1567871-1",
+      "ven-1652562-1",
+      "ven-2089991-1",
+      "ven-218095-1",
+      "ven-319248-1",
+      "ven-515958-1",
+      "ven-634827-1",
+      "ven-651367-1",
+      "ven-659846-1",
+      "ven-951038-1"
+    ],
+    "portico": [
+      "ven-1069107-1",
+      "ven-1239731-1",
+      "ven-1248384-1",
+      "ven-1307628-1",
+      "ven-13144-1",
+      "ven-1315760-1",
+      "ven-132813-1",
+      "ven-1359181-1",
+      "ven-1375795-1",
+      "ven-1392981-1",
+      "ven-1401601-1",
+      "ven-1453500-1",
+      "ven-1478481-1",
+      "ven-1478486-1",
+      "ven-1533164-1",
+      "ven-1609583-1",
+      "ven-1635246-1",
+      "ven-1644015-1",
+      "ven-1652625-1",
+      "ven-1652631-1",
+      "ven-1777628-1",
+      "ven-1837091-1",
+      "ven-1902941-1",
+      "ven-1937675-1",
+      "ven-1946330-1",
+      "ven-1946331-1",
+      "ven-1946340-1",
+      "ven-1997262-1",
+      "ven-2098690-1",
+      "ven-2098696-1",
+      "ven-2115699-1",
+      "ven-218085-1",
+      "ven-218091-1",
+      "ven-225857-1",
+      "ven-234248-1",
+      "ven-276883-1",
+      "ven-293603-1",
+      "ven-310771-1",
+      "ven-336062-1",
+      "ven-395689-1",
+      "ven-421467-1",
+      "ven-481538-1",
+      "ven-591720-1",
+      "ven-634828-1",
+      "ven-64507-1",
+      "ven-693594-1",
+      "ven-693605-1",
+      "ven-804919-1",
+      "ven-813843-1",
+      "ven-839834-1",
+      "ven-891139-1",
+      "ven-907726-1",
+      "ven-916275-1",
+      "ven-925012-1",
+      "ven-993623-1"
+    ],
+    "underground": [
+      "ven-1060560-1",
+      "ven-1128731-1",
+      "ven-1583890-1",
+      "ven-2064965-1",
+      "ven-2081420-1",
+      "ven-2175642-1",
+      "ven-218093-1",
+      "ven-2183755-1",
+      "ven-336112-1",
+      "ven-438538-1",
+      "ven-865768-1"
+    ],
+    "ambiguous": ["ven-293605-1"]
+  }
+}

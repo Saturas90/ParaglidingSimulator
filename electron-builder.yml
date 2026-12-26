@@ -1,0 +1,30 @@
+appId: game.paraglidingsimulator.desktop
+directories:
+  output: release
+files:
+  - desktop/main.cjs
+  - desktop/protocol.cjs
+  - dist-desktop/index.html
+  - dist-desktop/assets/*.{js,css}
+  - dist-desktop/areas/*/area.json
+  - dist-desktop/areas/*/*.bin
+  - THIRD_PARTY_NOTICES.md
+asar: true
+electronLanguages: [de, en-US]
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  grantFileProtocolExtraPrivileges: false
+  onlyLoadAppFromAsar: true
+  enableEmbeddedAsarIntegrityValidation: true
+win:
+  signExecutable: false
+  requestedExecutionLevel: asInvoker
+portable:
+  # The 7z package is unpacked twice on every start, a zip only once.
+  useZip: true
+  artifactName: ParaglidingSimulator.exe
+  requestExecutionLevel: user
+  unpackDirName: false
+publish: null

@@ -1,0 +1,12 @@
+{
+  "area": "monte-baldo",
+  "sourceSha256": "999aa1a113b5458f719454a663553f54393333ea72fb45a661d6ada1a2da3a77",
+  "packageSha256": "872fda0edc5915f16990e415d282738a4eeac6a105c67b4492abc460e911a5a9",
+  "expected": {
+    "roofs": 2289,
+    "courtyards": 18,
+    "faces": 17390,
+    "nodes": 12847,
+    "bytes": 241260
+  }
+}

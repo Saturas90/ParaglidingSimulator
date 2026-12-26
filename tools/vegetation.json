@@ -1,0 +1,89 @@
+{
+  "area": "monte-baldo",
+  "origin": { "lat": 45.782167, "lon": 10.817833 },
+  "coverage": [-2000, -4500, 6000, 3500],
+  "source": {
+    "title": "DB Topografico · LOTTO BIMA VERONA · COMUNE, BOSCO, CL_AGR, ALBERO · Regione del Veneto – L.R. n. 28/76 – Formazione della Carta Tecnica Regionale",
+    "license": "IODL 2.0",
+    "url": "https://idt2.regione.veneto.it/idt/downloader/download",
+    "version": "FUSO12 · DATA_CRE 2009-11-19 · DB Topografico 2.6"
+  },
+  "terms": "https://idt2.regione.veneto.it/condizioni_utilizzo_geoportale/",
+  "licenseText": "https://opendefinition.org/licenses-md/inreview/IODL-2.0/",
+  "specification": "https://idt2.regione.veneto.it/idt/download/layerDownload/downloadGeoDBT?lotto=LOTTO%20BIMA%20VERONA&rif=FUSO12&type=doc",
+  "raw": {
+    "aree": {
+      "file": "profiles-bima.zip",
+      "url": "https://idt2.regione.veneto.it/idt/download/layerDownload/downloadGeoDBT?lotto=LOTTO%20BIMA%20VERONA&rif=FUSO12&type=aree",
+      "sha256": "101463356f66ee6b0c10f83744497448c1c6f084f9027820697559794247adf7"
+    },
+    "punti": {
+      "file": "trees-bima.zip",
+      "url": "https://idt2.regione.veneto.it/idt/download/layerDownload/downloadGeoDBT?lotto=LOTTO%20BIMA%20VERONA&rif=FUSO12&type=punti",
+      "sha256": "e7deb4dca30b152ae26269525ab7ff095a59c851d08b43c7b2546565074c4c5f"
+    }
+  },
+  "selection": "Malcesine COMUNE 1 (ISTAT 023045) within coverage. DBT 2.6 pp. 80–83. BOSCO_ESSZ 01 broadleaf, 0201 fir. CL_AGR_TY 04 olive, 01 vineyard. ALBERO_TY 02 isolated tree, species unknown.",
+  "repairedOliveIds": [
+    "2746",
+    "2788",
+    "2803",
+    "2817",
+    "2982",
+    "2990",
+    "3019",
+    "3336",
+    "3338",
+    "3341",
+    "3474",
+    "3634",
+    "3638"
+  ],
+  "checks": [
+    {
+      "id": "bosco-749-1",
+      "lon": 10.817473302976358,
+      "lat": 45.77937710456101
+    },
+    {
+      "id": "bosco-3125-1",
+      "lon": 10.877014386676308,
+      "lat": 45.776284463840405
+    },
+    {
+      "id": "cl-agr-2659-1",
+      "lon": 10.819265126379744,
+      "lat": 45.783499138007315
+    },
+    {
+      "id": "cl-agr-3403-1",
+      "lon": 10.818796948537667,
+      "lat": 45.77654612407024
+    },
+    {
+      "id": "albero-70972",
+      "lon": 10.820100803730256,
+      "lat": 45.78273718049009
+    },
+    {
+      "id": "albero-70449",
+      "lon": 10.855827454555993,
+      "lat": 45.77473548730308
+    }
+  ],
+  "packageSha256": "1098bc4db3ee5981cd768cba494b04a4376b6ae69eab000db8f2c6a080e6d64f",
+  "bytes": 2096865,
+  "expected": {
+    "wood": 235,
+    "fir": 1,
+    "olive": 811,
+    "vine": 5,
+    "disputed": 16,
+    "disputedCm2": 4469,
+    "parcels": 1065,
+    "trees": 5622,
+    "holes": 641,
+    "vertices": 98955,
+    "boundaryVertices": 417
+  }
+}

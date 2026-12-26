@@ -1,0 +1,84 @@
+name: Checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ">=24.14.0 <25"
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run areas
+      - run: npm run bench
+      - run: npm run build
+
+  importers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install rasterio==1.5.2 scipy==1.18.1 shapely==2.1.2 pyproj==3.7.2 pyshp==2.3.1 py_straight_skeleton==0.1.0 pillow==12.2.0 numpy==2.4.4
+      # The pattern also picks up tests added later.
+      - name: Run every tools/test_*.py
+        run: |
+          failed=0
+          for test in tools/test_*.py; do
+            echo "::group::$test"
+            python "$test" || { failed=1; echo "::error file=$test::$test failed"; }
+            echo "::endgroup::"
+          done
+          exit "$failed"
+
+  browser:
+    # The runners have no graphics card, and parts of the test run in real time.
+    # ubuntu-latest drew too slowly for them at full size, the Arm runner did not.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    env:
+      SOFTWARE_RENDERING: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ">=24.14.0 <25"
+          package-manager-cache: false
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # Without libegl1 Chromium quietly falls back to its slower renderer.
+      - run: sudo apt-get install -y --no-install-recommends libegl1 libegl-mesa0 libgl1-mesa-dri
+      - run: npm run build
+      # Shorter than the job, so that a stuck test still uploads its pictures.
+      - run: npm run test:browser
+        timeout-minutes: 30
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-test-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

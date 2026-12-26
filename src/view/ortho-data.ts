@@ -1,0 +1,104 @@
+import manifest from "../../tools/ortho.json";
+import { contains, type Terrain } from "../sim/area";
+
+export type OrthoData = {
+  coverage: number[];
+  width: number;
+  height: number;
+  pixels: Uint8Array<ArrayBuffer>;
+}[];
+
+async function verifiedCopy(bytes: ArrayBuffer, terrain: Terrain) {
+  if (bytes.byteLength !== manifest.bytes)
+    throw Error("Unexpected ortho package length");
+  const grid = terrain.grids.at(-1);
+  if (
+    terrain.area.id !== manifest.area ||
+    terrain.area.origin.lat !== manifest.origin.lat ||
+    terrain.area.origin.lon !== manifest.origin.lon ||
+    !grid
+  )
+    throw Error("Ortho does not match terrain");
+  // Hold a private snapshot across the digest and the asynchronous decodes.
+  const copy = bytes.slice(0);
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", copy));
+  const hash = Array.from(digest, (n) => n.toString(16).padStart(2, "0")).join(
+    "",
+  );
+  if (hash !== manifest.packageSha256)
+    throw Error("Unexpected ortho package content");
+  const view = new DataView(copy);
+  let end = 0;
+  for (const layer of manifest.layers) {
+    const { offset, bytes, width, height, step } = layer;
+    const [west, south, east, north] = layer.coverage;
+    if (
+      !contains(grid, west, south) ||
+      !contains(grid, east, north) ||
+      Math.abs(east - west - width * step) > 1e-8 ||
+      Math.abs(north - south - height * step) > 1e-8
+    )
+      throw Error("Ortho extent does not match terrain");
+    // Each WebP is one complete RIFF file with its own little-endian size.
+    if (offset !== end || view.getUint32(offset + 4, true) + 8 !== bytes)
+      throw Error("Invalid ortho layer boundary");
+    end += bytes;
+  }
+  if (end !== copy.byteLength) throw Error("Incomplete ortho layout");
+  return copy;
+}
+
+// Node validates the same pinned package without allocating a browser canvas.
+export async function verifyOrtho(bytes: ArrayBuffer, terrain: Terrain) {
+  await verifiedCopy(bytes, terrain);
+}
+
+async function decodeWebP(
+  bytes: Uint8Array<ArrayBuffer>,
+  width: number,
+  height: number,
+) {
+  const bitmap = await createImageBitmap(
+    new Blob([bytes], { type: "image/webp" }),
+    {
+      colorSpaceConversion: "none",
+      premultiplyAlpha: "none",
+    },
+  );
+  try {
+    if (bitmap.width !== width || bitmap.height !== height)
+      throw Error("Unexpected ortho dimensions");
+    const context = new OffscreenCanvas(width, height).getContext("2d", {
+      colorSpace: "srgb",
+    });
+    if (!context) throw Error("Ortho canvas unavailable");
+    // Row zero is already south. Preserve that order for the data texture.
+    context.drawImage(bitmap, 0, 0);
+    return new Uint8Array(
+      context.getImageData(0, 0, width, height).data.buffer,
+    );
+  } finally {
+    bitmap.close();
+  }
+}
+
+export async function readOrtho(
+  bytes: ArrayBuffer,
+  terrain: Terrain,
+  decode = decodeWebP,
+): Promise<OrthoData> {
+  const copy = await verifiedCopy(bytes, terrain);
+  const data: OrthoData = [];
+  for (const layer of manifest.layers) {
+    const { offset, bytes, coverage, width, height } = layer;
+    const pixels = await decode(
+      new Uint8Array(copy.slice(offset, offset + bytes)),
+      width,
+      height,
+    );
+    if (pixels.byteLength !== width * height * 4)
+      throw Error("Invalid ortho RGBA length");
+    data.push({ coverage: [...coverage], width, height, pixels });
+  }
+  return data;
+}
