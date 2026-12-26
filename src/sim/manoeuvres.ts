@@ -12,15 +12,18 @@ export const initialFlow = () => ({
   frontal: 0,
   spiral: 0,
   momentum: 0,
+  turned: 0,
   spin: 0,
   sat: 0,
 });
 
 // Reduced unsteady aerodynamics for the Lago profile. The steady polar
 // cannot describe a change of loading faster than the wing can settle.
-// A single hard pull in a wingover is no spiral yet.
+// A spiral has turned the same way for some time. Swings to alternating
+// sides in a wingover never add up to one.
 export const established = ({ flow, wingClass }: State) =>
-  clamp((flow.momentum / wings[wingClass].spiral - 0.3) / 0.1);
+  clamp((flow.momentum / wings[wingClass].spiral - 0.3) / 0.1) *
+  clamp(Math.abs(flow.turned) - 2.5);
 
 export function updateFlow(s: State, wind: Vec, speedFactor: number) {
   const { canopy: c, flow } = s;
@@ -78,7 +81,7 @@ export function updateFlow(s: State, wind: Vec, speedFactor: number) {
   const sustain =
     clamp((common - 0.48) / 0.12) *
     clamp((0.36 - horizontal) / 0.2) *
-    clamp((-air.z / trimSpeed - 0.3) / 0.1);
+    clamp((-air.z / trimSpeed - 0.25) / 0.15);
   const open =
     clamp((Math.min(s.inflation.left, s.inflation.right) - 0.8) / 0.15) *
     clamp((line.z - 0.65) / 0.25) *

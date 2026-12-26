@@ -10,6 +10,7 @@ import {
 } from "../src/sim/canopy";
 import { initial, step, type State } from "../src/sim/flight";
 import { hz, Keys } from "../src/sim/input";
+import { established } from "../src/sim/manoeuvres";
 import { dot, forward, rad, sub, v } from "../src/sim/math";
 import { frame, restore } from "../src/sim/session";
 
@@ -176,7 +177,8 @@ it("sinks with the difference between the brakes, from a thermal turn to a deep 
 });
 
 // Fourteen seconds of weight shift and inside brake with the ordinary keys,
-// then the given commands. In class A a held key pulls and holds.
+// then the given commands. In class A the pull is kept by tapping the key,
+// because its brakes open by themselves.
 function leave(
   wing: Wing,
   inside: number,
@@ -188,7 +190,7 @@ function leave(
   const s = initial(world, "flight", undefined, undefined, wing);
   s.pilot.p.z += 3000;
   s.wing.p.z += 3000;
-  const keys = new Keys();
+  const keys = new Keys(wing === "A");
   const pulled = side > 0 ? "right" : "left",
     other = side > 0 ? "left" : "right";
   const codes = side > 0 ? ["KeyE", "KeyD", "KeyA"] : ["KeyQ", "KeyA", "KeyD"];
@@ -208,8 +210,12 @@ function leave(
     height = 0;
   for (let i = 0; i < seconds * hz; i++) {
     if (i === (seconds - 4) * hz) height = s.pilot.p.z;
-    const held = others.map((key) =>
-      key === "weight" ? codes[0] : key === "inside" ? codes[1] : key,
+    const held = others.flatMap((key) =>
+      key === "weight"
+        ? [codes[0]]
+        : key === "inside"
+          ? pull(pulled, inside, codes[1])
+          : [key],
     );
     keys.held = new Set([...held, ...pull(other, outside, codes[2])]);
     step(s, keys.read(), world);
@@ -234,9 +240,8 @@ const ease = "Digit3",
 it.each(["A", "B", "C", "D"] as const)(
   "sinks less with some outside brake and stays in the spiral (class %s)",
   (wing) => {
-    // The simplified class A opens the brake when its key is released.
     const inside = wing === "A" ? ["inside"] : [];
-    const depth = wing === "A" ? 0.8 : 0.6;
+    const depth = wing === "A" ? 0.9 : 0.6;
     for (const weight of [["weight"], []]) {
       const { s, sink, before } = leave(wing, depth, 0.3, [
         ...inside,
@@ -256,6 +261,32 @@ it.each(["A", "B", "C", "D"] as const)(
   20_000,
 );
 
+it.each(["A", "B", "C", "D"] as const)(
+  "does not take swings to alternating sides for a spiral (class %s)",
+  (wing) => {
+    const s = initial(world, "flight", undefined, undefined, wing);
+    s.pilot.p.z += 3000;
+    s.wing.p.z += 3000;
+    let most = 0;
+    for (let i = 0; i < 20 * hz; i++) {
+      const side = Math.floor(i / (1.7 * hz)) % 2 ? -1 : 1;
+      const pull = i % (1.7 * hz) < 0.8 * hz ? 1 : 0;
+      step(
+        s,
+        {
+          left: side < 0 ? pull : 0,
+          right: side > 0 ? pull : 0,
+          weight: side * pull,
+          collapse: 0,
+        },
+        world,
+      );
+      most = Math.max(most, established(s));
+    }
+    expect(most).toBe(0);
+  },
+);
+
 it("climbs and surges when let go at once and does neither when eased off", () => {
   const slow = leave("B", 0.75, 0, slowly);
   // Counted down to 20 degrees of bank.
@@ -273,6 +304,8 @@ it("climbs and surges when let go at once and does neither when eased off", () =
   expect(steered.climb).toBeLessThan(10);
   expect(steered.surge).toBeGreaterThan(12);
   expect(steered.surge).toBeLessThan(45);
+  // At a moderate depth only the loosened pitch damping lets it surge.
+  expect(leave("B", 0.6, 0.3, [ease]).surge).toBeGreaterThan(9);
   const { left: a, right: b } = steered.s.inflation;
   expect(Math.min(a, b)).toBeGreaterThan(0.99);
 });

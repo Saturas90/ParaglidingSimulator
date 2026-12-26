@@ -81,6 +81,9 @@ export function updateRotation(
   const inner = way > 0 ? c.right : c.left;
   const outer =
     (way > 0 ? c.left : c.right) + 0.2 * Math.max(0, -way * c.weight);
+  // Radians turned one way, fading over about five seconds.
+  flow.turned += (s.yawRate - 0.2 * flow.turned) * dt;
+  if (Math.abs(flow.turned) < 1e-6) flow.turned = 0;
   const running = established(s);
   const build =
     0.75 * clamp((pull - 0.45) / 0.22) + 0.25 * clamp((pull - 0.68) / 0.2);
@@ -92,7 +95,9 @@ export function updateRotation(
         0.9 * outer,
     );
   const stay =
-    type.stay * clamp((flow.spiral - 0.4) / 0.1) * (1 - clamp(outer / 0.35));
+    Math.min(type.stay, flow.spiral) *
+    clamp((flow.spiral - 0.4) / 0.1) *
+    (1 - clamp(outer / 0.35));
   const spiral =
     Math.max(type.spiral * Math.max(build, carry), stay) *
     grip *
