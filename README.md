@@ -1,12 +1,12 @@
 # ParaglidingSimulator
 
-**Playable test version / Spielbare Testversion 0.37.2**
+**Playable test version / Spielbare Testversion 0.37.2** · [Play in the browser / Im Browser spielen](https://saturas90.github.io/ParaglidingSimulator/)
 
 Fly a paraglider over Lake Garda, find rising air around Monte Baldo and land manually on the landing field. Aerial imagery shows paths and olive groves on the slopes. Sunlight shines through the canopy.
 
-This test version is a game and is neither a certified simulator nor flight training. Scenery, weather and instruments are simplified and must not be used for real navigation. Solo play needs no account and personal flight data stays local. An online version and EXE download are not yet available.
+This test version is a game and is neither a certified simulator nor flight training. Scenery, weather and instruments are simplified and must not be used for real navigation. Solo play needs no account and personal flight data stays local. The online version needs a browser with WebGL 2 and graphics acceleration. An EXE download is not yet available.
 
-Fliege allein über den Gardasee, suche Aufwind am Monte Baldo und lande deinen Schirm selbst auf der Landewiese. Luftbilder zeigen Wege und Olivenhaine am Hang. Im Gegenlicht scheint die Sonne durch das Schirmtuch. Das Spiel ist eine Testversion und dient weder als zertifizierter Simulator noch als Flugausbildung. Gelände, Wetter und Instrumente sind vereinfacht und nicht für die reale Navigation geeignet. Du brauchst kein Konto, persönliche Flugdaten bleiben lokal. Eine Onlineversion und ein EXE-Download stehen noch aus.
+Fliege allein über den Gardasee, suche Aufwind am Monte Baldo und lande deinen Schirm selbst auf der Landewiese. Luftbilder zeigen Wege und Olivenhaine am Hang. Im Gegenlicht scheint die Sonne durch das Schirmtuch. Das Spiel ist eine Testversion und dient weder als zertifizierter Simulator noch als Flugausbildung. Gelände, Wetter und Instrumente sind vereinfacht und nicht für die reale Navigation geeignet. Du brauchst kein Konto, persönliche Flugdaten bleiben lokal. Die Onlineversion braucht einen Browser mit WebGL 2 und aktivierter Grafikbeschleunigung. Ein EXE-Download steht noch aus.
 
 [Quick start / Schnellstart](#quick-start--schnellstart)
 
@@ -93,7 +93,7 @@ On Windows x64, run `npm run dist:win` in the cloned code folder after `npm ci`.
 **Fassatal (0.39.0)** — LiDAR-abgeleitete Gebäudehöhen und Vegetation ergänzen die Landschaft um Campitello, Col Rodella und Canazei. Dächer, Balkone und Baumpositionen bleiben Schätzungen. Wähle im Startmenü unter **Fluggebiet → Fassatal** den **Freiflug mit Thermik**. Du startest in der Luft südöstlich des Col Rodella und landest auf dem Spielziel Ischia bei Campitello. Für den freien Streckenflug gibt es eigene Vorlagen. Beim Gebietswechsel lädt das Spiel neu. Temporäre Ergebnisse sowie Grafik- und Geräteeinstellungen der laufenden Sitzung gehen dabei verloren. Das Gebiet lässt sich auch mit `?area=fassatal` öffnen. [Gebietsdaten und Grenzen](docs/area-data.md)
 
 **English**
-1. When a public build is released, open its browser link or download `ParaglidingSimulator.exe` for Windows x64 and double-click it. No account is intended to be required.
+1. Open the [online version](https://saturas90.github.io/ParaglidingSimulator/) in the browser. No account is required. Once an EXE is released, you can also download `ParaglidingSimulator.exe` for Windows x64 and double-click it.
 2. Choose **Ground launch**, **Start flight in the air** or **Practice landing**.
 3. Hold A/D to pull the left/right brake and 1/3 on the top number row to release each separately. Space pulls both and S releases both. Releasing a key holds the current brake setting. Hold Shift for finer adjustment. Pause or loss of focus clears the inputs. Orange shows brake input and the white marker shows the delayed wing response.
 4. Use Q/E for weight shift and drag to look. C switches camera, H HUD, V vario sound, G flight sounds, P/Escape pause, R restart, F centers view and T changes time scale. Adjust vario and flight sound volumes independently in the pause menu for the current session. Both continue with the HUD hidden and stop during pause. Wind follows airspeed, while line and canopy sounds respond to the simulated flight state.
@@ -121,7 +121,7 @@ On Windows x64, run `npm run dist:win` in the cloned code folder after `npm ci`.
 **Separate USB devices (0.17.0)** — Connect both brake handles and the independent weight sensor. Each must appear through the Gamepad API as a gamepad or joystick with an analog axis. Open **Gamepad / USB** and select **Separate USB devices**. Move each handle on its own and check **Last movement** for the device and axis numbers. Assign the inputs and capture both brake endpoints and all three weight positions. Check the preview and select **Use USB devices**. Device numbers can change after reconnecting, so check the preview again. The last combination is stored locally when possible. This path has been exercised with emulated controllers. Physical hardware and Windows acceptance remain open.
 
 **Deutsch**
-1. Sobald eine öffentliche Version freigegeben ist, den Browserlink öffnen oder `ParaglidingSimulator.exe` für Windows x64 herunterladen und doppelklicken. Ein Konto soll nicht erforderlich sein.
+1. Die [Onlineversion](https://saturas90.github.io/ParaglidingSimulator/) im Browser öffnen. Ein Konto ist nicht erforderlich. Sobald eine EXE veröffentlicht ist, kannst du auch `ParaglidingSimulator.exe` für Windows x64 herunterladen und doppelklicken.
 2. Wähle **Bodenstart**, **Flug starten · in der Luft** oder **Landung üben**.
 3. A/D halten, um die linke/rechte Bremse zu ziehen, und 1/3 in der oberen Zahlenreihe, um sie getrennt zu lösen. Leertaste zieht beide, S löst beide. Beim Loslassen bleibt der aktuelle Bremswert erhalten. Umschalt erlaubt feineres Dosieren. Pause oder Fokusverlust setzt die Eingaben zurück. Orange zeigt den Bremszug, der weiße Strich die verzögerte Kappenreaktion.
 4. Q/E steuern die Gewichtsverlagerung, mit gedrückter Maustaste umsehen. C Kamera, H HUD, V Varioton, G Fluggeräusche, P/Escape Pause, R Neustart, F Blick zentrieren, T Zeitraffer. Die Lautstärken von Vario und Fluggeräuschen lassen sich im Pausenmenü für die laufende Sitzung getrennt einstellen. Beide bleiben bei ausgeblendetem HUD hörbar und stoppen in der Pause. Wind folgt der Fahrt durch die Luft, Leinen und Schirm reagieren auf den simulierten Flugzustand.
@@ -179,7 +179,7 @@ To induce an asymmetric collapse in the game, hold J or L for left or right, or 
 
 Für einen asymmetrischen Klapper im Spiel J oder L für links oder rechts halten oder den HUD-Regler nutzen. Nach dem Loslassen auf die Füllung des Schirms und seine Reaktion auf weitere Eingaben achten.
 
-The controls and language switch are also available in the game. The Windows build is unsigned; SmartScreen may warn about a new or unsigned application. Keep system protections enabled. The browser requires WebGL 2 with graphics acceleration; the Windows test target is Windows 10/11 x64. No public download or live game link is available yet.
+The controls and language switch are also available in the game. The Windows build is unsigned; SmartScreen may warn about a new or unsigned application. Keep system protections enabled. The browser requires WebGL 2 with graphics acceleration; the Windows test target is Windows 10/11 x64. No public EXE download is available yet.
 
 Version 0.20.0 adds decorative trees, vines, young growth, low shrubs and short cypress rows to Monte Baldo. Their procedural positions are estimates. Plant placement keeps roads, village paths, visible facades, roof edges and bridges clear at every detail level. Shadows may cross paths. Flight collision and source data remain unchanged. Human acceptance is open.
 
@@ -215,4 +215,4 @@ The web build is written to `dist/`. The web build defaults to `/ParaglidingSimu
 
 ## Release procedure (only on explicit instruction)
 
-Enable GitHub Pages with Actions as source, set repository variable `VITE_BASE` if needed, and run the GitHub Pages workflow by hand on the default branch once its checks are green. Separately take the portable EXE and checksum from the Windows workflow or a local build and verify them, then create a public release with the exact EXE filename, checksum, version, license notices and signature status. Link only actual released files; the stable direct download path is `/releases/latest/download/ParaglidingSimulator.exe` appended to the repository URL. After release verify the game link and download in a logged-out session, including filename and checksum. The Pages site has only been built, never published, and no release has been made or verified.
+Enable GitHub Pages with Actions as source, set repository variable `VITE_BASE` if needed, and run the GitHub Pages workflow by hand on the default branch once its checks are green. Separately take the portable EXE and checksum from the Windows workflow or a local build and verify them, then create a public release with the exact EXE filename, checksum, version, license notices and signature status. Link only actual released files; the stable direct download path is `/releases/latest/download/ParaglidingSimulator.exe` appended to the repository URL. After release verify the game link and download in a logged-out session, including filename and checksum. The Pages site was first published on 2026-12-26. No release has been made or verified.
