@@ -19,6 +19,12 @@ it("follows three-dimensional airspeed even in a moving air mass", () => {
   const dive = flightMix({ ...trim, vario: -12 })!;
   expect(dive.wind.gain).toBeGreaterThan(cruise.wind.gain);
   expect(dive.wind.rate).toBeGreaterThan(cruise.wind.rate);
+  // A steep spiral is still louder and loads the lines more.
+  const spiral = flightMix({ ...trim, speed: 17, vario: -18, tension: 3.3 })!;
+  expect(spiral.wind.gain).toBeGreaterThan(1.3 * dive.wind.gain);
+  const turn = flightMix({ ...trim, speed: 17, vario: -18, tension: 2 })!;
+  expect(spiral.lines.gain).toBeGreaterThan(turn.lines.gain);
+  expect(spiral.lines.rate).toBe(turn.lines.rate);
 });
 
 it("loads and unloads the lines and responds to actual brake travel", () => {

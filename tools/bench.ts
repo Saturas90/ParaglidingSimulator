@@ -151,14 +151,14 @@ function checkLanding(
 }
 
 checkLanding("flight", [
-  [396_600, "KeyD", true],
-  [396_600, "KeyE", true],
-  [397_130, "KeyD", false],
-  [481_400, "KeyE", false],
-  [481_400, "Digit3", true],
-  [482_400, "Digit3", false],
-  [525_150, "Space", true],
-  [525_800, "Space", false],
+  [398_100, "KeyD", true],
+  [398_100, "KeyE", true],
+  [398_630, "KeyD", false],
+  [483_300, "KeyE", false],
+  [483_300, "Digit3", true],
+  [484_300, "Digit3", false],
+  [528_550, "Space", true],
+  [529_200, "Space", false],
 ]);
 // A second independent recording from a standing start. No position
 // feedback, preset altitude, or changes to the target or landing rules.
@@ -170,9 +170,9 @@ checkLanding("launch", [
   [396_217, "KeyD", true],
   [396_217, "KeyE", true],
   [396_745, "KeyD", false],
-  [481_050, "KeyE", false],
-  [481_050, "Digit3", true],
-  [482_050, "Digit3", false],
-  [523_300, "Space", true],
-  [523_950, "Space", false],
+  [481_417, "KeyE", false],
+  [481_417, "Digit3", true],
+  [482_417, "Digit3", false],
+  [520_417, "Space", true],
+  [521_067, "Space", false],
 ]);

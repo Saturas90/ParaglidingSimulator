@@ -38,11 +38,15 @@ export const profile = {
   weathercock: 0.25,
   // Leaving a spiral. Sink that the bank no longer needs becomes speed,
   // speed beyond the need of the bank becomes a climb, and the climb uses it
-  // up. Until that energy is gone, little of a pitch swing is lost.
+  // up. Until that energy fades, little of a pitch swing is lost. Brakes let
+  // go by more than ease at once make the wing snap out of the turn.
   pullOut: 3,
   zoom: 6,
   slowing: 4,
   loose: 0.95,
+  fade: 0.4,
+  ease: 0.4,
+  snap: 1,
   wingFraction: 0.23,
 };
 // Game classes of the same wing, not certified ratings. Travel is the part
@@ -181,7 +185,7 @@ export function suspension(s: State) {
     trim: 1 - share,
     // In a spiral the wing lies on its nose, the leading edge towards the
     // ground. Outside brake keeps it further from the vertical.
-    nose: -1.3 * s.flow.spiral ** 1.5 * (1 - share),
+    nose: -1.4 * s.flow.spiral ** 1.2 * (1 - share),
   };
 }
 export function wingPose(s: State) {

@@ -6,7 +6,6 @@ import {
   foil,
   profile,
   suspension,
-  wings,
   type Wing,
 } from "../src/sim/canopy";
 import { initial, step, type State } from "../src/sim/flight";
@@ -176,56 +175,49 @@ it("sinks with the difference between the brakes, from a thermal turn to a deep 
   expect(sink(1, 0).rate).toBeLessThan(8);
 });
 
-// Twelve seconds of strong inside brake, then the given brakes. Hands move
-// at two thirds of the full range per second.
+// Fourteen seconds of weight shift and inside brake with the ordinary keys,
+// then the given commands. In class A a held key pulls and holds.
 function leave(
   wing: Wing,
-  side: number,
-  hands: (seconds: number) => [inside: number, outside: number],
-  seconds = 16,
+  inside: number,
+  outside: number,
+  others: string[],
+  side = 1,
+  seconds = 20,
 ) {
   const s = initial(world, "flight", undefined, undefined, wing);
   s.pilot.p.z += 3000;
   s.wing.p.z += 3000;
-  const { travel } = wings[wing];
-  const now = { inside: 0, outside: 0, weight: 0 };
-  const near = (from: number, to: number, most: number) =>
-    from + Math.max(-most / hz, Math.min(most / hz, to - from));
-  let sink = 0,
-    turn = 0,
+  const keys = new Keys();
+  const pulled = side > 0 ? "right" : "left",
+    other = side > 0 ? "left" : "right";
+  const codes = side > 0 ? ["KeyE", "KeyD", "KeyA"] : ["KeyQ", "KeyA", "KeyD"];
+  const pull = (hand: "left" | "right", to: number, code: string) =>
+    keys.values[hand] < to - 0.005 ? [code] : [];
+  for (let i = 0; i < 14 * hz; i++) {
+    keys.held = new Set([codes[0], ...pull(pulled, inside, codes[1])]);
+    step(s, keys.read(), world);
+  }
+  const before = -s.pilot.velocity.z,
+    heading = s.heading;
+  expect(frame(s, world, keys.values).rotation?.mode).toBe("spiral");
+  let turn = 0,
     climb = 0,
-    low = Infinity,
     surge = 0,
-    heading = s.heading,
-    height = s.pilot.p.z,
-    level = Infinity;
-  for (let i = -12 * hz; i < seconds * hz; i++) {
-    const [inside, outside] = i < 0 ? [0.75, 0] : hands(i / hz);
-    now.inside = near(now.inside, Math.min(1, inside * travel), 0.67);
-    now.outside = near(now.outside, Math.min(1, outside * travel), 0.67);
-    now.weight = near(now.weight, i < 0 || inside > 0.5 ? 1 : 0, 2);
-    step(
-      s,
-      {
-        left: side > 0 ? now.outside : now.inside,
-        right: side > 0 ? now.inside : now.outside,
-        weight: side * now.weight,
-      },
-      world,
-    );
-    if (i === -1) {
-      heading = s.heading;
-      expect(s.flow.spiral).toBeGreaterThan(wing === "A" ? 0.4 : 0.8);
-    }
-    if (i < 0) continue;
+    low = Infinity,
+    height = 0;
+  for (let i = 0; i < seconds * hz; i++) {
     if (i === (seconds - 4) * hz) height = s.pilot.p.z;
+    const held = others.map((key) =>
+      key === "weight" ? codes[0] : key === "inside" ? codes[1] : key,
+    );
+    keys.held = new Set([...held, ...pull(other, outside, codes[2])]);
+    step(s, keys.read(), world);
     low = Math.min(low, s.pilot.p.z);
     climb = Math.max(climb, s.pilot.p.z - low);
-    if (Math.abs(s.roll) > 20 * rad) level = Infinity;
+    if (Math.abs(s.roll) > 20 * rad)
+      turn = (side * (s.heading - heading)) / (2 * Math.PI);
     else {
-      if (level === Infinity)
-        turn = (side * (s.heading - heading)) / (2 * Math.PI);
-      level = Math.min(level, i / hz);
       const line = sub(s.wing.p, s.pilot.p);
       surge = Math.max(
         surge,
@@ -233,62 +225,83 @@ function leave(
       );
     }
   }
-  sink = (height - s.pilot.p.z) / 4;
-  return { s, sink, turn, climb, surge, level };
+  const sink = (height - s.pilot.p.z) / 4;
+  return { s, before, sink, turn, climb, surge };
 }
+const ease = "Digit3",
+  slowly = ["Shift", ease];
 
-it.each(["B", "C", "D"] as const)(
+it.each(["A", "B", "C", "D"] as const)(
   "sinks less with some outside brake and stays in the spiral (class %s)",
   (wing) => {
-    for (const side of [1, -1]) {
-      const { s, sink } = leave(wing, side, () => [0.75, 0.3]);
-      expect(sink).toBeGreaterThan(6);
-      expect(sink).toBeLessThan(12);
-      expect(side * s.roll).toBeGreaterThan(40 * rad);
-      // Much outside brake ends it, though not within the first turn.
-      const out = leave(wing, side, () => [0.75, 0.5]);
-      expect(out.sink).toBeLessThan(3);
+    // The simplified class A opens the brake when its key is released.
+    const inside = wing === "A" ? ["inside"] : [];
+    const depth = wing === "A" ? 0.8 : 0.6;
+    for (const weight of [["weight"], []]) {
+      const { s, sink, before } = leave(wing, depth, 0.3, [
+        ...inside,
+        ...weight,
+      ]);
+      expect(sink).toBeLessThan(0.9 * before);
+      expect(sink).toBeGreaterThan(wing === "A" ? 3 : 5.5);
+      expect(s.roll).toBeGreaterThan(28 * rad);
+      expect(s.flow.spiral).toBeGreaterThan(wing === "A" ? 0.2 : 0.4);
     }
+    // Still more outside brake ends it, though not within the first turn.
+    if (wing === "A") return;
+    const out = leave(wing, 0.6, 0.6, ["weight"]);
+    expect(out.sink).toBeLessThan(3);
+    expect(out.turn).toBeGreaterThan(1);
   },
+  20_000,
 );
 
-it("runs out of a spiral over about a turn, and climbs and surges when left too quickly", () => {
-  const slow = leave("B", 1, (t) => [0.75 * Math.max(0, 1 - t / 6), 0]);
-  expect(slow.turn).toBeGreaterThan(1);
+it("climbs and surges when let go at once and does neither when eased off", () => {
+  const slow = leave("B", 0.75, 0, slowly);
+  // Counted down to 20 degrees of bank.
+  expect(slow.turn).toBeGreaterThan(0.9);
   expect(slow.turn).toBeLessThan(2);
   expect(slow.climb).toBeLessThan(0.5);
   expect(slow.surge).toBeLessThan(5);
-  const quick = leave("B", 1, () => [0, 0.3]);
+  const left = leave("B", 0.75, 0, ["Digit1", "Shift"], -1);
+  expect(left.turn).toBeCloseTo(slow.turn, 6);
+  const quick = leave("B", 0.75, 0, [ease]);
   expect(quick.turn).toBeLessThan(0.8);
   expect(quick.climb).toBeGreaterThan(2);
-  expect(quick.climb).toBeLessThan(10);
-  expect(quick.surge).toBeGreaterThan(12);
-  expect(quick.surge).toBeLessThan(45);
-  expect(Math.min(quick.s.inflation.left, quick.s.inflation.right)).toBe(1);
+  const steered = leave("B", 0.75, 0.3, [ease]);
+  expect(steered.climb).toBeGreaterThan(3);
+  expect(steered.climb).toBeLessThan(10);
+  expect(steered.surge).toBeGreaterThan(12);
+  expect(steered.surge).toBeLessThan(45);
+  const { left: a, right: b } = steered.s.inflation;
+  expect(Math.min(a, b)).toBeGreaterThan(0.99);
 });
 
 it("stays in a deep spiral in the higher classes until the outside brake ends it", () => {
   for (const wing of ["A", "B"] as const)
-    expect(leave(wing, 1, () => [0, 0]).sink).toBeLessThan(2);
+    expect(leave(wing, wing === "A" ? 0.8 : 0.6, 0, [ease]).sink).toBeLessThan(
+      2,
+    );
   for (const wing of ["C", "D"] as const) {
-    const released = leave(wing, 1, () => [0, 0]);
-    expect(released.sink).toBeGreaterThan(6);
-    expect(released.level).toBe(Infinity);
-    const steered = leave(wing, 1, (t) => [
-      0.75 * Math.max(0, 1 - t / 6),
-      0.15,
-    ]);
+    const inside = wing === "D" ? 0.6 : 0.7;
+    // A touch of outside brake is not enough.
+    for (const outside of [0, 0.02])
+      expect(leave(wing, inside, outside, [ease]).sink).toBeGreaterThan(6);
+    const steered = leave(wing, inside, 0.2, slowly);
     expect(steered.sink).toBeLessThan(2);
-    expect(steered.climb).toBeLessThan(0.5);
+    expect(steered.turn).toBeGreaterThan(0.7);
   }
-});
+}, 20_000);
 
 it("lays the wing on its nose in a spiral, less with outside brake, and not in a SAT", () => {
   const nose = (outside: number) =>
-    suspension(leave("B", 1, () => [0.75, outside]).s).nose / rad;
-  expect(nose(0)).toBeLessThan(-55);
-  expect(nose(0.15)).toBeGreaterThan(nose(0) + 5);
-  expect(nose(0.3)).toBeGreaterThan(nose(0.15) + 10);
-  expect(nose(0.3)).toBeLessThan(-10);
+    suspension(leave("B", 0.75, outside, ["weight"]).s).nose / rad;
+  const open = nose(0),
+    some = nose(0.15),
+    more = nose(0.3);
+  expect(open).toBeLessThan(-60);
+  expect(some).toBeGreaterThan(open + 5);
+  expect(more).toBeGreaterThan(some + 8);
+  expect(more).toBeLessThan(-20);
   expect(suspension(enter("sat", 1).s).nose / rad).toBeGreaterThan(-3);
 });

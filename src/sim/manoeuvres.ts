@@ -1,4 +1,4 @@
-import { profile } from "./canopy";
+import { profile, wings } from "./canopy";
 import { effectiveArea } from "./collapse";
 import type { State } from "./flight";
 import { dt } from "./input";
@@ -19,7 +19,8 @@ export const initialFlow = () => ({
 // Reduced unsteady aerodynamics for the Lago profile. The steady polar
 // cannot describe a change of loading faster than the wing can settle.
 // A single hard pull in a wingover is no spiral yet.
-export const established = (momentum: number) => clamp((momentum - 0.25) / 0.2);
+export const established = ({ flow, wingClass }: State) =>
+  clamp((flow.momentum / wings[wingClass].spiral - 0.3) / 0.1);
 
 export function updateFlow(s: State, wind: Vec, speedFactor: number) {
   const { canopy: c, flow } = s;
@@ -56,7 +57,7 @@ export function updateFlow(s: State, wind: Vec, speedFactor: number) {
   flow.trimBrake += (common - flow.trimBrake) * dt;
   // Rotating at speed, a wing answers the outside brake with less bank
   // before it can swing over to the other side.
-  const calm = 1 - established(flow.momentum);
+  const calm = 1 - established(s);
   const surge =
     (common - flow.trimBrake) *
     calm *
@@ -77,7 +78,7 @@ export function updateFlow(s: State, wind: Vec, speedFactor: number) {
   const sustain =
     clamp((common - 0.48) / 0.12) *
     clamp((0.36 - horizontal) / 0.2) *
-    clamp((-air.z / trimSpeed - 0.25) / 0.15);
+    clamp((-air.z / trimSpeed - 0.3) / 0.1);
   const open =
     clamp((Math.min(s.inflation.left, s.inflation.right) - 0.8) / 0.15) *
     clamp((line.z - 0.65) / 0.25) *

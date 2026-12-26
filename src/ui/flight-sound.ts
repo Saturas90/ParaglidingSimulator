@@ -54,7 +54,7 @@ export function flightMix(s: Frame, previous?: Frame) {
         Math.sqrt(load / 2) *
         fill *
         (0.72 + 0.28 * brake),
-      rate: 0.65 + 0.75 * air + 0.48 * load + 0.22 * brake,
+      rate: 0.65 + 0.75 * air + 0.48 * Math.min(load, 2) + 0.22 * brake,
       pan: 0.4 * (steer + right - left),
     },
     fabric: {

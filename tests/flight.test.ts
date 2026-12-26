@@ -54,7 +54,7 @@ describe("flight mechanics", () => {
     expect(sub(base.wing.p, base.pilot.p).z).toBeLessThan(6);
     fly(base, 5);
     expect(Math.abs(base.roll)).toBeLessThan(0.02);
-    expect(start.z - base.pilot.p.z).toBeCloseTo(43.5, 0);
+    expect(start.z - base.pilot.p.z).toBeCloseTo(45.2, 0);
   });
   it("uses the air mass once and responds to a local updraft", () => {
     const base = initial(level, "flight"),
@@ -73,8 +73,8 @@ describe("flight mechanics", () => {
     let maxJump = 0,
       maxSpeed = 0;
     // Spiral down over the meadow, glide clear and land with both brakes.
-    const turn = 386 * hz;
-    const release = turn + 12290;
+    const turn = 396 * hz;
+    const release = turn + 11192;
     for (let i = 0; i < 700 * hz && !s.finished; i++) {
       const before = s.pilot.p;
       step(
@@ -83,7 +83,7 @@ describe("flight mechanics", () => {
           ? neutral()
           : i < release
             ? right
-            : i < release + 4240
+            : i < release + 5150
               ? neutral()
               : pull,
         w,
@@ -96,7 +96,7 @@ describe("flight mechanics", () => {
     expect(s.finished).toBe(true);
     expect(score(s.pilotHit!, w.area.task.polygon)).toMatchObject({
       result: "landed",
-      offset: expect.closeTo(7.1, 0),
+      offset: expect.closeTo(22.3, 0),
     });
   });
 });

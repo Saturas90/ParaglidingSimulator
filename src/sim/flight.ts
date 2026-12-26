@@ -137,7 +137,7 @@ function aerodynamic(s: State, input: Controls, wind: Vec, windBank: number) {
   const brake = (c.left * left + c.right * right) / 2,
     steer = c.right * right - c.left * left;
   // An established spiral holds its bank whatever the brakes do.
-  const settled = established(s.flow.momentum);
+  const settled = established(s);
   const rollDemand = clamp(
     (0.3 * steer + 0.35 * steer ** 3 + 0.33 * c.weight) *
       (1 - 0.6 * spiral * settled) +
@@ -307,7 +307,7 @@ function integrate(s: State, input: Controls, wind: Vec, windBank: number) {
       Math.max(
         0.95 * s.flow.transfer * (1 - Math.abs(s.flow.sat)),
         0.25 * Math.abs(s.flow.sat),
-        profile.loose * established(s.flow.momentum),
+        profile.loose * established(s),
       ));
   const damping =
     s.tension > 0

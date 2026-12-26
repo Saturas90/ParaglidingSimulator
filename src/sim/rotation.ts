@@ -72,20 +72,27 @@ export function updateRotation(
 
   // A held, moderate to strong one-sided pull tightens over one or two
   // turns. How far depends on the difference between the two brakes. Once
-  // rotating, the spiral carries on by itself: outside brake makes it
-  // shallower, and it runs out over further turns after the release. A wing
+  // rotating, the spiral carries on: the inside brake holds it and outside
+  // brake makes it shallower, until there is too little left of it. A wing
   // of a higher class stays in a deep one until the pilot steers against it.
   const type = wings[s.wingClass];
   const way = Math.sign(s.yawRate);
   const pull = way * difference + 0.08 * way * c.weight;
-  const against = clamp(-pull / 0.25);
-  const outer = way > 0 ? c.left : c.right;
-  const steered = clamp((outer + 0.3 * Math.max(0, -way * c.weight)) / 0.35);
-  const running = established(flow.momentum);
+  const inner = way > 0 ? c.right : c.left;
+  const outer =
+    (way > 0 ? c.left : c.right) + 0.2 * Math.max(0, -way * c.weight);
+  const running = established(s);
   const build =
     0.75 * clamp((pull - 0.45) / 0.22) + 0.25 * clamp((pull - 0.68) / 0.2);
-  const carry = running * clamp((pull - 0.22) / 0.68);
-  const stay = type.stay * clamp((flow.spiral - 0.5) / 0.1) * (1 - steered);
+  const carry =
+    running *
+    clamp(
+      0.75 * clamp((inner - 0.1) / 0.5) +
+        0.25 * clamp((inner - 0.68) / 0.2) -
+        0.9 * outer,
+    );
+  const stay =
+    type.stay * clamp((flow.spiral - 0.4) / 0.1) * (1 - clamp(outer / 0.35));
   const spiral =
     Math.max(type.spiral * Math.max(build, carry), stay) *
     grip *
@@ -93,16 +100,21 @@ export function updateRotation(
     (1 - Math.abs(flow.sat)) *
     clamp((Math.abs(s.yawRate) - 0.18) / 0.25) *
     clamp((along / speed - 0.8 + 0.25 * running) / 0.15);
+  // Eased off gradually it runs out slowly. Let go at once, or steered
+  // against, the wing rolls out fast and keeps its speed.
+  const abrupt = clamp((flow.spiral - spiral - profile.ease) / 0.3);
+  const fall = 1.1 + (0.12 + profile.snap * abrupt - 1.1) * running;
   flow.spiral +=
     (spiral - flow.spiral) *
     dt *
     (spiral > flow.spiral
       ? 0.3
-      : 1.1 -
-        (0.88 - 0.8 * against) * running +
-        2 * (Math.abs(flow.sat) + Math.abs(flow.spin)));
+      : fall + 2 * (Math.abs(flow.sat) + Math.abs(flow.spin)));
   // Its speed outlasts the bank when the pilot leaves it too quickly.
-  flow.momentum = Math.max(flow.spiral, flow.momentum * (1 - 0.4 * dt));
+  flow.momentum = Math.max(
+    flow.spiral,
+    flow.momentum * (1 - profile.fade * dt),
+  );
   if (flow.momentum < 1e-6) flow.momentum = 0;
   if (!spiral && flow.spiral < 1e-6) flow.spiral = 0;
 }
