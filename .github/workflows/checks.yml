@@ -74,8 +74,9 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      # Without libegl1 Chromium quietly falls back to its slower renderer.
       - if: matrix.software
-        run: sudo apt-get install -y --no-install-recommends libegl-mesa0 libgl1-mesa-dri
+        run: sudo apt-get install -y --no-install-recommends libegl1 libegl-mesa0 libgl1-mesa-dri
       - run: npm run build
       - run: npm run test:browser
       - if: ${{ !cancelled() }}

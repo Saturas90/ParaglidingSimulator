@@ -772,6 +772,10 @@ export async function exercise(page, build) {
           result: document.querySelector(".panel")?.innerText,
         });
       }
+      // The game gives up on its local storage after three seconds. Let it save
+      // each flight before drawing on, which can take longer without a graphics
+      // card.
+      const saved = () => new Promise((resolve) => setTimeout(resolve, 1000));
       const choose = (name) => {
         const click = new window.MouseEvent("click", { bubbles: true });
         Object.defineProperty(click, "timeStamp", { value: now });
@@ -783,6 +787,7 @@ export async function exercise(page, build) {
       choose("planner");
       choose("flyRoute");
       display(400000);
+      await saved();
       if (!document.querySelector('[data-result="success"]'))
         throw Error("Open route missed");
       const plan = document.querySelector(".route-result tbody").innerText;
@@ -801,6 +806,7 @@ export async function exercise(page, build) {
           throw Error("Wrong centring aid in exercise");
         panel = undefined;
         display(26000);
+        await saved();
         if (!document.querySelector('[data-trial="' + mode + '"]'))
           throw Error("No timed score");
       }
@@ -821,7 +827,9 @@ export async function exercise(page, build) {
       now += 90000;
       key("KeyE");
       key("KeyR");
+      await saved();
       display(90000);
+      await saved();
       if (sameScores()) throw Error("New attempt missing");
       const attempts = document.querySelector('[data-trial="plain"]');
       if (attempts.length !== 3)
