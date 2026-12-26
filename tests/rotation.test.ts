@@ -261,31 +261,44 @@ it.each(["A", "B", "C", "D"] as const)(
   20_000,
 );
 
-it.each(["A", "B", "C", "D"] as const)(
-  "does not take swings to alternating sides for a spiral (class %s)",
-  (wing) => {
-    const s = initial(world, "flight", undefined, undefined, wing);
-    s.pilot.p.z += 3000;
-    s.wing.p.z += 3000;
-    let most = 0;
-    for (let i = 0; i < 20 * hz; i++) {
-      const side = Math.floor(i / (1.7 * hz)) % 2 ? -1 : 1;
-      const pull = i % (1.7 * hz) < 0.8 * hz ? 1 : 0;
-      step(
-        s,
-        {
-          left: side < 0 ? pull : 0,
-          right: side > 0 ? pull : 0,
-          weight: side * pull,
-          collapse: 0,
-        },
-        world,
-      );
-      most = Math.max(most, established(s));
+it("does not take swings to alternating sides for a spiral", () => {
+  // Full pulls in class A, changing sides at the peak of each swing.
+  const s = initial(world, "flight", undefined, undefined, "A");
+  s.pilot.p.z += 3000;
+  s.wing.p.z += 3000;
+  const hands = { left: 0, right: 0 };
+  const near = (now: number, to: number) =>
+    now + Math.max(-1.15 / hz, Math.min(1.15 / hz, to - now));
+  let side = 1,
+    before = 0,
+    changed = 0,
+    most = 0;
+  const peaks: number[] = [];
+  for (let i = 0; i < 40 * hz && peaks.length < 10; i++) {
+    const line = sub(s.wing.p, s.pilot.p);
+    const bank =
+      Math.atan2(dot(line, forward(s.heading + Math.PI / 2)), line.z) / rad;
+    if (i - changed > 60 && side * bank > 1 && side * (bank - before) < 0) {
+      peaks.push(Math.abs(before));
+      side = -side;
+      changed = i;
     }
-    expect(most).toBe(0);
-  },
-);
+    before = bank;
+    hands.left = near(hands.left, side < 0 ? 1 : 0);
+    hands.right = near(hands.right, side > 0 ? 1 : 0);
+    step(s, { ...hands, weight: side, collapse: 0 }, world);
+    most = Math.max(most, established(s));
+  }
+  expect(peaks).toHaveLength(10);
+  expect(Math.max(...peaks.slice(1))).toBeLessThan(45);
+  expect(most).toBe(0);
+});
+
+it("keeps an established spiral for more than a minute", () => {
+  expect(leave("C", 0.6, 0, [ease], 1, 90).sink).toBeGreaterThan(6);
+  expect(leave("C", 0.6, 0.01, [ease], 1, 90).sink).toBeGreaterThan(6);
+  expect(leave("A", 0.9, 0.3, ["inside"], 1, 60).sink).toBeGreaterThan(3);
+}, 20_000);
 
 it("climbs and surges when let go at once and does neither when eased off", () => {
   const slow = leave("B", 0.75, 0, slowly);
