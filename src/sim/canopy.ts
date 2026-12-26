@@ -3,7 +3,7 @@ import { clamp, unit, v, type Vec } from "./math";
 import type { State } from "./flight";
 export const profile = {
   id: "lago-a",
-  version: 6,
+  version: 7,
   massRange: [70, 105],
   span: 10.8,
   chord: 2.9,
@@ -18,12 +18,19 @@ export const profile = {
   rollDamping: 3.15,
   pitchSpring: 6,
   pitchDamping: 3.1,
-  // Swinging fore and aft dies away over a few cycles. Swinging sideways
-  // meets the arched wing broadside, with drag growing with its speed.
-  pendulumDamping: 0.6,
+  // Swings die away over a few cycles. Swinging sideways meets the arched
+  // wing broadside, with drag growing with its speed.
+  settling: 0.6,
   sideDamping: 0.2,
+  // An open wing flies faster and settles sooner than a braked one. A pull
+  // on both sides keeps more of a pitch swing.
+  openRollSettling: 0.8,
+  openPitchSettling: 0.6,
+  brakedPitchSettling: 0.6,
+  // A wing surging ahead against pulled brakes is stopped by their drag.
+  surgeBrake: 40,
   // The same drag fore and aft limits how far a pitch swing can grow.
-  foreDamping: 0.17,
+  foreDamping: 0.12,
   // Part of a change of brake drag that tilts the lines. The rest slows
   // wing and pilot together, so a single pull starts only a small swing.
   brakeLeverage: 0.45,

@@ -235,7 +235,7 @@ it("builds a pitch swing slowly over many well timed pulls, while a single or mi
   const good = pump("good");
   expect(good[0]).toBeLessThan(30);
   for (let i = 1; i < 5; i++) expect(good[i]).toBeGreaterThan(good[i - 1]);
-  expect(good[5]).toBeGreaterThan(good[0] + 7);
+  expect(good[5]).toBeGreaterThan(good[0] + 6);
   expect(Math.max(...good)).toBeLessThan(60);
   const single = pump("single");
   expect(single[0]).toBeLessThan(20);
@@ -246,6 +246,61 @@ it("builds a pitch swing slowly over many well timed pulls, while a single or mi
   const last = (["A", "B", "C", "D"] as const).map((w) => pump("good", w)[5]);
   expect(last).toEqual([...last].sort((a, b) => a - b));
   expect(last[3]).toBeGreaterThan(last[0] + 15);
+});
+
+it("stops a pitch swing with one short, firm pull on both brakes as the wing surges ahead", () => {
+  const next = (wing: Wing, hold: number, delay = 0) => {
+    const s = high(wing),
+      pull = hands();
+    s.supportAxis = add(scale(forward(s.heading), -0.55), v(0, 0, 1), 0.835);
+    s.wing.p = add(s.pilot.p, unit(s.supportAxis), 6.5);
+    const peaks: number[] = [];
+    let start = Infinity,
+      before = swing(s).pitch,
+      direction = 1;
+    for (let i = 0; i < 8 * hz; i++) {
+      const on = i >= start && i < start + hold * hz;
+      step(s, pull(on ? 1 : 0, on ? 1 : 0), world);
+      const { pitch } = swing(s);
+      if (start === Infinity && before < 0 && pitch >= 0)
+        start = i + delay * hz;
+      if (direction * (pitch - before) < 0) {
+        peaks.push(Math.abs(before));
+        direction = -direction;
+      }
+      before = pitch;
+    }
+    return peaks;
+  };
+  for (const wing of ["A", "B", "C", "D"] as const) {
+    const free = next(wing, 0),
+      caught = next(wing, 0.35),
+      late = next(wing, 0.35, 0.15);
+    expect(caught[0]).toBeLessThan(free[0] * 0.65);
+    expect(late[0]).toBeLessThan(free[0] * 0.95);
+    // The swing ends there instead of coming back.
+    expect(Math.max(...caught.slice(1), 0)).toBeLessThan(8);
+  }
+});
+
+it("settles a swing to one side within a few seconds once the brakes are open", () => {
+  for (const [wing, seconds] of [
+    ["A", 3],
+    ["B", 4],
+    ["C", 5],
+    ["D", 5.5],
+  ] as const) {
+    const s = high(wing),
+      right = forward(s.heading + Math.PI / 2);
+    s.supportAxis = add(scale(right, Math.sin(0.7)), v(0, 0, 1), Math.cos(0.7));
+    s.wing.p = add(s.pilot.p, s.supportAxis, 6.5);
+    let last = 0;
+    for (let i = 0; i < 15 * hz; i++) {
+      step(s, neutral(), world);
+      if (Math.abs(swing(s).roll) > 5) last = i / hz;
+    }
+    expect(last).toBeLessThan(seconds);
+  }
 });
 
 // Steer to the other side whenever the wing starts to swing back.

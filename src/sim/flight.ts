@@ -70,7 +70,7 @@ export function initial(
       );
   return {
     format: 1,
-    model: "lago/10",
+    model: "lago/11",
     area: ref(world.area),
     task: ref(world.area.task),
     profile: ref(profile),
@@ -219,11 +219,15 @@ function aerodynamic(s: State, input: Controls, wind: Vec, windBank: number) {
   const lift = manoeuvreForce(s, add(result, v(0, 0, g)), relative, g);
   return rotationForce(s, lift, air, relative.wingAir, g, speedFactor);
 }
+// The pull common to both sides. A little outside brake in a turn is none.
+const bothBrakes = ({ canopy: { left, right } }: State) =>
+  Math.max(0, 2 * Math.min(left, right) - Math.max(left, right));
 // External aerodynamic force acts on the wing. Internal damping acts in
 // opposite directions. A slack line transmits no impulse.
 function integrate(s: State, input: Controls, wind: Vec, windBank: number) {
   const { pilot, wing } = s,
     gravity = v(0, 0, -g);
+  const pulled = bothBrakes(s);
   let lift = aerodynamic(s, input, wind, windBank);
   if (s.pilotHit || s.wingHit) {
     const air = sub(wing.velocity, wind),
@@ -260,27 +264,40 @@ function integrate(s: State, input: Controls, wind: Vec, windBank: number) {
   const sideways = dot(swing, right);
   const along = add(swing, right, -sideways);
   const { damping: loss } = wings[s.wingClass];
+  const brake = bothBrakes(s);
+  const open = 1 - clamp(Math.max(s.canopy.left, s.canopy.right) / 0.35);
+  const both = clamp(brake / 0.35);
+  // Easing the brakes lets the wing go again before they are fully open.
+  const held = clamp(1 + (8 * (brake - pulled)) / dt);
+  // Out to one side the hands work against roll instead.
+  const level = clamp(1 - 2.5 * Math.abs(dot(n, right)));
+  const surge =
+    dot(swing, ahead) > 0 ? profile.surgeBrake * both * held * level : 0;
   // Air drag on the swinging wing grows with its speed.
   const drag = (loss * (1 - Math.abs(s.flow.sat))) / profile.trim;
+  const calm =
+    loss *
+    (1 -
+      Math.max(
+        0.95 * s.flow.transfer * (1 - Math.abs(s.flow.sat)),
+        0.25 * Math.abs(s.flow.sat),
+      ));
   const damping =
     s.tension > 0
       ? add(
-          add(
-            scale(
-              swing,
-              loss *
-                profile.pendulumDamping *
-                (1 -
-                  Math.max(
-                    0.95 * s.flow.transfer * (1 - Math.abs(s.flow.sat)),
-                    0.25 * Math.abs(s.flow.sat),
-                  )),
-            ),
+          scale(
             along,
-            drag * profile.foreDamping * length(along),
+            calm *
+              (profile.settling +
+                profile.openPitchSettling * open -
+                profile.brakedPitchSettling * both) +
+              drag * profile.foreDamping * length(along) +
+              surge * (1 - Math.abs(s.flow.sat)),
           ),
           right,
-          drag * profile.sideDamping * sideways * Math.abs(sideways),
+          (calm * (profile.settling + profile.openRollSettling * open) +
+            drag * profile.sideDamping * Math.abs(sideways)) *
+            sideways,
         )
       : v();
   // The common part leaves the motion of the combined mass unchanged.

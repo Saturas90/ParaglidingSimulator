@@ -96,7 +96,7 @@ describe("flight mechanics", () => {
     expect(s.finished).toBe(true);
     expect(score(s.pilotHit!, w.area.task.polygon)).toMatchObject({
       result: "landed",
-      offset: expect.closeTo(4.4, 0),
+      offset: expect.closeTo(0.4, 0),
     });
   });
 });

@@ -576,15 +576,13 @@ export async function exercise(page, build) {
         };
         // Only the lively class folds its nose when pumped this hard.
         select("flight", undefined, "D");
-        for (let i = 0; i < 3; i++) {
-          hold(92, "Space");
-          hold(92, "KeyS");
+        for (let i = 0; i < 4; i++) {
+          hold(110, "Space");
+          hold(110, "KeyS");
           if (i === 1) await capture("pitch", 105);
-          display(((i === 1 ? 45 : 150) * 1000) / 120);
+          if (i === 3) await capture("front", 127);
+          else display(((i === 1 ? 40 : 145) * 1000) / 120);
         }
-        key("Space");
-        await capture("front", 52);
-        key("Space", "keyup");
         select("launch");
         await capture("laid", 0);
         key("KeyW");
@@ -823,8 +821,8 @@ export async function exercise(page, build) {
       display(29000);
       for (const [direction, turn, glide] of [
         ["KeyE", 39700, 116750],
-        ["KeyQ", 41600, 111250],
-        ["KeyQ", 41150, 121000],
+        ["KeyQ", 41600, 111750],
+        ["KeyQ", 40550, 121500],
       ]) {
         key(direction);
         display(turn);

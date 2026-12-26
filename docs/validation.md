@@ -10,6 +10,12 @@ The following historical evidence is for version 0.1.0 from 2026-12-22 and is no
 
 For reproduction use the README commands and `npm run test:browser`, `node tools/windows.mjs`, `npm run bench`, `python tools/test_import.py` and `python tools/test_import_buildings.py`. CONTRIBUTING lists importer dependencies and commands. The development dependency audit reports 5 high and 5 moderate findings in the electron-builder dependency tree even after compatible `npm audit fix`; resolution remains open.
 
+## Version 0.37.1 settling and stopping a pitch swing
+
+The `lago/11` model with profile version 7 follows the owner's first test flight of 0.37.0, on class B and pitch only. The owner reported that swings to one side settled too slowly with the brakes open and that a firm pull in the forward surge did not stop pitching.
+
+Headless 120 Hz runs on class B: a 40 degree swing to one side falls below 5 degrees after about 3 s (0.37.0: 8 s) and one fore and aft after about 3 s (5 s). After five well timed pulls of about 32 degrees, a 0.3 s pull on both brakes as the wing passes overhead stops the surge near 10 degrees and the swing ends there; 0.15 s later it still stops near 20 degrees. Well timed pulls still build up from about 25 to 31 degrees. Brakes that stay pulled for a second push the wing back and start a new swing. Repeated flight feedback is still open.
+
 ## Version 0.37.0 pitch, wingover, spiral and wing classes
 
 The `lago/10` model with profile version 6 uses assumed game values, chosen from the owner's description of real behaviour. They are not measurements and no test flight is claimed.

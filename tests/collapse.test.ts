@@ -115,7 +115,7 @@ it("stays folded for a while after a long pull ends and reopens sooner with oppo
   for (const input of flight.inputs.slice(saved.tick)) step(copy, input, w);
   expect(copy).toEqual(flight.state);
   const reopen = (weight: number) =>
-    advance(restore(w, saved), 4, { ...neutral(), weight });
+    advance(restore(w, saved), 4.5, { ...neutral(), weight });
   expect(reopen(0).inflation.right).toBeLessThan(0.3);
   expect(reopen(-0.75).inflation.right).toBeGreaterThan(0.5);
   const branch = advance(restore(w, saved), 7, { ...neutral(), weight: -0.75 });
