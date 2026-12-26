@@ -220,14 +220,13 @@ function aerodynamic(s: State, input: Controls, wind: Vec, windBank: number) {
   return rotationForce(s, lift, air, relative.wingAir, g, speedFactor);
 }
 // The pull common to both sides. A little outside brake in a turn is none.
-const bothBrakes = ({ canopy: { left, right } }: State) =>
+const bothBrakes = ({ left, right }: Pick<Controls, "left" | "right">) =>
   Math.max(0, 2 * Math.min(left, right) - Math.max(left, right));
 // External aerodynamic force acts on the wing. Internal damping acts in
 // opposite directions. A slack line transmits no impulse.
 function integrate(s: State, input: Controls, wind: Vec, windBank: number) {
   const { pilot, wing } = s,
     gravity = v(0, 0, -g);
-  const pulled = bothBrakes(s);
   let lift = aerodynamic(s, input, wind, windBank);
   if (s.pilotHit || s.wingHit) {
     const air = sub(wing.velocity, wind),
@@ -264,15 +263,19 @@ function integrate(s: State, input: Controls, wind: Vec, windBank: number) {
   const sideways = dot(swing, right);
   const along = add(swing, right, -sideways);
   const { damping: loss } = wings[s.wingClass];
-  const brake = bothBrakes(s);
-  const open = 1 - clamp(Math.max(s.canopy.left, s.canopy.right) / 0.35);
-  const both = clamp(brake / 0.35);
-  // Easing the brakes lets the wing go again before they are fully open.
-  const held = clamp(1 + (8 * (brake - pulled)) / dt);
-  // Out to one side the hands work against roll instead.
+  const both = clamp(bothBrakes(s.canopy) / 0.35);
+  const open = 1 - clamp(Math.max(s.canopy.left, s.canopy.right) / 0.5);
+  // Drag of both brakes stops a wing surging ahead over the pilot. Behind,
+  // swinging back or out to one side it does not hold the wing.
   const level = clamp(1 - 2.5 * Math.abs(dot(n, right)));
+  // The trailing edge follows the lines at once, the airflow later.
+  const { travel } = wings[s.wingClass];
+  const firm = clamp(bothBrakes(input) / travel / 0.5);
+  const over = clamp(1 + dot(n, ahead) / 0.1);
   const surge =
-    dot(swing, ahead) > 0 ? profile.surgeBrake * both * held * level : 0;
+    dot(swing, ahead) > 0
+      ? profile.surgeBrake * firm * over * level * (1 - s.flow.separation)
+      : 0;
   // Air drag on the swinging wing grows with its speed.
   const drag = (loss * (1 - Math.abs(s.flow.sat))) / profile.trim;
   const calm =

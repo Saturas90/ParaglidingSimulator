@@ -30,7 +30,7 @@ export const profile = {
   // A wing surging ahead against pulled brakes is stopped by their drag.
   surgeBrake: 40,
   // The same drag fore and aft limits how far a pitch swing can grow.
-  foreDamping: 0.12,
+  foreDamping: 0.17,
   // Part of a change of brake drag that tilts the lines. The rest slows
   // wing and pilot together, so a single pull starts only a small swing.
   brakeLeverage: 0.45,

@@ -38,7 +38,7 @@ export function updateFlow(s: State, wind: Vec, speedFactor: number) {
   // fold the leading edge. Positive inlet pressure can open it again.
   const exposure = clamp((dot(line, forward(s.heading)) - 0.55) / 0.35);
   const adverse = clamp((dot(wingAir, line) / trimSpeed - 0.2) / 0.6);
-  const unload = clamp(1 - s.tension / 0.45);
+  const unload = clamp(1 - s.tension / 0.3);
   const opening =
     clamp(dot(wingAir, forward(s.heading)) / trimSpeed) *
     clamp(s.tension) *

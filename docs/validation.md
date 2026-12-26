@@ -14,7 +14,7 @@ For reproduction use the README commands and `npm run test:browser`, `node tools
 
 The `lago/11` model with profile version 7 follows the owner's first test flight of 0.37.0, on class B and pitch only. The owner reported that swings to one side settled too slowly with the brakes open and that a firm pull in the forward surge did not stop pitching.
 
-Headless 120 Hz runs on class B: a 40 degree swing to one side falls below 5 degrees after about 3 s (0.37.0: 8 s) and one fore and aft after about 3 s (5 s). After five well timed pulls of about 32 degrees, a 0.3 s pull on both brakes as the wing passes overhead stops the surge near 10 degrees and the swing ends there; 0.15 s later it still stops near 20 degrees. Well timed pulls still build up from about 25 to 31 degrees. Brakes that stay pulled for a second push the wing back and start a new swing. Repeated flight feedback is still open.
+Headless 120 Hz runs on class B: with open brakes a 40 degree swing to one side falls below 5 degrees after about 3 s (0.37.0: 8 s), with 20 to 30% brake held after about 4.5 to 6 s, and one fore and aft after about 3 s (5 s). After five well timed pulls to about 32 degrees, a pull of 0.3 to 0.5 s on both brakes as the wing passes overhead stops the surge near 8 degrees; started 0.15 s later it stops near 17 degrees. After 0.5 s a small swing of about 9 degrees follows. Brakes held for a second pull the wing back and start a new swing. Well timed pulls build up from about 22 to 31 degrees. A half folded by the disturbance keys reopens about half a second later against opposite weight than in 0.37.0. Repeated flight feedback is still open.
 
 ## Version 0.37.0 pitch, wingover, spiral and wing classes
 

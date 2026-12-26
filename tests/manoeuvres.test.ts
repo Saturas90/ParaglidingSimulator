@@ -235,7 +235,7 @@ it("builds a pitch swing slowly over many well timed pulls, while a single or mi
   const good = pump("good");
   expect(good[0]).toBeLessThan(30);
   for (let i = 1; i < 5; i++) expect(good[i]).toBeGreaterThan(good[i - 1]);
-  expect(good[5]).toBeGreaterThan(good[0] + 6);
+  expect(good[5]).toBeGreaterThan(good[0] + 7);
   expect(Math.max(...good)).toBeLessThan(60);
   const single = pump("single");
   expect(single[0]).toBeLessThan(20);
@@ -281,6 +281,34 @@ it("stops a pitch swing with one short, firm pull on both brakes as the wing sur
     // The swing ends there instead of coming back.
     expect(Math.max(...caught.slice(1), 0)).toBeLessThan(8);
   }
+});
+
+it("lets no swing linger while the brakes stay pulled", () => {
+  // Class B keeps the brakes where the pilot leaves them.
+  for (const brake of [0.1, 0.2, 0.3, 0.7])
+    for (const [axis, angle, seconds] of [
+      ["pitch", -0.5, 3],
+      ["pitch", 0.5, 3],
+      ["roll", 0.6, brake < 0.35 ? 6.5 : 11],
+    ] as const) {
+      const s = high(),
+        input = { ...neutral(), left: brake, right: brake };
+      for (let i = 0; i < 4 * hz; i++) step(s, input, world);
+      const side = forward(s.heading + (axis === "roll" ? Math.PI / 2 : 0));
+      s.supportAxis = add(
+        scale(side, Math.sin(angle)),
+        v(0, 0, 1),
+        Math.cos(angle),
+      );
+      s.wing.p = add(s.pilot.p, s.supportAxis, 6.5);
+      s.wing.velocity = s.pilot.velocity;
+      let last = 0;
+      for (let i = 0; i < 15 * hz; i++) {
+        step(s, input, world);
+        if (Math.abs(swing(s)[axis]) > 5) last = i / hz;
+      }
+      expect(last).toBeLessThan(seconds);
+    }
 });
 
 it("settles a swing to one side within a few seconds once the brakes are open", () => {
