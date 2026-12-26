@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { exercise, savedProgress } from "./exercise.mjs";
 import { trainerStorage } from "./trainer-storage.mjs";
 import { routeStorage } from "./route-storage.mjs";
-import { limit, software } from "./limits.mjs";
+import { halveResolution, limit, software } from "./limits.mjs";
 const base = process.env.VITE_BASE || "/ParaglidingSimulator/";
 const server = await preview({ base, preview: { host: "127.0.0.1", port: 0 } });
 const url = server.resolvedUrls.local[0];
@@ -50,6 +50,7 @@ try {
   monitor(page);
   await page.goto(url);
   await exercise(page, "web");
+  if (software) await context.addInitScript(halveResolution);
   console.log(resources);
   assert(resources.every((u) => u.startsWith(url)));
   assert.deepEqual(
@@ -74,6 +75,7 @@ try {
   const isolated = await browser.newPage({
     storageState: await context.storageState({ indexedDB: true }),
   });
+  if (software) await isolated.addInitScript(halveResolution);
   monitor(isolated);
   await isolated.goto(url);
   await savedProgress(isolated);

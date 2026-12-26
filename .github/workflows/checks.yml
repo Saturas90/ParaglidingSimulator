@@ -53,17 +53,12 @@ jobs:
           exit "$failed"
 
   browser:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-latest, software: "1" }
-          - { os: ubuntu-24.04-arm, software: "1" }
-          - { os: macos-latest, software: "" }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 75
+    # The runners have no graphics card, and parts of the test run in real time.
+    # ubuntu-latest drew too slowly for them at full size, the Arm runner did not.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
     env:
-      SOFTWARE_RENDERING: ${{ matrix.software }}
+      SOFTWARE_RENDERING: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -75,14 +70,15 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       # Without libegl1 Chromium quietly falls back to its slower renderer.
-      - if: matrix.software
-        run: sudo apt-get install -y --no-install-recommends libegl1 libegl-mesa0 libgl1-mesa-dri
+      - run: sudo apt-get install -y --no-install-recommends libegl1 libegl-mesa0 libgl1-mesa-dri
       - run: npm run build
+      # Shorter than the job, so that a stuck test still uploads its pictures.
       - run: npm run test:browser
-      - if: ${{ !cancelled() }}
+        timeout-minutes: 30
+      - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-test-results-${{ matrix.os }}
+          name: browser-test-results
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7

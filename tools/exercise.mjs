@@ -1,7 +1,7 @@
 /* global requestAnimationFrame, window, document, CanvasRenderingContext2D, KeyboardEvent */
 import { writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
-import { limit } from "./limits.mjs";
+import { halveResolution, limit, software } from "./limits.mjs";
 
 // Check the totals after the game has reopened with the same local profile.
 export async function savedProgress(page) {
@@ -85,6 +85,7 @@ export async function exercise(page, build) {
   assert.equal(await daylight.inputValue(), "evening");
   await quality.selectOption("high");
   assert.equal(await imageWidth(), full);
+  if (software) await page.evaluate(halveResolution);
   await daylight.selectOption("noon");
   await key("Escape");
   await click("wind");
@@ -283,14 +284,21 @@ export async function exercise(page, build) {
     bubbles: true,
   });
   await page.keyboard.up("e");
-  await page.waitForFunction(
-    () => parseInt(document.querySelector(".disturbance output").value) < 55,
+  // Read both sides in one picture. A side held in folds the whole wing after
+  // about four seconds, which can pass between two slow pictures.
+  const reading = await page.waitForFunction(
+    () => {
+      const fills = [...document.querySelectorAll(".disturbance output")].map(
+        (side) => side.value,
+      );
+      return parseInt(fills[0]) < 55 && fills;
+    },
     undefined,
     { timeout: limit(10000) },
   );
   const pull = Number(await slider.inputValue());
   assert(pull < -0.5 && pull > -0.7);
-  const fills = await page.locator(".disturbance output").allTextContents();
+  const fills = await reading.jsonValue();
   assert(parseInt(fills[0]) < 90 && fills[1] === "100%");
   await page.mouse.move(x + box.width, y);
   await page.mouse.up();
