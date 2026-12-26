@@ -293,7 +293,7 @@ function integrate(s: State, input: Controls, wind: Vec, windBank: number) {
             calm *
               (profile.settling +
                 profile.openPitchSettling * open -
-                profile.brakedPitchSettling * both) +
+                profile.brakedPitchSettling * both * (1 - s.flow.separation)) +
               drag * profile.foreDamping * length(along) +
               surge * (1 - Math.abs(s.flow.sat)),
           ),
