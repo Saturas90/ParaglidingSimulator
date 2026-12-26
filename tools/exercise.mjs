@@ -3,30 +3,34 @@ import { writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import lidar from "./fassa-lidar.json" with { type: "json" };
 import osm from "./fassa-osm.json" with { type: "json" };
+import { halveResolution, limit, software } from "./limits.mjs";
 
 // Enter from the existing progress page so the same check also runs in
 // the portable app with external connections disabled.
 export async function fassaFlight(page) {
   const click = (id) => page.locator(`[data-action="${id}"]`).click();
   const expectHud = (pattern) =>
-    page.evaluate(async (source) => {
-      const match = new RegExp(source);
-      const context = CanvasRenderingContext2D.prototype;
-      const text = context.fillText;
-      let seen = false;
-      context.fillText = function (value, ...args) {
-        if (this.canvas.id === "hud" && match.test(value)) seen = true;
-        return text.call(this, value, ...args);
-      };
-      try {
-        const deadline = window.performance.now() + 15000;
-        while (!seen && window.performance.now() < deadline)
-          await new Promise((resolve) => requestAnimationFrame(resolve));
-        if (!seen) throw Error("Missing HUD reading: " + source);
-      } finally {
-        context.fillText = text;
-      }
-    }, pattern.source);
+    page.evaluate(
+      async ({ source, wait }) => {
+        const match = new RegExp(source);
+        const context = CanvasRenderingContext2D.prototype;
+        const text = context.fillText;
+        let seen = false;
+        context.fillText = function (value, ...args) {
+          if (this.canvas.id === "hud" && match.test(value)) seen = true;
+          return text.call(this, value, ...args);
+        };
+        try {
+          const deadline = window.performance.now() + wait;
+          while (!seen && window.performance.now() < deadline)
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+          if (!seen) throw Error("Missing HUD reading: " + source);
+        } finally {
+          context.fillText = text;
+        }
+      },
+      { source: pattern.source, wait: limit(15000) },
+    );
   await click("menu");
   await page.locator('[data-area="fassatal"]').click();
   await page.getByRole("heading", { name: "Fassatal" }).waitFor();
@@ -86,19 +90,23 @@ export async function savedProgress(page) {
   await page.mouse.up();
   assert.equal(await page.locator(".waypoint").count(), count);
   await page.locator('[data-action="logbook"]').click();
-  await page.locator(".route-history [data-load]").waitFor({ timeout: 10000 });
+  await page
+    .locator(".route-history [data-load]")
+    .waitFor({ timeout: limit(10000) });
   assert.equal(await page.locator(".route-history tbody tr").count(), 1);
   await page.locator('[data-action="menu"]').click();
   await page.locator('[data-action="training"]').click();
   await page.locator('[data-action="progress"]').click();
   const counts = page.locator(".comparison tbody tr:first-child td");
-  await counts.first().waitFor({ timeout: 10000 });
+  await counts.first().waitFor({ timeout: limit(10000) });
   assert.deepEqual(await counts.allTextContents(), ["1", "3"]);
   assert.equal(await page.locator('[data-action="comparison"]').count(), 0);
 }
 export async function exercise(page, build) {
   const click = (name) =>
-    page.locator('[data-action="' + name + '"]').click({ timeout: 15000 });
+    page
+      .locator('[data-action="' + name + '"]')
+      .click({ timeout: limit(15000) });
   const key = (code) => page.keyboard.press(code);
   const snap = async (label) => {
     await page.evaluate(
@@ -113,8 +121,12 @@ export async function exercise(page, build) {
       path: "test-results/" + build + "-" + label + ".png",
     });
   };
-  await page.locator('[data-action="flight"]').waitFor({ timeout: 15000 });
-  await page.locator(".loading").waitFor({ state: "detached", timeout: 15000 });
+  await page
+    .locator('[data-action="flight"]')
+    .waitFor({ timeout: limit(15000) });
+  await page
+    .locator(".loading")
+    .waitFor({ state: "detached", timeout: limit(15000) });
   await snap("menu");
   const graphics = page.locator(".graphics-open");
   const options = page.locator("#graphics select");
@@ -145,6 +157,7 @@ export async function exercise(page, build) {
   assert.equal(await daylight.inputValue(), "evening");
   await quality.selectOption("high");
   assert.equal(await imageWidth(), full);
+  if (software) await page.evaluate(halveResolution);
   await daylight.selectOption("noon");
   await key("Escape");
   await click("wind");
@@ -233,7 +246,9 @@ export async function exercise(page, build) {
   await page.evaluate(() => {
     delete window.navigator.getGamepads;
   });
-  await page.locator('[data-action="resume"]').waitFor({ timeout: 5000 });
+  await page
+    .locator('[data-action="resume"]')
+    .waitFor({ timeout: limit(5000) });
   assert.match(await page.locator(".pad-open").innerText(), /disconnected/);
   await click("resume");
   await key("h");
@@ -276,7 +291,7 @@ export async function exercise(page, build) {
   await page
     .locator(".pad-motion")
     .filter({ hasText: "Device 5 · Axis 0" })
-    .waitFor({ timeout: 5000 });
+    .waitFor({ timeout: limit(5000) });
   await page.evaluate(() => {
     window.navigator.getGamepads()[4].axes[0] = -0.55;
   });
@@ -304,7 +319,9 @@ export async function exercise(page, build) {
   await page.evaluate(() => {
     window.navigator.getGamepads()[3] = null;
   });
-  await page.locator('[data-action="resume"]').waitFor({ timeout: 5000 });
+  await page
+    .locator('[data-action="resume"]')
+    .waitFor({ timeout: limit(5000) });
   assert.match(await page.locator(".pad-open").innerText(), /USB disconnected/);
   await page.evaluate(() => {
     delete window.navigator.getGamepads;
@@ -339,14 +356,21 @@ export async function exercise(page, build) {
     bubbles: true,
   });
   await page.keyboard.up("e");
-  await page.waitForFunction(
-    () => parseInt(document.querySelector(".disturbance output").value) < 55,
+  // Read both sides in one picture. A side held in folds the whole wing after
+  // about four seconds, which can pass between two slow pictures.
+  const reading = await page.waitForFunction(
+    () => {
+      const fills = [...document.querySelectorAll(".disturbance output")].map(
+        (side) => side.value,
+      );
+      return parseInt(fills[0]) < 55 && fills;
+    },
     undefined,
-    { timeout: 10000 },
+    { timeout: limit(10000) },
   );
   const pull = Number(await slider.inputValue());
   assert(pull < -0.5 && pull > -0.7);
-  const fills = await page.locator(".disturbance output").allTextContents();
+  const fills = await reading.jsonValue();
   assert(parseInt(fills[0]) < 90 && fills[1] === "100%");
   await page.mouse.move(x + box.width, y);
   await page.mouse.up();
@@ -435,7 +459,9 @@ export async function exercise(page, build) {
   await snap("approach");
   await key("t");
   await key("t");
-  await page.locator('[data-action="restart"]').waitFor({ timeout: 24000 });
+  await page
+    .locator('[data-action="restart"]')
+    .waitFor({ timeout: limit(24000) });
   await snap("result");
   await click("restart");
   await page.locator('[data-action="view"]').waitFor();
@@ -826,6 +852,10 @@ export async function exercise(page, build) {
           result: document.querySelector(".panel")?.innerText,
         });
       }
+      // The game gives up on its local storage after three seconds. Let it save
+      // each flight before drawing on, which can take longer without a graphics
+      // card.
+      const saved = () => new Promise((resolve) => setTimeout(resolve, 1000));
       const choose = (name) => {
         const click = new window.MouseEvent("click", { bubbles: true });
         Object.defineProperty(click, "timeStamp", { value: now });
@@ -837,6 +867,7 @@ export async function exercise(page, build) {
       choose("planner");
       choose("flyRoute");
       display(400000);
+      await saved();
       if (!document.querySelector('[data-result="success"]'))
         throw Error("Open route missed");
       const plan = document.querySelector(".route-result tbody").innerText;
@@ -855,6 +886,7 @@ export async function exercise(page, build) {
           throw Error("Wrong centring aid in exercise");
         panel = undefined;
         display(26000);
+        await saved();
         if (!document.querySelector('[data-trial="' + mode + '"]'))
           throw Error("No timed score");
       }
@@ -875,7 +907,9 @@ export async function exercise(page, build) {
       now += 90000;
       key("KeyE");
       key("KeyR");
+      await saved();
       display(90000);
+      await saved();
       if (sameScores()) throw Error("New attempt missing");
       const attempts = document.querySelector('[data-trial="plain"]');
       if (attempts.length !== 3)

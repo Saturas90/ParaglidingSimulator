@@ -1,5 +1,6 @@
 /* global indexedDB, IDBObjectStore, KeyboardEvent, window */
 import assert from "node:assert/strict";
+import { limit } from "./limits.mjs";
 
 // Only the isolated browser test profile has been opened here.
 function stored(replacement) {
@@ -46,7 +47,7 @@ export async function trainerStorage(page) {
       window.dispatchEvent(pause);
     });
     await click("progress");
-    await page.locator(".history .temporary").waitFor({ timeout: 5000 });
+    await page.locator(".history .temporary").waitFor({ timeout: limit(5000) });
     assert.deepEqual(await counts.allTextContents(), ["1", "0"]);
     assert.deepEqual(await page.evaluate(stored), expected);
     page.off("request", track);
