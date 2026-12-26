@@ -125,11 +125,13 @@ it("preserves individual surveyed roots, protects the flight corridor and leaves
       { id: "3", point: [-550, -200] },
       { id: "4", point: [-400, 300] },
       { id: "5", point: [0, 0] },
+      { id: "6", point: [315, -215], height: 23.5 },
     ],
   };
   plantTrees(scene, terrain, (x) => x === -400, atmosphere(), data);
   const matrix = new Matrix4();
   const outside: Point[] = [];
+  let crownHeight;
   let inForest = 0,
     inOlives = 0,
     inVines = 0;
@@ -153,6 +155,7 @@ it("preserves individual surveyed roots, protects the flight corridor and leaves
         inForest++;
       else if (x >= 550 && x < 660 && y >= -390 && y < -280) inOlives++;
       else if (x >= 780 && x < 890 && y >= -390 && y < -280) inVines++;
+      else if (x === 315 && y === -215) crownHeight = matrix.elements[5];
       else outside.push([x, y]);
     }
   });
@@ -160,6 +163,7 @@ it("preserves individual surveyed roots, protects the flight corridor and leaves
   expect(inOlives).toBeGreaterThan(0);
   expect(inVines).toBeGreaterThan(0);
   expect(outside).toEqual([[545.25, -3.5]]);
+  expect(crownHeight).toBe(23.5);
 });
 
 it("keeps a viewer-facing background behind every distant crown", async () => {

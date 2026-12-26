@@ -1,4 +1,5 @@
-import manifest from "../../tools/vegetation.json";
+import baldo from "../../tools/vegetation.json";
+import pat from "../../tools/fassa-lidar.json";
 import { contains, type Point, type Terrain } from "../sim/area";
 
 export type VegetationData = {
@@ -9,13 +10,16 @@ export type VegetationData = {
     kind: "wood" | "fir" | "olive" | "vine";
     rings: Point[][];
   }[];
-  trees: { id: string; point: Point }[];
+  /** Height in metres when the survey resolves a crown above the ground. */
+  trees: { id: string; point: Point; height?: number }[];
 };
 
 export async function readVegetation(
   bytes: ArrayBuffer,
   terrain: Terrain,
 ): Promise<VegetationData> {
+  const manifest =
+    terrain.area.id === pat.area ? { ...pat, ...pat.layers.vegetation } : baldo;
   if (bytes.byteLength !== manifest.bytes)
     throw Error("Unexpected vegetation package length");
   // The importer checks all rings, holes and shared edges together. Accept

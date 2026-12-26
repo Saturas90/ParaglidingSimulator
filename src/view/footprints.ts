@@ -10,6 +10,7 @@ import {
   masonry,
   roofTile,
   stucco,
+  timberDeck,
   windowOpening,
 } from "./village-materials";
 
@@ -183,6 +184,74 @@ function recessedStorey(
     }
   }
 }
+// Recess a timber gallery into one long facade. Keep its rails and floor
+// within the mapped outline so that paths and neighbouring houses stay clear.
+function gallery(
+  wall: Faces,
+  timber: Faces,
+  a: T.Vector2,
+  b: T.Vector2,
+  outline: Point[],
+  floor: number,
+  cornice: number,
+  levels: number,
+  bays: number,
+  phase: number,
+  paint: T.Color,
+  wood: T.Color,
+) {
+  const edge = b.clone().sub(a);
+  const inset = new T.Vector2(-edge.y, edge.x).setLength(0.96);
+  const p = a.clone().lerp(b, 1 / bays),
+    q = b.clone().lerp(a, 1 / bays);
+  const back = p.clone().add(inset),
+    far = q.clone().add(inset);
+  const dy = (cornice - floor) / levels,
+    sill = floor + dy,
+    top = sill + dy;
+  const u = phase / 3,
+    v = (phase + bays) / 3;
+  if (![back, far].every((point) => inside(outline, point.x, point.y)))
+    return wall.wall(a, b, floor, cornice, paint, u, v, 1);
+  wall.wall(a, b, floor, sill, paint, u, v, 1 / levels);
+  if (levels > 2)
+    wall.wall(a, b, top, cornice, paint, u, v, 1, paint, 2 / levels);
+  const shadow = paint.clone().multiplyScalar(0.57);
+  for (const [left, right, x, y, tint] of [
+    [a, p, u, u + 1 / 3, paint],
+    [q, b, v - 1 / 3, v, paint],
+    [back, far, u + 1 / 3, v - 1 / 3, shadow],
+  ] as const)
+    wall.wall(left, right, sill, top, tint, x, y, 2 / levels, tint, 1 / levels);
+  timber.wall(p, back, sill, top, wood, 0, 0.2, 1);
+  timber.wall(far, q, sill, top, wood, 0, 0.2, 1);
+  const span = p.distanceTo(q) / 5;
+  for (const [z, corners] of [
+    [sill, [p, q, far, back]],
+    [top, [back, far, q, p]],
+  ] as const) {
+    const start = timber.positions.length / 3;
+    for (const [i, point] of corners.entries())
+      timber.add(point, z, wood, i === 0 || i === 3 ? 0 : span, i < 2 ? 0 : 1);
+    timber.indices.push(
+      start,
+      start + 1,
+      start + 2,
+      start,
+      start + 2,
+      start + 3,
+    );
+  }
+  timber.wall(p, q, sill, sill + 0.16, wood, 0, span, 0.1);
+  const count = Math.ceil(p.distanceTo(q) / 0.22);
+  for (let i = 0; i < count; i++) {
+    const from = p.clone().lerp(q, i / count),
+      to = p.clone().lerp(q, (i + 0.78) / count);
+    timber.wall(from, to, sill + 0.16, sill + 0.94, wood, 0, 0.03, 1);
+  }
+  timber.wall(p, q, sill + 0.94, sill + 1.05, wood, 0, span, 0.1);
+}
+
 // A straight skeleton gives a separate drainage plane for each eave,
 // including returns around inner courts. Its time coordinate is the run
 // from that eave, so adjacent faces agree exactly along hips and valleys.
@@ -610,7 +679,7 @@ function variation(id: string) {
   let seed = 0;
   for (const c of id) seed = (Math.imul(seed, 31) + c.charCodeAt(0)) >>> 0;
   // Consecutive cadastral IDs often identify adjacent annexes.
-  if (id.startsWith("vol-")) {
+  if (id.startsWith("vol-") || id.startsWith("osm-")) {
     seed = Math.imul(seed ^ (seed >>> 16), 0x7feb352d);
     seed = Math.imul(seed ^ (seed >>> 15), 0x846ca68b);
     seed = (seed ^ (seed >>> 16)) >>> 0;
@@ -649,15 +718,17 @@ export function buildFootprints(
     flat: 0,
   };
   group.userData.details = details;
+  const alpine = data.area === "fassatal";
   const materials = [
     masonry(),
-    stucco(1),
-    stucco(2),
-    stucco(3, 1),
+    stucco(1, alpine ? 1 : 0),
+    stucco(2, alpine ? 1 : 0, false, alpine),
+    stucco(3, 1, false, alpine),
     roofTile(),
-    stucco(1, 1, true),
+    stucco(1, 1, true, alpine),
     limewash(),
   ];
+  if (alpine) materials.push(timberDeck(), stucco(2, 1), stucco(3, 1));
   for (const material of materials) {
     material.vertexColors = true;
     material.map!.wrapS = material.map!.wrapT = T.RepeatWrapping;
@@ -797,12 +868,16 @@ export function buildFootprints(
     const baseLevels = Math.min(3, levels);
     const cornice = floor + (fascia - floor) * (baseLevels / levels);
     const paint = new T.Color(
-      [0xefe1c9, 0xf6e0b2, 0xecc494, 0xe9aa89, 0xe9ddc9, 0xdac6a9][
+      (alpine
+        ? [0xf8f2e7, 0xf3ddbb, 0xe6e1d7, 0xd3c0a9, 0xfdf6e4, 0xe6c99f]
+        : [0xefe1c9, 0xf6e0b2, 0xecc494, 0xe9aa89, 0xe9ddc9, 0xdac6a9])[
         (seed >>> 5) % 6
       ],
     );
     const tiles = new T.Color(
-      [0xc37d54, 0xcc8762, 0xb65f42, 0xc57750, 0x956352, 0xb98466][
+      (alpine
+        ? [0x827a76, 0x966856, 0x777878, 0x985e4b, 0x746a61, 0x655f60]
+        : [0xc37d54, 0xcc8762, 0xb65f42, 0xc57750, 0x956352, 0xb98466])[
         (seed >>> 9) % 6
       ],
     );
@@ -810,14 +885,16 @@ export function buildFootprints(
 
     const { direction, length, width } = roofAxes(rings[0]);
     const tower = rise > Math.max(length, width) * 1.6 && rise > 12;
-    const pitch = (tower ? 0.52 : 0.32) + ((seed >>> 12) % 15) * 0.01;
+    const pitch =
+      (tower ? 0.52 : alpine ? 0.39 : 0.32) + ((seed >>> 12) % 15) * 0.01;
     const simple = rings.length === 1 && area > 0.91 * length * width;
     const flat = rise < 2.35 || (area > 370 && rise < 5.2);
-    const gabled = simple && !tower && (length > 1.65 * width || area < 48);
+    const gabled =
+      simple && !tower && (alpine || length > 1.65 * width || area < 48);
     const mono = sides && !flat ? leanTo(rings, sides, eaves, area) : undefined;
     const colour = layers.ortho && roofTint(layers.ortho, rings);
     // Aerial tiles look washed out by haze and their own sunlight. Keep the
-    // variation between houses on top of a fired terracotta base.
+    // variation between houses on top of the regional roof palette.
     if (colour && !flat) tiles.lerp(colour, 0.34);
     const roofStart = faces[4].indices.length;
     const surface = flat ? faces[0] : faces[4];
@@ -875,6 +952,21 @@ export function buildFootprints(
         return q.clone().sub(p).cross(r.clone().sub(q)) >= 0;
       });
     const recessOutline = convex ? outer.map((p) => p.toArray()) : undefined;
+    const plaster = alpine && seed % 5 < 2;
+    const galleryEdge =
+      alpine &&
+      simple &&
+      !sides &&
+      recessOutline &&
+      baseLevels > 1 &&
+      seed % 4 !== 0
+        ? outer.reduce((best, _, i) => {
+            const facing = (j: number) =>
+              (outer[(j + 1) % outer.length].x - outer[j].x) *
+              (seed % 3 ? 1 : -1);
+            return facing(i) > facing(best) ? i : best;
+          }, 0)
+        : -1;
     for (const ring of rings) {
       for (const [i, a] of ring.entries()) {
         const b = ring[(i + 1) % ring.length];
@@ -899,7 +991,8 @@ export function buildFootprints(
         const phase = ((seed >>> 16) + i) % 3;
         const u0 = phase / 3;
         const u1 = (phase + bays) / 3;
-        const wall = faces[baseLevels];
+        const wall =
+          faces[plaster && baseLevels > 1 ? 6 + baseLevels : baseLevels];
         const short = length < 2.65;
         if (other !== undefined) {
           // Keep the first four metres above the adjacent eaves clear
@@ -952,6 +1045,21 @@ export function buildFootprints(
             a.x / 5 + length / 5,
             (cornice - floor) / 5,
           );
+        else if (i === galleryEdge && recessOutline && bays >= 4 && length < 32)
+          gallery(
+            wall,
+            faces[7],
+            a,
+            b,
+            recessOutline,
+            floor,
+            cornice,
+            baseLevels,
+            bays,
+            phase,
+            paint,
+            trim,
+          );
         else if (
           baseLevels > 1 &&
           recessOutline &&
@@ -997,19 +1105,21 @@ export function buildFootprints(
           );
         if (!ends) continue;
         const { height } = ends;
-        // Keep windows level beneath the sloping roof. Sample plain plaster
-        // above the last window row for the gable infill.
+        // Keep windows level beneath the roof. Alpine gables use timber
+        // cladding above the last window row.
         const gable = (p: T.Vector2, q: T.Vector2) => {
           const h1 = height(p),
             h2 = height(q);
           if (Math.max(h1, h2) <= eaves + 0.00001) return;
-          const g = faces[6],
+          const timber = alpine && (!plaster || seed % 2 === 0);
+          const g = faces[timber ? 7 : 6],
             i = g.positions.length / 3,
-            extent = p.distanceTo(q) / 5;
-          g.add(p, eaves, paint, 0, 0);
-          g.add(q, eaves, paint, extent, 0);
-          g.add(q, h2, paint, extent, (h2 - eaves) / 5);
-          g.add(p, h1, paint, 0, (h1 - eaves) / 5);
+            extent = p.distanceTo(q) / 5,
+            finish = timber ? trim : paint;
+          g.add(p, eaves, finish, 0, 0);
+          g.add(q, eaves, finish, extent, 0);
+          g.add(q, h2, finish, extent, (h2 - eaves) / 5);
+          g.add(p, h1, finish, 0, (h1 - eaves) / 5);
           if (h2 > eaves + 0.00001) g.indices.push(i, i + 1, i + 2);
           if (h1 > eaves + 0.00001) g.indices.push(i, i + 2, i + 3);
         };

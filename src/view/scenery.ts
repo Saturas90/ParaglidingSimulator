@@ -6,6 +6,7 @@ import { readRoofs, readPartRoofs } from "./roof-data";
 import { readRoads } from "./road-data";
 import { readOrtho, verifyOrtho, type OrthoData } from "./ortho-data";
 import { readVegetation } from "./vegetation-data";
+import pat from "../../tools/fassa-lidar.json";
 
 // Only display layers consume these local files. Metadata URLs are credits,
 // never asset paths. Terrain-only packages use the same simulation loader.
@@ -24,8 +25,28 @@ export async function loadScenery(
       );
     return true;
   }
+  // The regional height samples and roof planes are registered to one
+  // exact set of outlines, including the order of its vertices.
+  async function buildingBytes(
+    name: "buildings" | "profiles" | "roofs" | "parts" | "part-roofs",
+  ) {
+    const bytes = await read(name + ".bin");
+    if (terrain.area.id !== pat.area) return bytes;
+    const expected =
+      name === "buildings"
+        ? pat.buildingsSha256
+        : pat.layers[name].packageSha256;
+    const copy = bytes.slice(0);
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", copy));
+    if (
+      Array.from(digest, (n) => n.toString(16).padStart(2, "0")).join("") !==
+      expected
+    )
+      throw Error("Unexpected Fassatal " + name + " content");
+    return copy;
+  }
   const buildings = declared("buildings")
-    ? readBuildings(await read("buildings.bin"), terrain)
+    ? readBuildings(await buildingBytes("buildings"), terrain)
     : undefined;
   const roads = declared("roads")
     ? readRoads(await read("roads.bin"), terrain)
@@ -35,10 +56,10 @@ export async function loadScenery(
   if ((hasProfiles || hasRoofs) && !buildings)
     throw Error("Missing building layer");
   const profiles = hasProfiles
-    ? readProfiles(await read("profiles.bin"), terrain, buildings!)
+    ? readProfiles(await buildingBytes("profiles"), terrain, buildings!)
     : undefined;
   const roofs = hasRoofs
-    ? readRoofs(await read("roofs.bin"), buildings!)
+    ? readRoofs(await buildingBytes("roofs"), buildings!)
     : undefined;
   const hasParts = declared("parts");
   if (declared("part-roofs") !== hasParts)
@@ -46,10 +67,10 @@ export async function loadScenery(
   if (hasParts && (!profiles || !buildings))
     throw Error("Missing building profiles");
   const parts = hasParts
-    ? readParts(await read("parts.bin"), buildings!, profiles!)
+    ? readParts(await buildingBytes("parts"), buildings!, profiles!)
     : undefined;
   const partRoofs = parts
-    ? readPartRoofs(await read("part-roofs.bin"), parts)
+    ? readPartRoofs(await buildingBytes("part-roofs"), parts, terrain.area.id)
     : undefined;
   const vegetation = declared("vegetation")
     ? await readVegetation(await read("vegetation.bin"), terrain)

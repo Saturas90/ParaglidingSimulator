@@ -1,0 +1,190 @@
+{
+  "area": "fassatal",
+  "origin": {
+    "lat": 46.47614,
+    "lon": 11.75015
+  },
+  "source": {
+    "title": "Provincia Autonoma di Trento, Servizio Geologico · LiDAR DTM, DBM, DSM First",
+    "version": "PAT 2014 / 2018",
+    "license": "CC BY 4.0",
+    "url": "https://siatservices.provincia.tn.it/geonetwork/srv/api/records/p_TN:ee78298d-818c-492b-bdeb-07a2ef173716"
+  },
+  "metadata": {
+    "DTM": "https://geodati.gov.it/geoportal-catalog/rest/metadata/item/p_TN:79c6cdf0-c73a-46ba-870c-704bf4e27ac3/html",
+    "DBM": "https://siatservices.provincia.tn.it/geonetwork/srv/api/records/p_TN:ee78298d-818c-492b-bdeb-07a2ef173716",
+    "DSMFirst": "https://geodati.gov.it/geoportal-catalog/rest/metadata/item/p_TN:9bb00ab2-8c9e-4afd-aac4-8b6caef3edc9/html"
+  },
+  "licenseText": "https://creativecommons.org/licenses/by/4.0/",
+  "raw": {
+    "url": "https://siatservices.provincia.tn.it/stemdata/2014_lidar_{layer}_asc/{file}",
+    "epsg": 25832,
+    "bounds": [
+      708000,
+      5148500,
+      715000,
+      5154000
+    ],
+    "sha256": "777c7fd2ec032b34025e42c1166682231e594cc50ee7968134323f599ce7b793"
+  },
+  "coverage": [
+    -2800,
+    -1800,
+    3600,
+    3000
+  ],
+  "buildingsSha256": "2779e61ee42022f4e92284659a6d99dc1e2128c22fe96c744d9ca4eae8f0d24b",
+  "layers": {
+    "profiles": {
+      "bytes": 23529,
+      "packageSha256": "cad396b9d59e1493c7f8415454dc36e2eb8094161f02a1e9edb79cbdd2b67cc1",
+      "expected": {
+        "profiles": 983
+      },
+      "excluded": {
+        "underground": [],
+        "missing": [
+          "osm-1082995482-1",
+          "osm-1083007747-1",
+          "osm-1083007749-1",
+          "osm-1083007751-1",
+          "osm-1103189123-1",
+          "osm-1166071361-1",
+          "osm-1166136161-1",
+          "osm-1166152841-1",
+          "osm-1166154445-1",
+          "osm-1182768495-1",
+          "osm-1191308106-1",
+          "osm-1191865499-1",
+          "osm-1222219836-1",
+          "osm-1233879163-1",
+          "osm-1242065620-1",
+          "osm-1242065621-1",
+          "osm-1291815683-1",
+          "osm-1291815687-1",
+          "osm-1291815694-1",
+          "osm-1291815695-1",
+          "osm-1291815696-1",
+          "osm-1291815697-1",
+          "osm-130038304-1",
+          "osm-1331618904-1",
+          "osm-1464341739-1",
+          "osm-1464342285-1",
+          "osm-289037918-1",
+          "osm-289037934-1",
+          "osm-289037935-1",
+          "osm-289037942-1",
+          "osm-371511008-1",
+          "osm-491937925-1",
+          "osm-539698302-1",
+          "osm-58675252-1",
+          "osm-58675276-1",
+          "osm-58675278-1",
+          "osm-58714895-1",
+          "osm-59267687-1",
+          "osm-59297549-1",
+          "osm-59297551-1",
+          "osm-59297564-1",
+          "osm-729399486-1",
+          "osm-729399487-1",
+          "osm-729399492-1",
+          "osm-729399493-1",
+          "osm-729399497-1",
+          "osm-729399505-1",
+          "osm-729399506-1",
+          "osm-729484673-1",
+          "osm-729484674-1",
+          "osm-729484675-1",
+          "osm-729484688-1",
+          "osm-729484691-1",
+          "osm-729484696-1",
+          "osm-729484699-1",
+          "osm-729484705-1",
+          "osm-729484706-1",
+          "osm-95282961-1",
+          "osm-95282970-1",
+          "osm-95282971-1",
+          "osm-95282972-1",
+          "osm-95420751-1",
+          "osm-95420755-1",
+          "osm-95420762-1",
+          "osm-988722420-1",
+          "osm-989345220-1",
+          "osm-989382150-1"
+        ]
+      },
+      "checks": [
+        {
+          "id": "osm-1082995447-1",
+          "cm": 354
+        },
+        {
+          "id": "osm-59262128-1",
+          "cm": 644
+        },
+        {
+          "id": "osm-989530338-1",
+          "cm": 776
+        }
+      ]
+    },
+    "parts": {
+      "bytes": 4971,
+      "packageSha256": "cfb1a021e6de23fbbf09b0e8c65c91880515b7be14a27a220cd0c2436a319eb9",
+      "expected": {
+        "parts": 28,
+        "buildings": 14,
+        "holes": 0,
+        "vertices": 124,
+        "maxBaseCm": 331
+      },
+      "profilesSha256": "cad396b9d59e1493c7f8415454dc36e2eb8094161f02a1e9edb79cbdd2b67cc1",
+      "checks": [
+        {
+          "parent": "osm-323358860-1",
+          "id": "vol-1-1",
+          "heightCm": 1096,
+          "baseCm": 0
+        },
+        {
+          "parent": "osm-59297553-1",
+          "id": "vol-28-1",
+          "heightCm": 1067,
+          "baseCm": 6
+        }
+      ]
+    },
+    "roofs": {
+      "bytes": 60382,
+      "packageSha256": "1235833723afb80054ea1e213276f3bc73fd1ebcf781b8cb7bd399e68f02fd7f",
+      "expected": {
+        "roofs": 1050,
+        "courtyards": 0,
+        "faces": 5034,
+        "nodes": 2934,
+        "bytes": 60382
+      },
+      "sourceSha256": "2779e61ee42022f4e92284659a6d99dc1e2128c22fe96c744d9ca4eae8f0d24b"
+    },
+    "part-roofs": {
+      "bytes": 1440,
+      "packageSha256": "a746fe091f7187f7a45290d7090854f64fbbab30b07e5d628c7ccf5939027e09",
+      "expected": {
+        "roofs": 28,
+        "courtyards": 0,
+        "faces": 124,
+        "nodes": 68,
+        "bytes": 1440
+      },
+      "sourceSha256": "cfb1a021e6de23fbbf09b0e8c65c91880515b7be14a27a220cd0c2436a319eb9"
+    },
+    "vegetation": {
+      "bytes": 2539183,
+      "packageSha256": "05634b6189b15e5b87360d35ea4febfda7dbd074cc7258289f694e87970478d8",
+      "expected": {
+        "trees": 33044,
+        "parcels": 425
+      }
+    }
+  }
+}

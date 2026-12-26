@@ -4,6 +4,11 @@
   "name": "Fassatal",
   "version": 1,
   "buildings": "buildings.bin",
+  "profiles": "profiles.bin",
+  "roofs": "roofs.bin",
+  "parts": "parts.bin",
+  "part-roofs": "part-roofs.bin",
+  "vegetation": "vegetation.bin",
   "roads": "roads.bin",
   "ortho": "ortho.bin",
   "origin": {

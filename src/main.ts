@@ -29,6 +29,7 @@ import notes from "../THIRD_PARTY_NOTICES.md?raw";
 import threeLicense from "../node_modules/three/LICENSE?raw";
 import zodLicense from "../node_modules/zod/LICENSE?raw";
 import { version } from "../package.json";
+import lidar from "../tools/fassa-lidar.json";
 
 const root = document.querySelector("main")!;
 root.innerHTML =
@@ -561,6 +562,9 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         (fassa && layers.buildings
           ? `<details class="road-data"><summary>${t.fassa.buildings}</summary><textarea id="building-data" readonly wrap="off" rows="5" aria-label="${t.fassa.buildings}"></textarea></details>`
           : "") +
+        (fassa && layers.profiles
+          ? `<details class="road-data"><summary>${t.fassa.volumes}</summary><textarea id="volume-data" readonly wrap="off" rows="5" aria-label="${t.fassa.volumes}"></textarea></details>`
+          : "") +
         "<pre></pre>";
     if (mode === "result") {
       const h = flight.state.pilotHit;
@@ -614,6 +618,20 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     if (buildings) {
       buildings.value = JSON.stringify(layers.buildings);
       buildings.onfocus = () => buildings.select();
+    }
+    const volumes = layer.querySelector<HTMLTextAreaElement>("#volume-data");
+    if (volumes && layers.profiles) {
+      volumes.value = JSON.stringify({
+        area: w.area.id,
+        origin: w.area.origin,
+        sources: [layers.buildings?.source, lidar.source],
+        units: "metres",
+        profiles: Object.fromEntries(layers.profiles.profiles),
+        roofs: Object.fromEntries(layers.roofs ?? []),
+        parts: Object.fromEntries(layers.parts ?? []),
+        partRoofs: Object.fromEntries(layers.partRoofs ?? []),
+      });
+      volumes.onfocus = () => volumes.select();
     }
     const pre = layer.querySelector("pre");
     if (pre)

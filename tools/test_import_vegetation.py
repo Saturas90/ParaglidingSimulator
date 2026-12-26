@@ -10,9 +10,11 @@ from zipfile import ZipFile
 
 from pyproj import CRS
 import shapefile
+import numpy as np
 import shapely as geo
 
 from import_vegetation import build, derive, verify_positions
+from import_fassa_lidar import canopy_tile, vegetation
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -131,6 +133,26 @@ class VegetationImport(unittest.TestCase):
         trees = [tuple(t["point"]) for t in layer["trees"]]
         self.assertEqual(len(set(trees)), len(trees))
         self.assertTrue(mask.covers(geo.MultiPoint(trees)))
+
+
+class FassatalCanopy(unittest.TestCase):
+    def test_crown_heights_exclude_buildings_outliers_and_unknown_ground(self):
+        ground = np.full((1000, 1000), 1450, dtype=np.float32)
+        buildings = ground.copy()
+        first = ground.copy()
+        first[100:120, 100:120] += 18
+        first[108:112, 108:112] += 4
+        first[320:350, 600:640] += 9
+        buildings[320:350, 600:640] += 9
+        first[700, 300] += 30
+        ground[600:620, 150:170] = buildings[600:620, 150:170] = 2350
+        first[600:620, 150:170] = 2375
+        ground[400:440, 400:440] = -9999
+        config = dict(area="fassatal", coverage=[0, 0, 500, 500], origin={}, source={})
+        layer = vegetation(config, canopy_tile(ground, buildings, first))
+        self.assertEqual([(t["point"], t["height"]) for t in layer["trees"]], [([55, 55], 22)])
+        mask = geo.Polygon(layer["boundary"][0][0], layer["boundary"][0][1:])
+        self.assertFalse(mask.covers(geo.Point(210, 210)))
 
 
 if __name__ == "__main__":

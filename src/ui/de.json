@@ -9,7 +9,8 @@
     "valleyHelp": "Der Talwind folgt dem Fassatal. Links weht er westwärts, rechts ostwärts.",
     "thermalTip": "Der erste Aufwind liegt vor dem Südoststart am Col Rodella. Weitere Quellen sind aus dem Gelände modelliert. Die Landewiese Ischia liegt bei Campitello.",
     "routeTip": "Zyklische Aufwinde über den Hängen mit leichtem Gegenwind. Drei Wolken markieren Quellen bei Campitello.",
-    "buildings": "Gebäude · JSON kopieren (ODbL 1.0)"
+    "buildings": "Grundrisse · JSON kopieren (ODbL 1.0)",
+    "volumes": "Höhen, Gebäudeteile und Dächer · JSON kopieren"
   },
   "route": {
     "title": "Freier Streckenflug",

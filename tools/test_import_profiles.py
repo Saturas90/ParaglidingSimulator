@@ -10,9 +10,11 @@ from zipfile import ZipFile
 
 from pyproj import CRS
 import shapefile
+import numpy as np
 from shapely.geometry import box
 
 from import_profiles import build, derive, match
+from import_fassa_lidar import volumes
 
 
 MANIFEST = json.loads(Path(__file__).with_name("profiles.json").read_text(encoding="utf-8"))
@@ -82,6 +84,23 @@ class ProfileImport(unittest.TestCase):
         self.assertEqual(counts, dict(candidates=9, volumes=3, multiple=1, profiles=1))
         self.assertEqual(omitted, dict(missing=["missing"], portico=["portico"],
                                        underground=["underground"], ambiguous=["overlap", "partial"]))
+
+
+class FassatalHeights(unittest.TestCase):
+    def test_only_resolved_steps_divide_a_house_and_missing_returns_leave_no_profile(self):
+        x, y = np.meshgrid(np.arange(.25, 20, .5), np.arange(.25, 10, .5))
+        terrain = np.full_like(x, 1420)
+        houses = [dict(id=key, rings=[[(0, 0), (20, 0), (20, 10), (0, 10)]])
+                  for key in ("step", "slope", "absent")]
+        scans = {name: np.array([x, y, terrain, terrain + h]).reshape(4, -1)
+                 for name, h in [("step", np.where(x < 12, 12, 5)),
+                                 ("slope", 6 + .4*x), ("absent", np.where(x < 3, 5, 0))]}
+        profiles, parts = volumes(houses, scans)
+        self.assertEqual(set(dict(profiles)), {"step", "slope"})
+        self.assertEqual(dict(profiles)["step"], 1200)
+        self.assertEqual([(p["parent"], p["heightCm"]) for p in parts],
+                         [("step", 1200), ("step", 500)])
+        self.assertEqual(parts[0]["rings"][0][1], [12, 0])
 
 
 if __name__ == "__main__":

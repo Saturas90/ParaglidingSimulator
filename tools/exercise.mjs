@@ -1,6 +1,8 @@
 /* global requestAnimationFrame, window, document, CanvasRenderingContext2D, KeyboardEvent */
 import { writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
+import lidar from "./fassa-lidar.json" with { type: "json" };
+import osm from "./fassa-osm.json" with { type: "json" };
 
 // Enter from the existing progress page so the same check also runs in
 // the portable app with external connections disabled.
@@ -30,6 +32,23 @@ export async function fassaFlight(page) {
   await page.getByRole("heading", { name: "Fassatal" }).waitFor();
   await page.locator(".loading").waitFor({ state: "detached" });
   assert.match(await page.locator(".facts").innerText(), /Col Rodella/);
+  await click("legal");
+  await page.locator("details:has(#volume-data) summary").click();
+  const volumes = JSON.parse(await page.locator("#volume-data").inputValue());
+  assert.deepEqual(volumes.sources, [osm.source, lidar.source]);
+  const { profiles, roofs, parts, "part-roofs": partRoofs } = lidar.layers;
+  assert.equal(
+    Object.keys(volumes.profiles).length,
+    profiles.expected.profiles,
+  );
+  assert.equal(Object.keys(volumes.roofs).length, roofs.expected.roofs);
+  assert.equal(Object.keys(volumes.parts).length, parts.expected.buildings);
+  assert.equal(
+    Object.values(volumes.parts).flat().length,
+    parts.expected.parts,
+  );
+  assert.equal(Object.keys(volumes.partRoofs).length, partRoofs.expected.roofs);
+  await click("back");
   await click("flight");
   await page.locator("#hud").waitFor();
   await page.keyboard.press("t");

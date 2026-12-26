@@ -61,14 +61,17 @@ The editable derived road database is UTF-8 JSON in `public/areas/monte-baldo/ro
 
 Fassatal uses a height offset of 1,000 m to encode the highest peaks. Place the four TINITALY TIFFs named in [the terrain manifest](tools/fassa.json) and the OSM response specified in [the OSM manifest](tools/fassa-osm.json) under `raw/fassa/`. Save AGEA tiles under `raw/fassa/agea/{year}/{z}/{y}/{x}.tile` using the same URL and aggregate hash method as above. The [imagery manifest](tools/fassa-ortho.json) records 545 primary 2024 tiles, 509 supplementary 2023 tiles, the layers and checksums. For each layer, take the inclusive x and y ranges returned by `bounds(*axes(origin, layer))` in `tools/import_ortho.py`. Deduplicate the union by zoom, row and column. The `supplements` array lists the required 2023 tiles in that same order.
 
+For the LiDAR display layers, obtain 462 original ASC files from `https://siatservices.provincia.tn.it/stemdata/2014_lidar_{layer}_asc/{file}` into `raw/fassa/pat/`. For x = 708000 to 714500 and y = 5148500 to 5153500 in 500 m steps, and each layer DTM, DBM and DSMFirst, use `{file}` = `5h{x/100}{y/100}_{model}.asc` with integer division. Keep the case of the model name in the filename and use lowercase for the URL directory, e.g. `2014_lidar_dsmfirst_asc/5h708051485_DSMFirst.asc`. The manifest records EPSG:25832 and the aggregate SHA-256 of original bytes concatenated in ascending x outer, ascending y inner, then DTM, DBM, DSMFirst order. Import OSM before LiDAR because the latter reads `buildings.bin`.
+
 ```sh
 uv run --python 3.12 --with rasterio --with scipy python tools/import_area.py tools/fassa.json raw/fassa public/areas/fassatal
 uv run --python 3.12 --with shapely==2.1.2 --with pyproj==3.7.2 python tools/import_fassa_osm.py tools/fassa-osm.json raw/fassa public/areas/fassatal
 uv run --python 3.12 --no-project --with Pillow==12.2.0 --with numpy==2.4.4 python tools/import_ortho.py tools/fassa-ortho.json raw/fassa public/areas/fassatal
+uv run --python 3.12 --with numpy==2.4.4 --with pyproj==3.7.2 --with rasterio --with scipy --with shapely==2.1.2 --with py_straight_skeleton==0.1.0 python tools/import_fassa_lidar.py tools/fassa-lidar.json raw/fassa/pat public/areas/fassatal public/areas/fassatal
 npm run areas
 ```
 
-The complete editable derived OSM roads and buildings are UTF-8 JSON in `public/areas/fassatal/roads.bin` and `public/areas/fassatal/buildings.bin` and selectable offline under **Sources & licenses**. Provide both when distributing the game as required by ODbL §4.6. See [credits](THIRD_PARTY_NOTICES.md).
+The complete editable derived OSM roads and buildings are UTF-8 JSON in `public/areas/fassatal/roads.bin` and `public/areas/fassatal/buildings.bin` and selectable offline under **Sources & licenses**. The OSM-derived profiles, roofs and parts with PAT attribution are also selectable as editable JSON there. Provide the complete derived databases when distributing the game as required by ODbL §4.6. See [credits](THIRD_PARTY_NOTICES.md).
 
 The importers use configured local files and extents. They do not establish rights, and resampling does not create measured resolution. Keep raw data out of Git. Check source rights, vertical datum and attribution before distributing an area. Validate seams, gaps, water and the agreement of visible terrain and contact. See [validation](docs/validation.md) for known terrain limitations.
 

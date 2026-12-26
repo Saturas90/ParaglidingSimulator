@@ -51,7 +51,12 @@ export const windowOpening = {
   top: 0.83,
 };
 
-export function stucco(storeys: number, shutterColor = 0, upper = false) {
+export function stucco(
+  storeys: number,
+  shutterColor = 0,
+  upper = false,
+  alpine = false,
+) {
   return new T.MeshLambertMaterial({
     map: texture(3 * bayWidth, stuccoHeight, (x, y) => {
       const bay = Math.floor(x / bayWidth);
@@ -112,6 +117,17 @@ export function stucco(storeys: number, shutterColor = 0, upper = false) {
         }
         if (v >= top && v < 0.868 && column < (bay === 1 ? 0.33 : 0.28))
           return [204 + tone, 196 + tone, 183 + tone];
+      }
+      // Vertical larch boards and continuous sill beams on the upper floor.
+      if (alpine && (upper || floor === storeys - 1)) {
+        const seam = x % 5 === 0;
+        const beam = v < 0.11 || v > 0.91;
+        const board =
+          123 +
+          35 * grain(Math.floor(x / 5), floor) +
+          tone -
+          (beam ? 47 : seam ? 32 : 0);
+        return [board, board * 0.76, board * 0.55];
       }
       // Lime render is warmer beside wet masonry and darker below each
       // sill and where the wall meets the sheltered underside of the roof.

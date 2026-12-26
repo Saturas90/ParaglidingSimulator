@@ -1,6 +1,7 @@
 import manifest from "../../tools/roofs.json";
 import partManifest from "../../tools/part-roofs.json";
 import partsManifest from "../../tools/parts.json";
+import pat from "../../tools/fassa-lidar.json";
 import type { BuildingData } from "./building-data";
 import type { BuildingPart } from "./part-data";
 
@@ -56,20 +57,42 @@ export function readRoofs(
   bytes: ArrayBuffer,
   buildings: BuildingData,
 ): Map<string, Roof> {
+  if (buildings.area === pat.area)
+    return decode(bytes, buildings.buildings, "osm", pat.layers.roofs.expected);
   valid(buildings.area === manifest.area);
-  return decode(bytes, buildings.buildings, "ven");
+  return decode(bytes, buildings.buildings, "ven", manifest.expected);
 }
 
 export function readPartRoofs(
   bytes: ArrayBuffer,
   parts: Map<string, BuildingPart[]>,
+  area = partsManifest.area,
 ): Map<string, Roof> {
+  if (area === pat.area) {
+    valid(
+      parts.size === pat.layers.parts.expected.buildings &&
+        pat.layers["part-roofs"].sourceSha256 ===
+          pat.layers.parts.packageSha256,
+    );
+    return decode(
+      bytes,
+      [...parts.values()].flat(),
+      "vol",
+      pat.layers["part-roofs"].expected,
+    );
+  }
   valid(
-    partManifest.area === partsManifest.area &&
+    area === partsManifest.area &&
+      partManifest.area === partsManifest.area &&
       partManifest.sourceSha256 === partsManifest.packageSha256 &&
       parts.size === partsManifest.expected.buildings,
   );
-  return decode(bytes, [...parts.values()].flat(), "vol");
+  return decode(
+    bytes,
+    [...parts.values()].flat(),
+    "vol",
+    partManifest.expected,
+  );
 }
 
 // ROF1 records follow the already validated buildings.bin or parts.bin. Each
@@ -77,9 +100,9 @@ export function readPartRoofs(
 function decode(
   bytes: ArrayBuffer,
   footprints: BuildingData["buildings"],
-  prefix: "ven" | "vol",
+  prefix: "ven" | "vol" | "osm",
+  expected: typeof manifest.expected,
 ): Map<string, Roof> {
-  const { expected } = prefix === "ven" ? manifest : partManifest;
   valid(
     bytes.byteLength === expected.bytes && footprints.length === expected.roofs,
   );

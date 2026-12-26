@@ -9,7 +9,8 @@
     "valleyHelp": "Valley wind follows Val di Fassa. Move left for westbound flow or right for eastbound flow.",
     "thermalTip": "The first lift is ahead of the southeast launch on Col Rodella. Further sources are modelled from the terrain. The Ischia landing field is in Campitello.",
     "routeTip": "Cycling lift along the slopes with a light headwind. Three clouds mark sources near Campitello.",
-    "buildings": "Buildings · Copy JSON (ODbL 1.0)"
+    "buildings": "Footprints · Copy JSON (ODbL 1.0)",
+    "volumes": "Heights, building parts and roofs · Copy JSON"
   },
   "route": {
     "title": "Free cross-country",

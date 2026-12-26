@@ -872,32 +872,44 @@ function individualTree(
   y: number,
   elevation: number,
   kind: Cover | undefined,
+  measured?: number,
 ): Tree {
   const east = Math.round(x * 100),
     north = Math.round(y * 100);
   const variety = hash(east, north, 972);
   const species =
-    kind === "olive" || kind === "fir"
-      ? kind
-      : elevation < 380 && variety > 0.84
-        ? "cypress"
-        : "wood";
+    measured !== undefined
+      ? kind === "fir" || elevation > 1650 || measured > 12 || variety > 0.46
+        ? "fir"
+        : "wood"
+      : kind === "olive" || kind === "fir"
+        ? kind
+        : elevation < 380 && variety > 0.84
+          ? "cypress"
+          : "wood";
   const h = hash(east, north, 361);
   const height =
-    species === "olive"
+    measured ??
+    (species === "olive"
       ? 3.8 + 2.2 * h
       : species === "cypress"
         ? 7.6 + 5.2 * h
-        : 5 + 7.4 * h;
+        : 5 + 7.4 * h);
   const width =
-    height *
-    (species === "cypress"
-      ? 0.2
-      : species === "fir"
-        ? 0.48
-        : species === "olive"
-          ? 1.09
-          : 0.59 + 0.26 * variety);
+    measured !== undefined
+      ? Math.min(
+          10,
+          height *
+            (species === "fir" ? 0.31 + 0.15 * variety : 0.65 + 0.19 * variety),
+        )
+      : height *
+        (species === "cypress"
+          ? 0.2
+          : species === "fir"
+            ? 0.48
+            : species === "olive"
+              ? 1.09
+              : 0.59 + 0.26 * variety);
   return {
     x,
     y,
@@ -1006,12 +1018,13 @@ function collect(
   if (mapped && cover) {
     for (const {
       point: [x, y],
+      height,
     } of mapped.trees) {
       if (excluded(x, y)) continue;
       const ground = world.surface(x, y);
       if (ground.water || ground.depth > -1.7 || ground.normal.z < 0.66)
         continue;
-      const tree = individualTree(x, y, ground.height, cover.at(x, y));
+      const tree = individualTree(x, y, ground.height, cover.at(x, y), height);
       if (!plant(tree, true)) continue;
       const key = tile(x, y);
       const row = reserved.get(key) ?? [];

@@ -1,4 +1,4 @@
-"""Generate estimated roof planes from the pinned Veneto footprint layer."""
+"""Generate estimated roof planes from a pinned footprint or volume layer."""
 
 import argparse
 from collections import Counter
@@ -97,7 +97,8 @@ def generate(layer):
         rings = building["rings"]
         nodes, planes = roof(rings)
         prefix, feature, part = building["id"].split("-")
-        if prefix != ("vol" if parts else "ven"):
+        namespace = "osm" if layer.get("area") == "fassatal" else "ven"
+        if prefix != ("vol" if parts else namespace):
             raise ValueError("Unexpected roof namespace")
         # Records follow the source order. Eaves are implicit in the rings.
         data.extend(pack("<IHH", int(feature), int(part), len(nodes)))

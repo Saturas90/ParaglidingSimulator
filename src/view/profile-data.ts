@@ -1,22 +1,30 @@
 import { z } from "zod";
-import footprints from "../../tools/buildings.json";
-import manifest from "../../tools/profiles.json";
+import veneto from "../../tools/buildings.json";
+import baldo from "../../tools/profiles.json";
+import osm from "../../tools/fassa-osm.json";
+import pat from "../../tools/fassa-lidar.json";
 import type { Terrain } from "../sim/area";
 import type { BuildingData } from "./building-data";
 
-const { area, source, expected, excluded } = manifest;
-const header = z.strictObject({
-  schema: z.literal(1),
-  area: z.literal(area),
-  buildingsSha256: z.literal(footprints.packageSha256),
-  source: z.strictObject({
-    title: z.literal(source.title),
-    version: z.literal(source.version),
-    license: z.literal(source.license),
-    url: z.literal(source.url),
-  }),
-  eavesCm: z.unknown(),
-});
+const fassa = { ...pat, ...pat.layers.profiles };
+function schema(
+  manifest: typeof baldo | typeof fassa,
+  buildingsSha256: string,
+) {
+  const { area, source } = manifest;
+  return z.strictObject({
+    schema: z.literal(1),
+    area: z.literal(area),
+    buildingsSha256: z.literal(buildingsSha256),
+    source: z.strictObject({
+      title: z.literal(source.title),
+      version: z.literal(source.version),
+      license: z.literal(source.license),
+      url: z.literal(source.url),
+    }),
+    eavesCm: z.unknown(),
+  });
+}
 
 export type ProfileData = {
   /** Height in metres from the source volume base to its eaves. */
@@ -34,6 +42,11 @@ export function readProfiles(
   buildings: BuildingData,
 ): ProfileData {
   requireValid(bytes.byteLength > 0 && bytes.byteLength <= 96 * 1024);
+  const alpine = world.area.id === pat.area;
+  const manifest = alpine ? fassa : baldo;
+  const { area, expected, excluded } = manifest;
+  const footprints = alpine ? osm.buildings : veneto;
+  const header = schema(manifest, footprints.packageSha256);
   const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   const data = header.parse(JSON.parse(text));
   requireValid(

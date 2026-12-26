@@ -1,5 +1,6 @@
 import { z } from "zod";
-import manifest from "../../tools/parts.json";
+import baldo from "../../tools/parts.json";
+import pat from "../../tools/fassa-lidar.json";
 import footprints from "../../tools/buildings.json";
 import profileManifest from "../../tools/profiles.json";
 import type { Point } from "../sim/area";
@@ -15,49 +16,60 @@ export type BuildingPart = {
   base: number;
 };
 
-const { area, expected } = manifest;
-const { source } = profileManifest;
-const header = z.strictObject({
-  schema: z.literal(1),
-  area: z.literal(area),
-  buildingsSha256: z.literal(footprints.packageSha256),
-  profilesSha256: z.literal(profileManifest.packageSha256),
-  source: z.strictObject({
-    title: z.literal(source.title),
-    version: z.literal(source.version),
-    license: z.literal(source.license),
-    url: z.literal(source.url),
-  }),
-  parts: z.unknown(),
-});
+function schemas(alpine: boolean) {
+  const manifest = alpine ? pat.layers.parts : baldo;
+  const { expected } = manifest;
+  const { area, source } = alpine ? pat : profileManifest;
+  const header = z.strictObject({
+    schema: z.literal(1),
+    area: z.literal(area),
+    buildingsSha256: z.literal(
+      alpine ? pat.buildingsSha256 : footprints.packageSha256,
+    ),
+    profilesSha256: z.literal(
+      alpine
+        ? pat.layers.profiles.packageSha256
+        : profileManifest.packageSha256,
+    ),
+    source: z.strictObject({
+      title: z.literal(source.title),
+      version: z.literal(source.version),
+      license: z.literal(source.license),
+      url: z.literal(source.url),
+    }),
+    parts: z.unknown(),
+  });
 
-const feature = z.strictObject({
-  parent: z.string(),
-  id: z.string().regex(/^vol-[1-9][0-9]{0,8}-1$/),
-  heightCm: z.int().positive().max(10000),
-  baseCm: z.int().nonnegative().max(expected.maxBaseCm),
-  rings: z.custom<Point[][]>((rings) => {
-    let count = 0;
-    return (
-      Array.isArray(rings) &&
-      rings.length >= 1 &&
-      rings.length <= 8 &&
-      rings.every(
-        (ring) =>
-          Array.isArray(ring) &&
-          ring.length >= 3 &&
-          (count += ring.length) <= 96 &&
-          ring.every(
-            (p) =>
-              Array.isArray(p) &&
-              p.length === 2 &&
-              Number.isFinite(p[0]) &&
-              Number.isFinite(p[1]),
-          ),
-      )
-    );
-  }),
-});
+  const feature = z.strictObject({
+    parent: z.string(),
+    id: z.string().regex(/^vol-[1-9][0-9]{0,8}-1$/),
+    heightCm: z.int().positive().max(10000),
+    baseCm: z.int().nonnegative().max(expected.maxBaseCm),
+    rings: z.custom<Point[][]>((rings) => {
+      let count = 0;
+      return (
+        Array.isArray(rings) &&
+        rings.length >= 1 &&
+        rings.length <= 8 &&
+        rings.every(
+          (ring) =>
+            Array.isArray(ring) &&
+            ring.length >= 3 &&
+            (count += ring.length) <= 96 &&
+            ring.every(
+              (p) =>
+                Array.isArray(p) &&
+                p.length === 2 &&
+                Number.isFinite(p[0]) &&
+                Number.isFinite(p[1]),
+            ),
+        )
+      );
+    }),
+  });
+
+  return { header, feature, area, expected, manifest };
+}
 
 function valid(condition: boolean): asserts condition {
   if (!condition) throw Error("Invalid building parts");
@@ -67,6 +79,7 @@ function checkPartition(
   parent: Point[][],
   parts: BuildingPart[],
   height: number,
+  coverage: number[],
 ) {
   valid(parts.length >= 2 && parts.some((p) => p.base === 0));
   // Every part polygon is simple and oriented. Cancel its directed edges
@@ -89,7 +102,7 @@ function checkPartition(
   }
   add(parent, true);
   const weighted = parts.map((p) => {
-    const weight = checkPolygon(p.rings, 1000);
+    const weight = checkPolygon(p.rings, 1000, coverage);
     add(p.rings);
     return { weight, height: p.height };
   });
@@ -103,12 +116,36 @@ function checkPartition(
   valid(weighted.find((p) => (remaining -= p.weight) <= 0)?.height === height);
 }
 
+// PAT steps can split a straight OSM wall in tenths. Insert only those
+// exact millimetre positions for the edge comparison, keeping the original
+// outline and the Veneto partition rules intact.
+function withJoins(rings: Point[][], parts: BuildingPart[]) {
+  const joins = new Set(parts.flatMap((p) => p.rings.flat().map(String)));
+  return rings.map((ring) =>
+    ring.flatMap(([x, y], i) => {
+      const [u, v] = ring[(i + 1) % ring.length];
+      const result: Point[] = [[x, y]];
+      for (let k = 1; k < 10; k++) {
+        const point: Point = [
+          Math.round((x * (10 - k) + u * k) * 100) / 1000,
+          Math.round((y * (10 - k) + v * k) * 100) / 1000,
+        ];
+        if (joins.has(String(point))) result.push(point);
+      }
+      return result;
+    }),
+  );
+}
+
 export function readParts(
   bytes: ArrayBuffer,
   buildings: BuildingData,
   profiles: ProfileData,
 ): Map<string, BuildingPart[]> {
   valid(bytes.byteLength > 0 && bytes.byteLength <= 640 * 1024);
+  const { header, feature, area, expected, manifest } = schemas(
+    buildings.area === pat.area,
+  );
   const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   const data = header.parse(JSON.parse(text));
   valid(
@@ -150,7 +187,11 @@ export function readParts(
     const rings = byId.get(key),
       profile = profiles.profiles.get(key);
     valid(!!rings && !!profile && !profiles.underground.has(key));
-    checkPartition(rings, parts, profile.height);
+    const boundary =
+      area === pat.area && rings[0].length === 4
+        ? withJoins(rings, parts)
+        : rings;
+    checkPartition(boundary, parts, profile.height, buildings.coverage);
   }
   for (const { parent, id, heightCm, baseCm } of manifest.checks) {
     const p = result.get(parent)?.find((item) => item.id === id);
