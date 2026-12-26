@@ -88,7 +88,26 @@ button:focus-visible {
     ),
     linear-gradient(0deg, #051d3099, transparent 24%);
   justify-content: flex-start;
-  padding: clamp(28px, 6.2vw, 130px);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  overflow-y: auto;
+  padding: min(4vh, 42px) clamp(20px, 6.2vw, 130px) min(3vh, 35px);
+}
+.home .brand,
+.home .foot {
+  position: static;
+  flex: none;
+}
+.home .brand {
+  min-height: 36px;
+}
+.home .selection {
+  margin-block: auto;
+  flex: none;
+}
+.home .top {
+  top: min(4vh, 42px);
 }
 .brand,
 .foot,
@@ -155,6 +174,30 @@ h1 {
   letter-spacing: 3px;
   font-weight: 700;
   text-transform: uppercase;
+}
+.areas {
+  display: flex;
+  width: min(324px, 82vw);
+  margin-bottom: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #051d3099;
+  padding: 3px;
+}
+.areas button {
+  flex: 1;
+  font-size: 15px;
+  padding: 7px 4px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+}
+.areas button:hover {
+  background: #ffffff20;
+}
+.areas [aria-pressed="true"] {
+  color: #0c2638;
+  background: #afe9e3;
 }
 .facts {
   display: flex;
@@ -467,12 +510,8 @@ button[aria-pressed="false"] .waves {
   }
 }
 @media (max-height: 680px) {
-  .brand,
   .top {
     top: 3%;
-  }
-  .foot {
-    bottom: 1%;
   }
   .home h1 {
     font-size: 44px;
@@ -494,8 +533,6 @@ button[aria-pressed="false"] .waves {
 @media (max-width: 720px) {
   .home {
     background: linear-gradient(0deg, #061e32ed 5%, #061e3290 55%, #061e3269);
-    align-items: end;
-    padding-bottom: 110px;
   }
   .foot {
     font-size: 11px;
@@ -513,16 +550,6 @@ button[aria-pressed="false"] .waves {
   }
 }
 @media (max-height: 650px), (max-width: 720px) and (max-height: 810px) {
-  .home {
-    align-items: start;
-    padding-top: 70px;
-    padding-bottom: 60px;
-    overflow-y: auto;
-  }
-  .home .foot {
-    top: max(660px, calc(100% - 55px));
-    bottom: auto;
-  }
   .home h1 {
     font-size: 40px;
   }
@@ -757,6 +784,27 @@ button[aria-pressed="false"] .waves {
   }
   .home .actions button {
     padding-block: 10px;
+  }
+}
+@media (max-height: 790px) {
+  .home {
+    gap: 8px;
+    padding-block: 14px;
+  }
+  .home .top {
+    top: 14px;
+  }
+  .home .facts {
+    margin-bottom: 10px;
+  }
+  .home .wing-note {
+    margin-bottom: 9px;
+  }
+  .home .actions {
+    gap: 6px;
+  }
+  .home .actions button {
+    padding-block: 9px;
   }
 }
 @media (max-height: 810px) and (min-width: 720px) {

@@ -54,16 +54,19 @@ const options = (values: readonly number[], selected: number, unit: string) =>
     )
     .join("");
 export class Planner {
-  private readonly drafts = {
-    open: preset("open"),
-    triangle: preset("triangle"),
-  };
+  private readonly drafts;
+  private readonly areaName;
   private kind: Plan["kind"] = "open";
   private readonly map;
   readonly history;
   private readonly world;
   constructor({ world, state }: Flight) {
     this.world = world;
+    this.areaName = world.area.id === "fassatal" ? "Fassatal" : "Monte Baldo";
+    this.drafts = {
+      open: preset("open", world.area.id),
+      triangle: preset("triangle", world.area.id),
+    };
     this.map = new RouteMap(world);
     this.history = perWing(
       (wing) =>
@@ -112,7 +115,7 @@ export class Planner {
       })
       .join("");
     const full = plan.points.length === (plan.kind === "open" ? maxPoints : 3);
-    panel.innerHTML = `<div class="plan-top"><div><div class="kicker">Monte Baldo · Lago ${wing} · ${lang.airStart}</div><h2>${t.title}</h2></div>${button("logbook", t.logbook + " ↗")}</div>
+    panel.innerHTML = `<div class="plan-top"><div><div class="kicker">${this.areaName} · Lago ${wing} · ${lang.airStart}</div><h2>${t.title}</h2></div>${button("logbook", t.logbook + " ↗")}</div>
     <div class="planner-grid"><div class="plan-left">
     <div class="map-box"><canvas aria-label="${t.map}" width="960" height="640"></canvas><div class="map-tools">
       <button data-tool="out" aria-label="${t.zoomOut}">−</button><button data-tool="in" aria-label="${t.zoomIn}">+</button>${controls("fit", t.fit)}</div></div>
@@ -183,7 +186,7 @@ export class Planner {
       };
     panel.querySelector<HTMLButtonElement>("[data-tool=preset]")!.onclick =
       () => {
-        plan.points = preset(plan.kind).points;
+        plan.points = preset(plan.kind, this.world.area.id).points;
         this.map.fit(plan);
         refresh();
       };
@@ -195,7 +198,7 @@ export class Planner {
   }
   async log(panel: HTMLElement, lang: Labels, wing: Wing, load: () => void) {
     const t = lang.route;
-    panel.innerHTML = `<div class="kicker">Monte Baldo · Lago ${wing}</div><h2>${t.logbook}</h2><p>${lang.training.loading}</p>`;
+    panel.innerHTML = `<div class="kicker">${this.areaName} · Lago ${wing}</div><h2>${t.logbook}</h2><p>${lang.training.loading}</p>`;
     const { recent, temporary } = await this.history(wing).read();
     if (!panel.isConnected) return;
     let kind: Plan["kind"] | "all" = "all";
@@ -204,7 +207,7 @@ export class Planner {
         .filter((r) => kind === "all" || kind === r.plan.kind)
         .reverse();
       const wins = rows.filter((r) => r.outcome === "success");
-      panel.innerHTML = `<div class="kicker">Monte Baldo · Lago ${wing}</div><div class="plan-top"><h2>${t.logbook}</h2>${button("planner", t.planner)}</div>
+      panel.innerHTML = `<div class="kicker">${this.areaName} · Lago ${wing}</div><div class="plan-top"><h2>${t.logbook}</h2>${button("planner", t.planner)}</div>
       <div class="plan-tabs">${(["all", ...kinds] as const).map((k) => `<button data-filter="${k}" aria-pressed="${kind === k}">${t[k]}</button>`).join("")}</div>
       <p>${t.recent}</p>
       <div class="conditions">${meter(t.rate, wins.length + " / " + rows.length)}${meter(t.total, km(sum(rows.map((r) => this.credited(r)))))}${meter(t.longest, km(Math.max(0, ...wins.map((r) => this.credited(r)))))}</div>

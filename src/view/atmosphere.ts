@@ -33,6 +33,7 @@ export function atmosphere() {
     warmth: new T.Uniform(0),
     time: new T.Uniform(0),
     breeze: new T.Uniform(new T.Vector2()),
+    alpineBase: new T.Uniform(0),
     plumes: new T.Uniform(
       Array.from({ length: 3 }, () => new T.Vector3(0, 0, -1)),
     ),
@@ -134,7 +135,8 @@ export const airShader = `
   uniform vec2 breeze;
   uniform vec3 plumes[3];
   uniform highp sampler3D cloudField;
-  #define baseHeight (plumes[0].z < 0. ? 2580. : ${cloudBase}.)
+  uniform float alpineBase;
+  #define baseHeight (alpineBase > 0. ? alpineBase : (plumes[0].z < 0. ? 2580. : ${cloudBase}.))
   const float thickness=1300.;
   vec3 skyline() {
     return mix(vec3(.811,.884,.96),vec3(.997,.753,.554),warmth);

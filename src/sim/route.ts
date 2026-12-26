@@ -24,14 +24,26 @@ export type RouteResult = {
   entry: number | null;
 };
 
-export function preset(kind: Plan["kind"]): Plan {
+export function preset(kind: Plan["kind"], area = "monte-baldo"): Plan {
+  const fassa = area === "fassatal";
   return {
     kind,
-    weather: "calm",
+    weather: fassa ? "thermal" : "calm",
     radius: 150,
     minutes: 20,
-    points:
-      kind === "open"
+    points: fassa
+      ? kind === "open"
+        ? [
+            [730, 1500],
+            [1530, 480],
+            [0, 0],
+          ]
+        : [
+            [730, 1500],
+            [1780, 510],
+            [-280, 220],
+          ]
+      : kind === "open"
         ? [
             [2050, -255],
             [1000, -125],

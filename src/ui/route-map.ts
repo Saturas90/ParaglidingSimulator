@@ -91,10 +91,30 @@ export class RouteMap {
         ctx.fillStyle = "white";
         ctx.fillText(text, x, y);
       };
+      const fassa = this.world.area.id === "fassatal";
+      if (fassa) {
+        for (const [name, east, north] of [
+          ["Rosengarten", -9842, -2445],
+          ["Marmolada", 7749, -4625],
+          ["Belvedere", 4033, -185],
+          ["Langkofel", -1136, 5427],
+          ["Piz Boè", 5984, 3645],
+        ] as const) {
+          const [x, y] = px([east, north]);
+          if (x < 88 || x > w - 88 || y < 38 || y > h - 15) continue;
+          circle([east, north], 6, "#fff", "#34454a");
+          const right = name === "Belvedere";
+          label(
+            name,
+            right ? x + 24 + ctx.measureText(name).width / 2 : x,
+            y - 14,
+          );
+        }
+      }
       circle([0, 0], 9, "#bcfa8c", "#113543");
       const [fx, fy] = px([0, 0]);
       if (fx > 50 && fx < w - 50 && fy >= 0 && fy < h - 70)
-        label(t.land, fx, fy + 67);
+        label(fassa ? "Ischia · Campitello" : t.land, fx, fy + 67);
       const points = routePoints(plan);
       if (plan.kind === "triangle" && plan.points.length < 3) points.pop();
       let prev = start;
@@ -130,7 +150,7 @@ export class RouteMap {
       });
       circle(start, 14, "#7ce4d0", "#102d42");
       const [sx, sy] = px(start);
-      label(t.start, sx, sy - 27);
+      label(fassa ? "Col Rodella" : t.start, sx, sy - 27);
       plan.points.forEach((p, i) => {
         const selected = this.selected === i;
         const color = selected ? "#fff" : "#ffd279";

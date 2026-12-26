@@ -8,7 +8,7 @@ import { score } from "./sim/score";
 import { centering, evaluateCentering, trainerWeather } from "./sim/centering";
 import type { Trial } from "./ui/centering";
 import { Trainer } from "./ui/trainer";
-import { Attempt, crossCountry, task } from "./sim/cross-country";
+import { Attempt, crossCountry, fassaSky, task } from "./sim/cross-country";
 import { coursePanel, courseStatus } from "./ui/cross-country";
 import { RouteRun, waypoint } from "./sim/route";
 import { Planner, duration } from "./ui/planner";
@@ -61,7 +61,9 @@ function fatal(label: string) {
 }
 async function load() {
   const name =
-    new URLSearchParams(location.search).get("area") ?? "monte-baldo";
+    (desktop
+      ? location.hash.slice(1)
+      : new URLSearchParams(location.search).get("area")) || "monte-baldo";
   if (!/^[a-z0-9-]+$/.test(name)) throw Error("Area ID");
   const path = import.meta.env.BASE_URL + "areas/" + name + "/";
   async function get(file: string) {
@@ -92,6 +94,29 @@ else
       fatal(t.failed);
     });
 function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
+  const fassa = w.area.id === "fassatal";
+  function localize(language: typeof de) {
+    if (!fassa) return language;
+    const {
+      valleyHelp,
+      thermalTip,
+      towardsEast,
+      towardsWest,
+      routeTip,
+      flight,
+    } = language.fassa;
+    return {
+      ...language,
+      valleyHelp,
+      thermalTip,
+      flight,
+      towardsNorth: towardsEast,
+      towardsSouth: towardsWest,
+      route: { ...language.route, thermalTip: routeTip },
+    };
+  }
+  let language = t;
+  t = localize(language);
   const scene = createScene(canvas, w, layers),
     drawHUD = instruments(hud, w);
   let flight = new Flight(w, "flight"),
@@ -105,8 +130,13 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
   const practice = defaultPractice();
   const training = new Trainer(flight.state);
   const route = crossCountry(w);
-  const planner = route ? new Planner(flight) : undefined;
-  const changing = route ? crossCountry(w, true) : undefined;
+  const free = fassa ? fassaSky(w) : route;
+  const planner = free ? new Planner(flight) : undefined;
+  const changing = fassa
+    ? fassaSky(w, true)
+    : route
+      ? crossCountry(w, true)
+      : undefined;
   let run: RouteRun | undefined;
   let xc: Attempt | undefined;
   const endTick = centering.seconds * hz;
@@ -225,14 +255,16 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
   function render() {
     dirty = true;
     previewPad = undefined;
-    document.documentElement.lang = t === de ? "de" : "en";
+    document.documentElement.lang = language === de ? "de" : "en";
     layer.className =
       "layer " +
       (mode === "menu" ? "home" : mode === "active" ? "" : "overlay");
     hud.hidden = mode !== "active" || !showHud;
     axis.show(!hud.hidden, t);
     const lang =
-      '<div class="top">' + btn("language", t === de ? "EN" : "DE") + "</div>";
+      '<div class="top">' +
+      btn("language", language === de ? "EN" : "DE") +
+      "</div>";
     const back = btn("back", t.back);
     const padButton = `<button data-action="gamepad" class="pad-open ${pads.lost ? "lost" : pads.indicator ? "enabled" : ""}">
       <svg viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
@@ -274,11 +306,19 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         logo +
         "ParaglidingSimulator</div>" +
         lang +
-        '<div><div class="kicker">' +
+        '<div class="selection"><div class="kicker">' +
         (desktop ? t.desktop : t.visit) +
         " &nbsp; / &nbsp; " +
-        t.solo +
-        '</div><h1></h1><div class="facts"><span>' +
+        (fassa ? t.fassa.region : t.solo) +
+        "</div><h1></h1>" +
+        (free
+          ? `<div class="areas" role="group" aria-label="${t.area}">
+          <button data-area="monte-baldo" aria-pressed="${!fassa}">Monte Baldo</button>
+          <button data-area="fassatal" aria-pressed="${fassa}">Fassatal</button>
+        </div>`
+          : "") +
+        '<div class="facts"><span>' +
+        (fassa ? "Col Rodella · " : "") +
         Math.round(w.surface(...w.area.scenarios.flight.at).height) +
         " m MSL</span><span>" +
         Math.round(w.area.scenarios.flight.heading) +
@@ -295,12 +335,13 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         '</div><p class="wing-note">' +
         t.wings[wing] +
         '</p><div class="actions">' +
-        btn("launch", t.launch, true, "↗") +
+        (fassa ? btn("flight", t.flight, true, "↗") : "") +
+        btn("launch", t.launch, !fassa, "↗") +
         btn("wind", t.windPractice, false, "↝") +
         btn("training", t.training.title, false, "◎") +
         (planner ? btn("planner", t.route.title, false, "↗") : "") +
-        btn("flight", t.flight, false, "→") +
-        btn("approach", t.approach, false, "⚑") +
+        (fassa ? "" : btn("flight", t.flight, false, "→")) +
+        btn("approach", fassa ? t.fassa.landing : t.approach, false, "⚑") +
         '<div class="pad-links"><button class="link" data-action="help"><span>⌨</span>' +
         t.controls +
         "</button>" +
@@ -517,6 +558,9 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
             t.roadData +
             '"></textarea></details>'
           : "") +
+        (fassa && layers.buildings
+          ? `<details class="road-data"><summary>${t.fassa.buildings}</summary><textarea id="building-data" readonly wrap="off" rows="5" aria-label="${t.fassa.buildings}"></textarea></details>`
+          : "") +
         "<pre></pre>";
     if (mode === "result") {
       const h = flight.state.pilotHit;
@@ -565,6 +609,12 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
       routes.value = JSON.stringify(layers.roads);
       routes.onfocus = () => routes.select();
     }
+    const buildings =
+      layer.querySelector<HTMLTextAreaElement>("#building-data");
+    if (buildings) {
+      buildings.value = JSON.stringify(layers.buildings);
+      buildings.onfocus = () => buildings.select();
+    }
     const pre = layer.querySelector("pre");
     if (pre)
       pre.textContent =
@@ -585,7 +635,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
       "/" +
       r.targets.length;
     const time = duration(Math.ceil((r.limit - flight.state.tick) / hz));
-    const sky = r.plan.weather === "changing" ? changing : route;
+    const sky = r.plan.weather === "changing" ? changing : free;
     const clouds =
       r.plan.weather === "calm" ? [] : sky!.clouds(flight.state.tick / hz);
     return {
@@ -623,9 +673,10 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     const sound = sounds.find((s) => s.action === name);
     if (sound) return toggleSound(sound.channel);
     if (name === "language") {
-      t = t === de ? en : de;
+      language = language === de ? en : de;
+      t = localize(language);
       try {
-        localStorage.setItem("language", t === de ? "de" : "en");
+        localStorage.setItem("language", language === de ? "de" : "en");
       } catch {
         /* storage disabled */
       }
@@ -720,7 +771,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
           const weather = run
             ? run.plan.weather === "calm"
               ? calm()
-              : (run.plan.weather === "thermal" ? route! : changing!).weather
+              : (run.plan.weather === "thermal" ? free! : changing!).weather
             : cross
               ? route!.weather
               : trial
@@ -729,7 +780,9 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
                   ? flight.state.weather
                   : name === "practice"
                     ? areaWeather(w, practice)
-                    : undefined;
+                    : fassa && name === "flight"
+                      ? areaWeather(w, centering.wind)
+                      : undefined;
           flight = new Flight(w, scenario, weather, undefined, wing);
           xc = cross ? new Attempt(route!, flight.current.p) : undefined;
           keyboard = new KeyboardFlight(
@@ -762,6 +815,21 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
   }
   layer.addEventListener("click", (e) => {
     const button = (e.target as Element).closest("button");
+    const area = button?.dataset.area;
+    if (
+      mode === "menu" &&
+      (area === "fassatal" || area === "monte-baldo") &&
+      area !== w.area.id
+    ) {
+      // Reload the local entry point to release the entire old WebGL scene.
+      // Electron serves only the exact index path, so keep its ID in the fragment.
+      const url = new URL(location.href);
+      if (desktop) url.hash = area;
+      else url.searchParams.set("area", area);
+      history.replaceState(null, "", url);
+      if (!desktop) location.reload();
+      return;
+    }
     const choice = button?.dataset.wing;
     if (isWing(choice)) {
       wing = choice;

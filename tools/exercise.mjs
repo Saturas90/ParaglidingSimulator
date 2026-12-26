@@ -2,6 +2,56 @@
 import { writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 
+// Enter from the existing progress page so the same check also runs in
+// the portable app with external connections disabled.
+export async function fassaFlight(page) {
+  const click = (id) => page.locator(`[data-action="${id}"]`).click();
+  const expectHud = (pattern) =>
+    page.evaluate(async (source) => {
+      const match = new RegExp(source);
+      const context = CanvasRenderingContext2D.prototype;
+      const text = context.fillText;
+      let seen = false;
+      context.fillText = function (value, ...args) {
+        if (this.canvas.id === "hud" && match.test(value)) seen = true;
+        return text.call(this, value, ...args);
+      };
+      try {
+        const deadline = window.performance.now() + 15000;
+        while (!seen && window.performance.now() < deadline)
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+        if (!seen) throw Error("Missing HUD reading: " + source);
+      } finally {
+        context.fillText = text;
+      }
+    }, pattern.source);
+  await click("menu");
+  await page.locator('[data-area="fassatal"]').click();
+  await page.getByRole("heading", { name: "Fassatal" }).waitFor();
+  await page.locator(".loading").waitFor({ state: "detached" });
+  assert.match(await page.locator(".facts").innerText(), /Col Rodella/);
+  await click("flight");
+  await page.locator("#hud").waitFor();
+  await page.keyboard.press("t");
+  await expectHud(/^(Thermal|Thermik)\s+\+[1-9]/);
+  await page.keyboard.press("p");
+  await click("menu");
+  await click("wind");
+  await page.locator('[data-demo="valley"]').click();
+  await click("practice");
+  await expectHud(/(Valley wind|Talwind) E/);
+  await page.keyboard.press("p");
+  await click("menu");
+  await click("planner");
+  await page.locator('[data-sky="thermal"][aria-pressed="true"]').waitFor();
+  await click("flyRoute");
+  await page.locator(".timer").waitFor();
+  await page.keyboard.press("p");
+  await click("menu");
+  await page.locator('[data-area="monte-baldo"]').click();
+  await page.getByRole("heading", { name: "Monte Baldo" }).waitFor();
+}
+
 // Check the totals after the game has reopened with the same local profile.
 export async function savedProgress(page) {
   await page.locator('[data-action="planner"]').click();

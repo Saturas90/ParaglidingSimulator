@@ -25,9 +25,19 @@ protocol.registerSchemesAsPrivileged([
 async function start() {
   // The default persistent session uses the product's per-user profile across EXE replacements.
   const local = session.defaultSession;
-  local.protocol.handle(
-    scheme,
-    await createResourceHandler(join(app.getAppPath(), "dist-desktop")),
+  const entry = `${baseURL}index.html`;
+  const isAreaEntry = (url) =>
+    url === `${entry}#fassatal` || url === `${entry}#monte-baldo`;
+  const serve = await createResourceHandler(
+    join(app.getAppPath(), "dist-desktop"),
+  );
+  // Electron includes the fragment in the request to the local protocol.
+  local.protocol.handle(scheme, (request) =>
+    serve(
+      isAreaEntry(request.url)
+        ? { url: entry, method: request.method }
+        : request,
+    ),
   );
   local.setPermissionCheckHandler(() => false);
   local.setPermissionRequestHandler((_contents, _permission, reply) =>
@@ -52,7 +62,12 @@ async function start() {
   window.webContents.on("will-frame-navigate", (event) =>
     event.preventDefault(),
   );
-  await window.loadURL(`${baseURL}index.html`);
+  // Only the main process may reload the game after an area switch.
+  window.webContents.on("did-navigate-in-page", (_event, url, isMainFrame) => {
+    if (isMainFrame && isAreaEntry(url) && window.webContents.getURL() === url)
+      window.reload();
+  });
+  await window.loadURL(entry);
 }
 
 app.on("window-all-closed", () => app.quit());

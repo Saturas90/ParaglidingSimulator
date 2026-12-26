@@ -12,7 +12,7 @@ npm run areas
 npm run dev
 ```
 
-Open `http://localhost:5173/ParaglidingSimulator/?area=example` (or Vite's printed address); `?area=test` exercises the unchanged fixture. Values are signed integer decimetres: the example raises the 200 m plateau by 10 m. Samples are row-major, west to east within each south-to-north row; binary grids use little-endian signed 16-bit values. The loader validates dimensions and bounds. Packages contain data, not executable code. Record source, license and resolution; use redistributable data only. See `tools/garda.json` for the real-area manifest.
+Open `http://localhost:5173/ParaglidingSimulator/?area=example` (or Vite's printed address); `?area=test` exercises the unchanged fixture. Values are signed integer decimetres relative to the optional height offset. Decode metres above sea level with `sample / 10 + (heightOffset ?? 0)`. The example raises the 200 m plateau by 10 m. Samples are row-major, west to east within each south-to-north row; binary grids use little-endian signed 16-bit values. The loader validates dimensions and bounds. Packages contain data, not executable code. Record source, license and resolution; use redistributable data only. See `tools/garda.json` for the real-area manifest.
 
 For the existing Monte Baldo data, place the following source files in `raw/`. The manifests contain the source URLs and verify the SHA-256 hashes of the extracted files.
 
@@ -58,6 +58,17 @@ npm run areas
 The parts use the same BIMA Verona UN_VOL input as the profiles. The separate Veneto parts and generated roofs retain their provenance, while the independent road database stays editable. See [area data](docs/area-data.md) for display adjustments and limitations.
 
 The editable derived road database is UTF-8 JSON in `public/areas/monte-baldo/roads.bin` and selectable offline under Sources & licenses. When distributing the game, provide the complete editable derived layer as required by ODbL §4.6. See [credits](THIRD_PARTY_NOTICES.md).
+
+Fassatal uses a height offset of 1,000 m to encode the highest peaks. Place the four TINITALY TIFFs named in [the terrain manifest](tools/fassa.json) and the OSM response specified in [the OSM manifest](tools/fassa-osm.json) under `raw/fassa/`. Save AGEA tiles under `raw/fassa/agea/{year}/{z}/{y}/{x}.tile` using the same URL and aggregate hash method as above. The [imagery manifest](tools/fassa-ortho.json) records 545 primary 2024 tiles, 509 supplementary 2023 tiles, the layers and checksums. For each layer, take the inclusive x and y ranges returned by `bounds(*axes(origin, layer))` in `tools/import_ortho.py`. Deduplicate the union by zoom, row and column. The `supplements` array lists the required 2023 tiles in that same order.
+
+```sh
+uv run --python 3.12 --with rasterio --with scipy python tools/import_area.py tools/fassa.json raw/fassa public/areas/fassatal
+uv run --python 3.12 --with shapely==2.1.2 --with pyproj==3.7.2 python tools/import_fassa_osm.py tools/fassa-osm.json raw/fassa public/areas/fassatal
+uv run --python 3.12 --no-project --with Pillow==12.2.0 --with numpy==2.4.4 python tools/import_ortho.py tools/fassa-ortho.json raw/fassa public/areas/fassatal
+npm run areas
+```
+
+The complete editable derived OSM roads and buildings are UTF-8 JSON in `public/areas/fassatal/roads.bin` and `public/areas/fassatal/buildings.bin` and selectable offline under **Sources & licenses**. Provide both when distributing the game as required by ODbL §4.6. See [credits](THIRD_PARTY_NOTICES.md).
 
 The importers use configured local files and extents. They do not establish rights, and resampling does not create measured resolution. Keep raw data out of Git. Check source rights, vertical datum and attribution before distributing an area. Validate seams, gaps, water and the agreement of visible terrain and contact. See [validation](docs/validation.md) for known terrain limitations.
 

@@ -44,6 +44,9 @@ export const schema = ref.extend({
     lon: z.number().min(-180).max(180),
   }),
   datum: label,
+  heightOffset: z.int().min(-1000).max(9000).optional(),
+  thermals: z.array(point).min(1).max(256).optional(),
+  valleyAxis: z.enum(["east", "north"]).optional(),
   water: z.array(z.object({ polygon, level: z.number() })),
   task: ref.extend({ polygon }),
   scenarios: z.object({ flight: start, approach: start }),
@@ -53,7 +56,7 @@ export const schema = ref.extend({
   grids: z.array(grid).min(1).max(8),
 });
 export type Area = z.infer<typeof schema>;
-type Grid = z.infer<typeof grid> & { data: Int16Array };
+type Grid = z.infer<typeof grid> & { data: Int16Array | Int32Array };
 export function inside(poly: Point[], x: number, y: number) {
   let hit = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -195,10 +198,13 @@ export async function loadArea(
   for (const g of area.grids) {
     if (!!g.file === !!g.samples || g.nx * g.ny > 4e6)
       throw Error("Invalid raster");
-    const data = g.file
+    const stored = g.file
       ? new Int16Array(await read(g.file))
       : Int16Array.from(g.samples!);
-    if (data.length !== g.nx * g.ny) throw Error("Raster length");
+    if (stored.length !== g.nx * g.ny) throw Error("Raster length");
+    // Decode once so collision, normals, lighting and map use the same MSL grid.
+    const shift = (area.heightOffset ?? 0) * 10;
+    const data = shift ? Int32Array.from(stored, (h) => h + shift) : stored;
     const inner = grids.at(-1);
     if (inner) {
       const coords = [
@@ -234,6 +240,9 @@ export async function loadArea(
       }
   }
   const world = new Terrain(area, grids);
+  for (const p of area.thermals ?? [])
+    if (!contains(grids.at(-1)!, ...p) || world.surface(...p).water)
+      throw Error("Thermal source outside land");
   for (const s of Object.values(area.scenarios)) {
     if (
       !contains(grids.at(-1)!, ...s.at) ||

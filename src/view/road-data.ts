@@ -1,10 +1,8 @@
 import { z } from "zod";
-import manifest from "../../tools/roads.json";
+import baldo from "../../tools/roads.json";
+import osm from "../../tools/fassa-osm.json";
 import { contains, type Point, type Terrain } from "../sim/area";
 import { project } from "../sim/geo";
-
-const { area, origin, source, coverage, expected } = manifest;
-const [west, south, east, north] = coverage;
 
 function exactFields<T extends Record<string, string | number>>(reference: T) {
   const size = Object.keys(reference).length;
@@ -20,52 +18,59 @@ function exactFields<T extends Record<string, string | number>>(reference: T) {
   );
 }
 
-const header = z.strictObject({
-  schema: z.literal(1),
-  area: z.literal(area),
-  origin: exactFields(origin),
-  coverage: z.tuple([
-    z.literal(west),
-    z.literal(south),
-    z.literal(east),
-    z.literal(north),
-  ]),
-  source: exactFields(source),
-  counts: exactFields(expected),
-  roads: z.unknown(),
-});
-
 function centimetres(v: number) {
   return Number.isFinite(v) && Math.round(v * 100) / 100 === v;
 }
 
-const feature = z.strictObject({
-  id: z.string().regex(/^osm-[1-9][0-9]{0,9}-[1-9][0-9]?$/),
-  kind: z.enum(["main", "local", "service", "track", "path", "steps"]),
-  points: z.custom<Point[]>(
-    (points) =>
-      Array.isArray(points) &&
-      points.length >= 2 &&
-      points.length <= 256 &&
-      points.every(
-        (p) =>
-          Array.isArray(p) &&
-          p.length === 2 &&
-          centimetres(p[0]) &&
-          centimetres(p[1]) &&
-          p[0] >= west &&
-          p[0] <= east &&
-          p[1] >= south &&
-          p[1] <= north,
-      ),
-  ),
-  width: z.number().min(0.3).max(8).refine(centimetres),
-  bridge: z.boolean(),
-  tunnel: z.boolean(),
-});
+function schemas(manifest: typeof baldo) {
+  const { area, origin, source, coverage, expected } = manifest;
+  const [west, south, east, north] = coverage;
+  const header = z.strictObject({
+    schema: z.literal(1),
+    area: z.literal(area),
+    origin: exactFields(origin),
+    coverage: z.tuple([
+      z.literal(west),
+      z.literal(south),
+      z.literal(east),
+      z.literal(north),
+    ]),
+    source: exactFields(source),
+    counts: exactFields(expected),
+    roads: z.unknown(),
+  });
 
-type Road = z.infer<typeof feature>;
-export type RoadData = Omit<z.infer<typeof header>, "roads"> & {
+  const feature = z.strictObject({
+    id: z.string().regex(/^osm-[1-9][0-9]{0,9}-[1-9][0-9]?$/),
+    kind: z.enum(["main", "local", "service", "track", "path", "steps"]),
+    points: z.custom<Point[]>(
+      (points) =>
+        Array.isArray(points) &&
+        points.length >= 2 &&
+        points.length <= 256 &&
+        points.every(
+          (p) =>
+            Array.isArray(p) &&
+            p.length === 2 &&
+            centimetres(p[0]) &&
+            centimetres(p[1]) &&
+            p[0] >= west &&
+            p[0] <= east &&
+            p[1] >= south &&
+            p[1] <= north,
+        ),
+    ),
+    width: z.number().min(0.3).max(8).refine(centimetres),
+    bridge: z.boolean(),
+    tunnel: z.boolean(),
+  });
+  return { header, feature, manifest };
+}
+const baldoSchemas = schemas(baldo);
+const fassaSchemas = schemas({ ...osm, ...osm.roads });
+
+type Road = z.infer<typeof baldoSchemas.feature>;
+export type RoadData = Omit<z.infer<typeof baldoSchemas.header>, "roads"> & {
   roads: Road[];
 };
 
@@ -75,6 +80,10 @@ function requireValid(condition: boolean): asserts condition {
 
 export function readRoads(bytes: ArrayBuffer, world: Terrain): RoadData {
   requireValid(bytes.byteLength > 0 && bytes.byteLength <= 384 * 1024);
+  const { header, feature, manifest } =
+    world.area.id === osm.area ? fassaSchemas : baldoSchemas;
+  const { origin, coverage, expected } = manifest;
+  const [west, south, east, north] = coverage;
   const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   const data = header.parse(JSON.parse(text));
   const grid = world.grids.at(-1)!;

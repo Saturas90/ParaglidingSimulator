@@ -13,6 +13,7 @@ export type Source = {
 export type Convection = {
   sources: Source[];
   drift: Vec;
+  ceiling?: number;
   shift?: Vec;
   pulse?: { amplitude: number; period: number };
 };
@@ -57,6 +58,19 @@ export function plume(source: Source, c: Convection, z: number, time: number) {
 // Land-based triggers along and to either side of the launch path.
 // The first source is timed for a repeatable encounter in the air start.
 export function thermalSources(world: Terrain, strength: number, seed: number) {
+  if (world.area.thermals) {
+    return world.area.thermals.map(([x, y], i): Source => {
+      const base = v(x, y, world.surface(x, y).height);
+      const phase = seed + x * 0.013 + y * 0.037;
+      return {
+        base,
+        radius: i ? 105 + 23 * Math.cos(phase) : 96,
+        strength: i ? strength * (0.9 + 0.18 * Math.cos(phase)) : strength,
+        interval: 98 + 15 * Math.sin(phase),
+        phase: i ? 49 + 46 * Math.sin(phase * 2) : 15,
+      };
+    });
+  }
   const start = world.area.scenarios.flight;
   const ahead = forward(start.heading * rad);
   const side = v(ahead.y, -ahead.x);
@@ -99,7 +113,10 @@ export function thermalSections(
     if (source.cyclic) {
       const activity = cycle(source, time);
       const lift =
-        strength * activity * clamp(height / 60) * clamp((cloudBase - z) / 250);
+        strength *
+        activity *
+        clamp(height / 60) *
+        clamp(((convection.ceiling ?? cloudBase) - z) / 250);
       if (lift > 0) {
         const { x, y } = plume(source, convection, z, time);
         sections.push({

@@ -94,6 +94,7 @@ export const slopeShader = `
         float scree=smoothstep(.57,.84,.58*detail+.42*tuft);
         float exposure=1.-n.y+.215*(bedding-.5)+.22*(detail-.5)+.142*(face.r-.5);
         float cliff=smoothstep(.20,.363,exposure-.045*forest);
+        if(alpineBase>0.) cliff=max(cliff,smoothstep(2350.,2750.,pos.y+190.*(detail-.5)));
         float fragments=scree*alpine*smoothstep(.09,.22,1.-n.y);
         float block=.35*face.r+.24*bedding+.25*runoff+.16*detail;
         vec3 rock=mix(vec3(.20,.203,.184),vec3(.79,.722,.611),smoothstep(.24,.737,block));
@@ -201,6 +202,11 @@ export const slopeShader = `
           }
         #endif
 
+        if(alpineBase>0.) {
+          float drift=145.*(pasture-.5)+95.*(fine-.5);
+          float snow=smoothstep(2870.,3210.,pos.y+drift+120.*n.z)*smoothstep(.48,.82,n.y);
+          ground=mix(ground,vec3(.86,.91,.98)*(.88+.21*detail),snow);
+        }
         ground*=chips;
         if(dist<2200.) {
           // Pebbles and open earth only resolve where the screen samples

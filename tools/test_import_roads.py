@@ -5,11 +5,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
+import import_fassa_osm
 from import_roads import build, convert, verify_positions
 
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = json.loads((ROOT / "tools/roads.json").read_text(encoding="utf-8"))
+FASSA = json.loads((ROOT / "tools/fassa-osm.json").read_text(encoding="utf-8"))
 
 
 def way(wid, points, **tags):
@@ -18,6 +20,23 @@ def way(wid, points, **tags):
 
 
 class RoadImport(unittest.TestCase):
+    def test_fassa_separates_closed_houses_from_paths_and_omits_non_buildings(self):
+        manifest = dict(FASSA, origin=dict(lat=0, lon=0), coverage=[-10, -10, 10, 10])
+        house = way(1, [(1, 1), (2, 1), (2, 2), (1, 1)], building="yes", name="private")
+        house["nodes"][-1] = house["nodes"][0]
+        buildings, roads = import_fassa_osm.convert(manifest, [
+            house, dict(house, id=2, tags=dict(building="ruins")),
+            way(3, [(-15, 0), (15, 0)], highway="path"),
+            way(4, [(0, 0), (1, 1)], highway="proposed"),
+        ])
+        self.assertEqual(buildings["buildings"], [
+            dict(id="osm-1-1", rings=[[(1.11, 1.11), (2.22, 1.11), (2.22, 2.22)]])
+        ])
+        self.assertEqual([r["id"] for r in roads["roads"]], ["osm-3-1"])
+        for invalid in [[house, house], [dict(house, nodes=[1, 2, 3, 4])]]:
+            with self.assertRaises(ValueError):
+                import_fassa_osm.convert(manifest, invalid)
+
     def test_clips_without_chords_and_exports_only_visual_attributes(self):
         manifest = dict(MANIFEST, origin=dict(lat=0, lon=0), coverage=[-10, -10, 10, 10])
         line = [(0, 0), (0.001, 0), (1, 0)]
@@ -55,6 +74,13 @@ class RoadImport(unittest.TestCase):
             (path / MANIFEST["raw"]["file"]).write_bytes(b'{"version":0.6,"elements":[]}')
             with self.assertRaisesRegex(ValueError, "source version"):
                 build(MANIFEST, path, path)
+            self.assertEqual(package.read_bytes(), b"previous")
+            houses = path / "buildings.bin"
+            houses.write_bytes(b"houses")
+            (path / FASSA["raw"]["file"]).write_bytes(b'{"version":0.6,"elements":[]}')
+            with self.assertRaises(ValueError):
+                import_fassa_osm.build(FASSA, path, path)
+            self.assertEqual(houses.read_bytes(), b"houses")
             self.assertEqual(package.read_bytes(), b"previous")
 
     def test_independent_wgs84_controls_in_the_shipped_layer(self):

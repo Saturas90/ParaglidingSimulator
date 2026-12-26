@@ -119,13 +119,20 @@ export function instruments(canvas: HTMLCanvasElement, w: Terrain) {
         y + 18,
         14,
       );
+      const eastWest = w.area.valleyAxis === "east";
+      const flow = (eastWest ? s.valley?.x : s.valley?.y) ?? 0;
+      const along = eastWest
+        ? flow > 0
+          ? " E"
+          : " W"
+        : flow > 0
+          ? " N"
+          : " S";
       text(
         wind.toFixed(1) +
           " m/s" +
           (s.gust ? "  ·  " + lang.gust + " +" + s.gust.toFixed(1) : "") +
-          (s.valley && Math.abs(s.valley.y) > 0.05
-            ? "  ·  " + lang.valley + (s.valley.y > 0 ? " N" : " S")
-            : ""),
+          (Math.abs(flow) > 0.05 ? "  ·  " + lang.valley + along : ""),
         x,
         y + 36,
         s.valley && s.gust ? 11 : 13,
@@ -286,12 +293,6 @@ export function instruments(canvas: HTMLCanvasElement, w: Terrain) {
         );
       }
     }
-    if (!s.launch && marker.visible && dist > 80) {
-      const { x, y } = marker;
-      panel(x - 52, y - 50, 104, 28);
-      text("⚑  " + (dist / 1000).toFixed(2) + " km", x, y - 31);
-      text("▼", x, y - 7, 18, "#ffad31");
-    }
     const b = narrow ? Math.min(W - 24, 485) : 554,
       h = 70,
       X = narrow ? 12 : 22,
@@ -337,6 +338,21 @@ export function instruments(canvas: HTMLCanvasElement, w: Terrain) {
           : Math.min(96, H * 0.115),
       cx = W - r - 24,
       cy = short ? Y - r - 10 : narrow ? Y - 108 : H - r - 26;
+    // At Col Rodella the field can project directly behind the minimap.
+    // Keep bearing and distance on the instruments when the flag is obscured.
+    const nearMap =
+      Math.abs(marker.x - cx) < r + 52 &&
+      marker.y > cy - r &&
+      marker.y - 50 < cy + r;
+    const nearReadout =
+      (marker.x - 52 < X + b && marker.y > Y) ||
+      (marker.x - 52 < X + 234 && marker.y > Y - 44 && marker.y - 50 < Y - 8);
+    if (!s.launch && marker.visible && dist > 80 && !nearMap && !nearReadout) {
+      const { x, y } = marker;
+      panel(x - 52, y - 50, 104, 28);
+      text("⚑  " + (dist / 1000).toFixed(2) + " km", x, y - 31);
+      text("▼", x, y - 7, 18, "#ffad31");
+    }
     const m =
       dist < 600 ? 3 : s.convection && thermalMap ? 5 : dist < 2500 ? 13 : 44;
     const { map, overlay, ox, oy } = raster(s, s.p.x, s.p.y, m, thermalMap);

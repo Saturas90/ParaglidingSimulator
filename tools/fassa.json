@@ -1,0 +1,98 @@
+{
+  "area": {
+    "schema": 1,
+    "id": "fassatal",
+    "name": "Fassatal",
+    "version": 1,
+    "buildings": "buildings.bin",
+    "roads": "roads.bin",
+    "ortho": "ortho.bin",
+    "origin": {
+      "lat": 46.47614,
+      "lon": 11.75015
+    },
+    "datum": "TINITALY MSL",
+    "heightOffset": 1000,
+    "valleyAxis": "east",
+    "task": {
+      "id": "campitello-ischia",
+      "version": 1,
+      "polygon": [
+        [-70, -27],
+        [70, -27],
+        [70, 27],
+        [-70, 27]
+      ]
+    },
+    "scenarios": {
+      "flight": {
+        "at": [210, 2280],
+        "heading": 135,
+        "altitude": 2371
+      },
+      "approach": {
+        "at": [230, 0],
+        "heading": 270,
+        "altitude": 1440
+      }
+    },
+    "water": []
+  },
+  "tiles": [
+    {
+      "file": "w51065_s10.tif",
+      "url": "https://tinitaly.pi.ingv.it/data_1.1/w51065_s10/w51065_s10.zip",
+      "title": "INGV TINITALY 1.1 (2023), w51065_s10",
+      "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+      "resolution": "10 m DTM, resampled, levelled game target",
+      "datum": "TINITALY MSL",
+      "offset": 0,
+      "sha256": "363d807ca443e03046914ea258c6347b57de8a3a420f8d8611cf8bafb775b760"
+    },
+    {
+      "file": "w51070_s10.tif",
+      "url": "https://tinitaly.pi.ingv.it/data_1.1/w51070_s10/w51070_s10.zip",
+      "title": "INGV TINITALY 1.1 (2023), w51070_s10",
+      "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+      "resolution": "10 m DTM, resampled, levelled game target",
+      "datum": "TINITALY MSL",
+      "offset": 0,
+      "sha256": "468d6083d81d6a5254a284bfb93f2831fe6b18cf3c708f077d820881d6db60e2"
+    },
+    {
+      "file": "w51565_s10.tif",
+      "url": "https://tinitaly.pi.ingv.it/data_1.1/w51565_s10/w51565_s10.zip",
+      "title": "INGV TINITALY 1.1 (2023), w51565_s10",
+      "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+      "resolution": "10 m DTM, resampled, levelled game target",
+      "datum": "TINITALY MSL",
+      "offset": 0,
+      "sha256": "b7d87d2ad23a75e0499d237874a8d1c533e805d7e8ab23ef5ae18c8c742f2745"
+    },
+    {
+      "file": "w51570_s10.tif",
+      "url": "https://tinitaly.pi.ingv.it/data_1.1/w51570_s10/w51570_s10.zip",
+      "title": "INGV TINITALY 1.1 (2023), w51570_s10",
+      "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+      "resolution": "10 m DTM, resampled, levelled game target",
+      "datum": "TINITALY MSL",
+      "offset": 0,
+      "sha256": "9264c77bbe86814e40f87096b0859b820a8504de21837fe39c06e498dff2e6c6"
+    }
+  ],
+  "grids": [
+    [-600, -450, 960, 2820, 5],
+    [-15030, -9360, 13680, 7380, 30],
+    [-18900, -15300, 18000, 13500, 90]
+  ],
+  "meadow": {
+    "halfWidth": 80,
+    "halfDepth": 35,
+    "fade": 45,
+    "level": 1415
+  },
+  "convection": {
+    "step": 30,
+    "first": [400, 2090]
+  }
+}

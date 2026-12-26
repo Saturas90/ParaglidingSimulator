@@ -73,6 +73,31 @@ def add_relief(base, detail, step, settings, shore):
     return base + weight*(adjusted-base), counts
 
 
+def triggers(h, X, Y, step, first):
+    """Space game triggers on sunlit shoulders, with one near take-off."""
+    north, east = np.gradient(h, step)
+    slope = np.hypot(north, east)
+    # Unit normal dotted with a fixed SSE sun, plus local convexity.
+    light = (0.74 - 0.26*east + 0.62*north) / np.hypot(1, slope)
+    prominence = h - gaussian_filter(h, 210/step)
+    score = light + np.clip(prominence / 280, 0, .35)
+    good = ((slope > .21) & (slope < 1.25) & (prominence > 6) &
+            (light > .78) & (h < 3010) & (X > -14500) & (X < 13200) &
+            (Y > -9000) & (Y < 7000))
+    # Keep one local maximum per neighbourhood, then enforce spacing across
+    # neighbours. Distinct from real flight observations or forecasts.
+    from scipy.ndimage import maximum_filter
+    peaks = good & (score == maximum_filter(np.where(good, score, 0), size=21))
+    indices = np.flatnonzero(peaks)
+    points = [first]
+    for k in indices[np.argsort(-score.flat[indices], kind='stable')]:
+        x, y = int(X.flat[k]), int(Y.flat[k])
+        spacing = 850 if abs(x) < 3700 and abs(y) < 3500 else 1370
+        if all((x-u)**2 + (y-v)**2 >= spacing**2 for u, v in points):
+            points.append([x, y])
+    return points
+
+
 def build(cfg, root, out):
     area = dict(cfg['area'], grids=[])
     relief = cfg.get('relief')
@@ -111,15 +136,28 @@ def build(cfg, root, out):
             alpha = np.clip((170-abs(along))/60,0,1)*np.clip((65-abs(cross))/35,0,1)
             surface = s['level']+(s['grass']-s['level'])*np.clip((cross+23)/5,0,1)
             h = h*(1-alpha)+surface*alpha
+        # A small level target keeps the paint, contact and scoring on the
+        # same plane. Taper into the surveyed ground outside the field.
+        if 'meadow' in cfg:
+            field = cfg['meadow']
+            dx = np.maximum(0, abs(X) - field['halfWidth'])
+            dy = np.maximum(0, abs(Y) - field['halfDepth'])
+            weight = smoothstep(np.hypot(dx, dy) / field['fade'])
+            h = field['level'] + (h-field['level'])*weight
         if parent:
             px, py, ps, heights = parent
             blend = np.minimum.reduce([X-x, xmax-X, Y-y, ymax-Y]) / ps
             coarse = map_coordinates(heights.astype(float), ((Y-py)/ps, (X-px)/ps), order=1)/10
             h = coarse+(h-coarse)*np.clip(blend,0,1)
-        if not np.isfinite(h).all() or h.min() < -3276 or h.max() > 3276:
+        # Preserve decimetre spacing above 3276 m. All interpolation (including
+        # the parent border) stays in absolute metres above sea level.
+        stored = h - area.get('heightOffset', 0)
+        if not np.isfinite(stored).all() or stored.min() < -3276 or stored.max() > 3276:
             raise ValueError('height overflow')
-        levels = np.rint(h*10).astype('<i2')
-        parent = x,y,step,levels
+        levels = np.rint(stored*10).astype('<i2')
+        if 'convection' in cfg and step == cfg['convection']['step']:
+            area['thermals'] = triggers(h, X, Y, step, cfg['convection']['first'])
+        parent = x,y,step,levels.astype(float)+area.get('heightOffset', 0)*10
         file = 'terrain-'+str(step)+'.bin'
         rasters[file] = levels
         area['grids'].insert(0,dict(x=x,y=y,step=step,nx=X.shape[1],ny=Y.shape[0],file=file))

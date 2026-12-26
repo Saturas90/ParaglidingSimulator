@@ -15,7 +15,7 @@ import {
   rename,
 } from "node:fs/promises";
 import assert from "node:assert/strict";
-import { exercise, savedProgress } from "./exercise.mjs";
+import { exercise, savedProgress, fassaFlight } from "./exercise.mjs";
 
 // Complementary test on a development host. CDP and a rejecting proxy
 // cannot establish a disconnected, clean Windows installation.
@@ -163,6 +163,7 @@ async function launch(folder) {
         "vegetation.bin",
       ].map((name) => "/areas/monte-baldo/" + name),
     );
+    if (folder === "first") await fassaFlight(page);
     assert.deepEqual(errors, []);
   } finally {
     await page.close();

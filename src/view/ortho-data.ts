@@ -1,4 +1,5 @@
-import manifest from "../../tools/ortho.json";
+import baldo from "../../tools/ortho.json";
+import fassa from "../../tools/fassa-ortho.json";
 import { contains, type Terrain } from "../sim/area";
 
 export type OrthoData = {
@@ -9,6 +10,7 @@ export type OrthoData = {
 }[];
 
 async function verifiedCopy(bytes: ArrayBuffer, terrain: Terrain) {
+  const manifest = terrain.area.id === fassa.area ? fassa : baldo;
   if (bytes.byteLength !== manifest.bytes)
     throw Error("Unexpected ortho package length");
   const grid = terrain.grids.at(-1);
@@ -45,7 +47,7 @@ async function verifiedCopy(bytes: ArrayBuffer, terrain: Terrain) {
     end += bytes;
   }
   if (end !== copy.byteLength) throw Error("Incomplete ortho layout");
-  return copy;
+  return { copy, layers: manifest.layers };
 }
 
 // Node validates the same pinned package without allocating a browser canvas.
@@ -87,9 +89,9 @@ export async function readOrtho(
   terrain: Terrain,
   decode = decodeWebP,
 ): Promise<OrthoData> {
-  const copy = await verifiedCopy(bytes, terrain);
+  const { copy, layers } = await verifiedCopy(bytes, terrain);
   const data: OrthoData = [];
-  for (const layer of manifest.layers) {
+  for (const layer of layers) {
     const { offset, bytes, coverage, width, height } = layer;
     const pixels = await decode(
       new Uint8Array(copy.slice(offset, offset + bytes)),

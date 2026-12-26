@@ -1,0 +1,95 @@
+{
+  "area": "fassatal",
+  "origin": {
+    "lat": 46.47614,
+    "lon": 11.75015
+  },
+  "coverage": [-2600, -1700, 3500, 3000],
+  "source": {
+    "title": "© OpenStreetMap contributors",
+    "url": "https://www.openstreetmap.org/copyright",
+    "license": "ODbL 1.0",
+    "licenseText": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "notice": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+    "version": "2026-03-01T00:00:00Z"
+  },
+  "raw": {
+    "file": "osm.json",
+    "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bdate%3A%222026-03-01T00%3A00%3A00Z%22%5D%3B%28way%5Bbuilding%5D%2846.447%2C11.685%2C46.510%2C11.813%29%3Bway%5Bhighway%5D%2846.447%2C11.685%2C46.510%2C11.813%29%3B%29%3Bout%20geom%3B",
+    "originalSha256": "291cfa79e49ca95737c8603c04bb75764a5d9cffd46b7da82bf339f28b3a18ef",
+    "elementsSha256": "8c2786cb96ef681c2a118b41a904d08ac2184e88046d8b8352cba3f29ea6e06a"
+  },
+  "buildings": {
+    "skipOverlapping": [58691900, 58715446, 59276331],
+    "displayOmissions": {
+      "flight": [],
+      "water": []
+    },
+    "checks": [
+      {
+        "id": "osm-1331618906-1",
+        "lat": 46.476762,
+        "lon": 11.7500168
+      },
+      {
+        "id": "osm-65400061-1",
+        "lat": 46.4968394,
+        "lon": 11.7516803
+      },
+      {
+        "id": "osm-59272867-1",
+        "lat": 46.4773029,
+        "lon": 11.7720775
+      }
+    ],
+    "packageSha256": "2779e61ee42022f4e92284659a6d99dc1e2128c22fe96c744d9ca4eae8f0d24b",
+    "expected": {
+      "features": 1659,
+      "outside": 600,
+      "boundary": 9,
+      "invalid": 0,
+      "buildings": 1050,
+      "holes": 0,
+      "vertices": 5034
+    }
+  },
+  "roads": {
+    "checks": [
+      {
+        "id": "osm-130038302-1",
+        "lat": 46.4779957,
+        "lon": 11.7493082
+      },
+      {
+        "id": "osm-229062429-1",
+        "lat": 46.4969559,
+        "lon": 11.7518623
+      },
+      {
+        "id": "osm-418338791-1",
+        "lat": 46.4770118,
+        "lon": 11.7728046
+      }
+    ],
+    "packageSha256": "a7164527e18c6a9221ea8d94a28077b7a4978590c68185c3e2294a3ee2e4101f",
+    "expected": {
+      "ways": 1696,
+      "areas": 2,
+      "restricted": 50,
+      "outside": 630,
+      "clipped": 54,
+      "roads": 1018,
+      "vertices": 12124,
+      "metres": 190987,
+      "taggedWidths": 63,
+      "bridges": 45,
+      "tunnels": 11,
+      "main": 84,
+      "local": 180,
+      "service": 171,
+      "track": 223,
+      "path": 343,
+      "steps": 17
+    }
+  }
+}

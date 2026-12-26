@@ -1,4 +1,16 @@
 {
+  "area": "Fluggebiet",
+  "fassa": {
+    "region": "Dolomiten",
+    "flight": "Freiflug mit Thermik",
+    "landing": "Landung üben · Ischia",
+    "towardsEast": "nach Osten",
+    "towardsWest": "nach Westen",
+    "valleyHelp": "Der Talwind folgt dem Fassatal. Links weht er westwärts, rechts ostwärts.",
+    "thermalTip": "Der erste Aufwind liegt vor dem Südoststart am Col Rodella. Weitere Quellen sind aus dem Gelände modelliert. Die Landewiese Ischia liegt bei Campitello.",
+    "routeTip": "Zyklische Aufwinde über den Hängen mit leichtem Gegenwind. Drei Wolken markieren Quellen bei Campitello.",
+    "buildings": "Gebäude · JSON kopieren (ODbL 1.0)"
+  },
   "route": {
     "title": "Freier Streckenflug",
     "planner": "Strecke planen",
@@ -315,7 +327,7 @@
     "C": "Steuerung wie B, schaukelt stärker. Strömungsabriss ab etwa 87 % Bremsweg.",
     "D": "Steuerung wie B, sehr lebendig. Strömungsabriss ab etwa 75 % Bremsweg."
   },
-  "rotations": "Mit dem Lago B bei 1× hoch über dem See ausprobieren. Steilspirale: E halten, D auf etwa 60 % ziehen und ein bis zwei Umdrehungen stehen lassen. Bei etwa 80 % und offener Außenbremse sinkst du mit mehr als 16 m/s, mit 70 % innen und 15 % außen mit rund 10 bis 12 m/s. Mit rund 30 % Außenbremse (A) sinkst du weniger, bleibst aber in der Spirale, mit etwa 60 % läuft sie aus. Zum Ausleiten E loslassen und D mit Umschalt+3 über rund eine Umdrehung langsam lösen. Löst du aus einer tiefen Spirale zu schnell, steigt der Schirm, und mit etwas Außenbremse schießt er danach deutlich vor. C und D bleiben nach dem Lösen in der Spirale, dann etwa 20 % Außenbremse dazunehmen. SAT: aus dieser Spirale nach vier bis sechs Sekunden D auf 100 % durchziehen. Trudeln: D aus dem Geradeausflug direkt auf 100 % ziehen. Nach links mit A und Q spiegeln. In der SAT-Anzeige bedeutet + vorwärts und − rückwärts relativ zur Luft.",
+  "rotations": "Mit dem Lago B bei 1× mit viel Höhe über Grund ausprobieren. Steilspirale: E halten, D auf etwa 60 % ziehen und ein bis zwei Umdrehungen stehen lassen. Bei etwa 80 % und offener Außenbremse sinkst du mit mehr als 16 m/s, mit 70 % innen und 15 % außen mit rund 10 bis 12 m/s. Mit rund 30 % Außenbremse (A) sinkst du weniger, bleibst aber in der Spirale, mit etwa 60 % läuft sie aus. Zum Ausleiten E loslassen und D mit Umschalt+3 über rund eine Umdrehung langsam lösen. Löst du aus einer tiefen Spirale zu schnell, steigt der Schirm, und mit etwas Außenbremse schießt er danach deutlich vor. C und D bleiben nach dem Lösen in der Spirale, dann etwa 20 % Außenbremse dazunehmen. SAT: aus dieser Spirale nach vier bis sechs Sekunden D auf 100 % durchziehen. Trudeln: D aus dem Geradeausflug direkt auf 100 % ziehen. Nach links mit A und Q spiegeln. In der SAT-Anzeige bedeutet + vorwärts und − rückwärts relativ zur Luft.",
   "swings": "Nicken: Leertaste ziehen, wenn der Schirm nach hinten durch die Senkrechte schwingt, und mit S öffnen, wenn er am weitesten hinten ist. Es baut sich über mehrere Schwünge auf, deutlich stärker, wenn du schon am vordersten Punkt ziehst. Zum Stoppen die Leertaste etwa 0,3 s kräftig ziehen, wenn der Schirm über dir nach vorne schießt, dann mit S öffnen. Längeres Ziehen holt ihn wieder nach hinten. Rollen: zwischen A + 3 + Q und D + 1 + E wechseln, sobald der Schirm zurückschwingt. Die Bremse jeweils nur kurz ziehen, beim Lago B etwa 0,6 s, beim C 0,5 s und beim D 0,4 s, 1 oder 3 und Q oder E bis zum nächsten Wechsel gehalten lassen. Bis zum Anschlag gehalten trudelt der Schirm. In großen Wingovern auf der oberen Seite etwa 25 bis 35 % Bremse halten, sonst klappt sie ein. Positive Winkel bedeuten Kappe rechts oder vorne, negative links oder hinten.",
   "lean": "Gewicht links / rechts",
   "collapse": "Klapper links / rechts",

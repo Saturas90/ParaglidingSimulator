@@ -116,8 +116,8 @@ export const forestShader = `
   float forestCover(vec3 p) {
     vec2 at=vec2(p.x,-p.z);
     float mass=.61*woodlandPatch(at/610.)+.25*woodlandPatch(at/175.)+.14*woodlandPatch(at/39.);
-    float high=smoothstep(1250.,1740.,p.y);
-    return smoothstep(.37+.31*high,.62+.28*high,mass);
+    float high=alpineBase>0. ? smoothstep(1830.,2180.,p.y) : smoothstep(1250.,1740.,p.y);
+    return smoothstep(.37+.31*high,.62+.28*high,mass)*(alpineBase>0. ? 1.-high : 1.);
   }
 `;
 
@@ -921,6 +921,7 @@ function collect(
 ) {
   const target = center(world.area.task.polygon);
   const [startX, startY] = world.area.scenarios.flight.at;
+  const alpine = world.area.id === "fassatal";
   const [entryX, entryY] = world.area.scenarios.approach.at;
   const upwind = new T.Vector2(entryX - target.x, entryY - target.y);
   const corridor = upwind.length();
@@ -1196,7 +1197,10 @@ function collect(
           0.61 * patch(x, y, 610) +
           0.25 * patch(x, y, 175) +
           0.14 * patch(x, y, 39);
-        const high = T.MathUtils.smoothstep(ground.height, 1250, 1740);
+        const high = alpine
+          ? T.MathUtils.smoothstep(ground.height, 1830, 2180)
+          : T.MathUtils.smoothstep(ground.height, 1250, 1740);
+        if (alpine && (high === 1 || hash(i, j, 931) < high)) continue;
         const cliff = 1 - T.MathUtils.smoothstep(ground.normal.z, 0.68, 0.87);
         const forest = stand
           ? 0.81 + 0.19 * mass

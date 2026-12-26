@@ -3,7 +3,59 @@ import { practiceWeather, type Weather } from "./air";
 import { hz } from "./input";
 import { add, forward, rad, v, type Vec } from "./math";
 import type { Flight } from "./session";
-import { cloudBase, cycle, cycleAngle, plume } from "./thermals";
+import {
+  cloudBase,
+  cycle,
+  cycleAngle,
+  plume,
+  thermalSources,
+} from "./thermals";
+
+export const dolomiteBase = 3800;
+
+// Free routes use all the ridge triggers. The three visible marker clouds
+// highlight the launch and the shoulders on either side of Campitello.
+export function fassaSky(world: Terrain, changing = false) {
+  const heading = world.area.scenarios.flight.heading * rad;
+  const weather = practiceWeather(heading, { speed: 0.55, from: 0, gust: 0 });
+  const sources = thermalSources(world, 4.8, weather.seed).map((s, i) => ({
+    ...s,
+    cyclic: true,
+    radius: s.radius * 1.5,
+    interval: s.interval * 2.25,
+    phase: i ? s.phase * 2.5 : -30,
+  }));
+  const convection = {
+    sources,
+    drift: weather.wind,
+    ceiling: dolomiteBase,
+    ...(changing ? { shift: add(v(), forward(heading + 2.25), 2.2) } : {}),
+  };
+  weather.convection = convection;
+  const markers = [
+    [400, 2090],
+    [-300, 1080],
+    [1770, 570],
+  ].map(([x, y]) =>
+    sources.reduce((best, s) =>
+      Math.hypot(s.base.x - x, s.base.y - y) <
+      Math.hypot(best.base.x - x, best.base.y - y)
+        ? s
+        : best,
+    ),
+  );
+  return {
+    weather,
+    clouds(time: number) {
+      return markers.map((source) => ({
+        ...plume(source, convection, dolomiteBase, time),
+        z: dolomiteBase,
+        activity: cycle(source, time),
+        growing: Math.sin(cycleAngle(source, time)) < 0,
+      }));
+    },
+  };
+}
 
 export const task = {
   id: "baldo-cloud-run@1",

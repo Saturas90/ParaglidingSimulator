@@ -1,10 +1,11 @@
 import { z } from "zod";
-import manifest from "../../tools/buildings.json";
+import baldo from "../../tools/buildings.json";
+import osm from "../../tools/fassa-osm.json";
 import { contains, inside, type Point, type Terrain } from "../sim/area";
 import { project } from "../sim/geo";
 
-const { area, origin, source, coverage, expected } = manifest;
-const [west, south, east, north] = coverage;
+const fassa = { ...osm, ...osm.buildings };
+
 function omissionIds(ids: string[]) {
   return z.custom<string[]>(
     (items) =>
@@ -13,46 +14,68 @@ function omissionIds(ids: string[]) {
       ids.every((id, i) => items[i] === id),
   );
 }
-const header = z.strictObject({
-  schema: z.literal(1),
-  area: z.literal(area),
-  origin: z.strictObject({
-    lat: z.literal(origin.lat),
-    lon: z.literal(origin.lon),
-  }),
-  coverage: z.tuple([
-    z.literal(west),
-    z.literal(south),
-    z.literal(east),
-    z.literal(north),
-  ]),
-  source: z.strictObject({
-    title: z.literal(source.title),
-    version: z.literal(source.version),
-    license: z.literal(source.license),
-    url: z.literal(source.url),
-  }),
-  counts: z.strictObject({
-    features: z.literal(expected.features),
-    outside: z.literal(expected.outside),
-    boundary: z.literal(expected.boundary),
-    invalid: z.literal(expected.invalid),
-    buildings: z.literal(expected.buildings),
-    holes: z.literal(expected.holes),
-    vertices: z.literal(expected.vertices),
-  }),
-  displayOmissions: z.strictObject({
-    flight: omissionIds(manifest.displayOmissions.flight),
-    water: omissionIds(manifest.displayOmissions.water),
-  }),
-  buildings: z.unknown(),
-});
-const feature = z.strictObject({
-  id: z.string().regex(/^ven-[1-9][0-9]{0,8}-[1-9][0-9]{0,2}$/),
-  rings: z.unknown(),
-});
+function schemas(manifest: typeof baldo | typeof fassa) {
+  const { area, origin, source, coverage, expected } = manifest;
+  const [west, south, east, north] = coverage;
+  const header = z.strictObject({
+    schema: z.literal(1),
+    area: z.literal(area),
+    origin: z.strictObject({
+      lat: z.literal(origin.lat),
+      lon: z.literal(origin.lon),
+    }),
+    coverage: z.tuple([
+      z.literal(west),
+      z.literal(south),
+      z.literal(east),
+      z.literal(north),
+    ]),
+    source: z.strictObject({
+      title: z.literal(source.title),
+      version: z.literal(source.version),
+      license: z.literal(source.license),
+      url: z.literal(source.url),
+      ...("notice" in source
+        ? {
+            notice: z.literal(source.notice),
+            licenseText: z.literal(source.licenseText),
+          }
+        : {}),
+    }),
+    counts: z.strictObject({
+      features: z.literal(expected.features),
+      outside: z.literal(expected.outside),
+      boundary: z.literal(expected.boundary),
+      invalid: z.literal(expected.invalid),
+      buildings: z.literal(expected.buildings),
+      holes: z.literal(expected.holes),
+      vertices: z.literal(expected.vertices),
+    }),
+    displayOmissions: z.strictObject({
+      flight: omissionIds(manifest.displayOmissions.flight),
+      water: omissionIds(manifest.displayOmissions.water),
+    }),
+    buildings: z.unknown(),
+  });
+  const feature = z.strictObject({
+    id: z
+      .string()
+      .regex(
+        area === fassa.area
+          ? /^osm-[1-9][0-9]{0,9}-1$/
+          : /^ven-[1-9][0-9]{0,8}-[1-9][0-9]{0,2}$/,
+      ),
+    rings: z.unknown(),
+  });
+  return { header, feature, manifest };
+}
+const baldoSchemas = schemas(baldo);
+const fassaSchemas = schemas(fassa);
 type Building = { id: string; rings: Point[][] };
-export type BuildingData = Omit<z.infer<typeof header>, "buildings"> & {
+export type BuildingData = Omit<
+  z.infer<typeof baldoSchemas.header>,
+  "buildings"
+> & {
   buildings: Building[];
 };
 
@@ -102,7 +125,12 @@ function checkEdges(r: Point[], s: Point[], contact?: Point) {
 }
 
 /** Return twice the signed area in integer grid units, including courtyards. */
-export function checkPolygon(rings: Point[][], scale: 100 | 1000 = 100) {
+export function checkPolygon(
+  rings: Point[][],
+  scale: 100 | 1000 = 100,
+  coverage = baldo.coverage,
+) {
+  const [west, south, east, north] = coverage;
   // Whole footprints use centimetres. The smaller volume polygons have
   // at most 96 vertices, keeping even the millimetre cross sums exact.
   const grid = rings.map((r) =>
@@ -154,6 +182,10 @@ export function readBuildings(
   world: Terrain,
 ): BuildingData {
   requireValid(bytes.byteLength > 0 && bytes.byteLength <= 1024 * 1024);
+  const { header, feature, manifest } =
+    world.area.id === fassa.area ? fassaSchemas : baldoSchemas;
+  const { origin, coverage } = manifest;
+  const [west, south, east, north] = coverage;
   const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   const data = header.parse(JSON.parse(text));
   const grid = world.grids.at(-1)!;
@@ -196,7 +228,7 @@ export function readBuildings(
     }
     vertices += size;
     holes += rings.length - 1;
-    checkPolygon(rings);
+    checkPolygon(rings, 100, coverage);
     byId.set(id, { id, rings });
   }
   requireValid(

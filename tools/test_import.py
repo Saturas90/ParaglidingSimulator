@@ -26,6 +26,15 @@ def test_import():
         for step in (5,15):
             assert (np.fromfile(path/f'terrain-{step}.bin',dtype='<i2') == 500).all()
 
+        # A peak beyond signed int16 decimetres and a level game landing.
+        for tile in tiles:
+            tile['offset'] += 3290
+        build(dict(area=dict(origin=dict(lat=0,lon=0),datum='test',heightOffset=1000),
+                   tiles=tiles,grids=[[-60,-60,60,60,5],[-120,-120,120,120,15]],
+                   meadow=dict(halfWidth=10,halfDepth=10,level=3338,fade=20)),path,path)
+        grid = np.fromfile(path/'terrain-5.bin',dtype='<i2').reshape(25,25)
+        assert grid[0,0] == 23400 and grid[12,12] == 23380
+
 
 def test_relative_relief():
     with TemporaryDirectory() as tmp:

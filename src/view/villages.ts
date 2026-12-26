@@ -264,7 +264,11 @@ export function buildVillages(
   air: Atmosphere,
   layers: Layers = {},
 ) {
-  if (!world.area.water.length) return () => false;
+  const { buildings, roads } = layers;
+  const mapped = buildings && buildFootprints(scene, world, buildings, layers);
+  if (!world.area.water.length)
+    return (x: number, y: number, clearance = 3.5) =>
+      mapped?.near(x, y, clearance) ?? false;
   const limit = world.grids.at(-1)!;
   const target = center(world.area.task.polygon);
   const [startX, startY] = world.area.scenarios.flight.at;
@@ -273,8 +277,6 @@ export function buildVillages(
   const reach = approach.length();
   approach.normalize();
   const bank = shores(world, target);
-  const { buildings, roads } = layers;
-  const mapped = buildings && buildFootprints(scene, world, buildings, layers);
   function usable(x: number, y: number) {
     // Mapped streets replace decorative lanes, including verge props.
     if (roads) {

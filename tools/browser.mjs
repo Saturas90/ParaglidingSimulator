@@ -2,7 +2,7 @@ import { chromium } from "playwright";
 import { preview } from "vite";
 import { mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
-import { exercise, savedProgress } from "./exercise.mjs";
+import { exercise, savedProgress, fassaFlight } from "./exercise.mjs";
 import { trainerStorage } from "./trainer-storage.mjs";
 import { routeStorage } from "./route-storage.mjs";
 const base = process.env.VITE_BASE || "/ParaglidingSimulator/";
@@ -54,6 +54,7 @@ try {
   );
   await page.reload();
   await savedProgress(page);
+  await fassaFlight(page);
   // Corrupt only a copy of the test profile, with its own resource cache.
   const isolated = await browser.newPage({
     storageState: await context.storageState({ indexedDB: true }),

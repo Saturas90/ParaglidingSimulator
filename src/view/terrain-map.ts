@@ -36,7 +36,8 @@ export function terrainMap(w: Terrain, relief = false) {
         heights[k] = g.height;
         if (relief) {
           const shade = 0.94 - 0.43 * g.normal.x + 0.34 * g.normal.y;
-          const band = Math.max(0, Math.min(1, g.height / 2000));
+          const base = w.area.id === "fassatal" ? 1200 : 0;
+          const band = Math.max(0, Math.min(1, (g.height - base) / 2000));
           const level = Math.floor(g.height / 100);
           const contour =
             (col > 0 && Math.floor(heights[k - 1] / 100) !== level) ||
