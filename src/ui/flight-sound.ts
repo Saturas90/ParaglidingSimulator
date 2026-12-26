@@ -9,7 +9,9 @@ export function flightMix(s: Frame, previous?: Frame) {
   if (!s.airborne && !s.launch) return null;
   const speed = Math.hypot(s.speed, s.vario - s.wind.z);
   const air = clamp(speed / 18);
-  const load = clamp(s.tension, 0, 2);
+  // A spiral goes well beyond the speed and load of normal flight.
+  const rush = clamp(speed / 18, 0, 1.45);
+  const load = clamp(s.tension, 0, 3.5);
   const brake = (s.canopy.left + s.canopy.right) / 2;
   const steer = s.canopy.right - s.canopy.left;
   const { left, right } = s.inflation;
@@ -41,7 +43,7 @@ export function flightMix(s: Frame, previous?: Frame) {
   const exposure = clamp(speed / 7);
   return {
     wind: {
-      gain: 0.48 * air ** 1.25,
+      gain: 0.48 * rush ** 1.25,
       rate: 0.65 + 0.035 * Math.min(speed, 28),
       pan: 0,
     },

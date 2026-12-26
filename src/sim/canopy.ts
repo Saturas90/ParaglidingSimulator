@@ -3,7 +3,7 @@ import { clamp, unit, v, type Vec } from "./math";
 import type { State } from "./flight";
 export const profile = {
   id: "lago-a",
-  version: 7,
+  version: 8,
   massRange: [70, 105],
   span: 10.8,
   chord: 2.9,
@@ -36,6 +36,13 @@ export const profile = {
   brakeLeverage: 0.45,
   // Sideslip turns the nose into the airflow, the stronger the faster.
   weathercock: 0.25,
+  // Leaving a spiral. Sink that the bank no longer needs becomes speed,
+  // speed beyond the need of the bank becomes a climb, and the climb uses it
+  // up. Until that energy is gone, little of a pitch swing is lost.
+  pullOut: 3,
+  zoom: 6,
+  slowing: 4,
+  loose: 0.95,
   wingFraction: 0.23,
 };
 // Game classes of the same wing, not certified ratings. Travel is the part
@@ -43,10 +50,10 @@ export const profile = {
 // whole range cannot be stalled by the brakes alone. Damping scales the
 // loss of energy in a swing, spiral the tendency to tighten a held turn.
 export const wings = {
-  A: { travel: 1.28, damping: 1.5, spiral: 0.6 },
-  B: { travel: 1, damping: 1, spiral: 1 },
-  C: { travel: 0.87, damping: 0.85, spiral: 1 },
-  D: { travel: 0.75, damping: 0.75, spiral: 1 },
+  A: { travel: 1.28, damping: 1.5, spiral: 0.6, stay: 0 },
+  B: { travel: 1, damping: 1, spiral: 1, stay: 0 },
+  C: { travel: 0.87, damping: 0.85, spiral: 1, stay: 0.6 },
+  D: { travel: 0.75, damping: 0.75, spiral: 1, stay: 0.8 },
 };
 export type Wing = keyof typeof wings;
 // One value for each class, made on first use.
@@ -172,17 +179,20 @@ export function suspension(s: State) {
     angle: angle * share,
     twist: s.twist,
     trim: 1 - share,
+    // In a spiral the wing lies on its nose, the leading edge towards the
+    // ground. Outside brake keeps it further from the vertical.
+    nose: -1.3 * s.flow.spiral ** 1.5 * (1 - share),
   };
 }
 export function wingPose(s: State) {
   const { x, y, z } = scaleWing(s.fill);
-  const { east, north, angle, trim } = suspension(s);
+  const { east, north, angle, trim, nose } = suspension(s);
   const ct = Math.cos(angle),
     st = Math.sin(angle);
   const cr = Math.cos(s.roll * trim),
     sr = Math.sin(s.roll * trim),
-    cp = Math.cos(s.pitch * trim),
-    sp = Math.sin(s.pitch * trim);
+    cp = Math.cos(s.pitch * trim + nose),
+    sp = Math.sin(s.pitch * trim + nose);
   const ch = Math.cos(s.heading + s.twist),
     sh = Math.sin(s.heading + s.twist);
   const p = s.wing.p,

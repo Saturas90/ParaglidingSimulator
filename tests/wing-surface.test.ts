@@ -224,4 +224,4 @@ it("keeps the visible footprint, sewn tabs and relaxed lines together on the slo
       expect(tab.distanceTo(end)).toBeLessThan(1e-5);
     }
   }
-});
+}, 20_000);

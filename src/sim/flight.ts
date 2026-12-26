@@ -24,7 +24,12 @@ import {
   type Wing,
 } from "./canopy";
 import { effectiveArea, updateInflation } from "./collapse";
-import { initialFlow, manoeuvreForce, updateFlow } from "./manoeuvres";
+import {
+  initialFlow,
+  manoeuvreForce,
+  established,
+  updateFlow,
+} from "./manoeuvres";
 import { rotationForce, updateRotation } from "./rotation";
 import { groundStep, laidOut } from "./launch";
 export type Body = { p: Vec; velocity: Vec };
@@ -70,7 +75,7 @@ export function initial(
       );
   return {
     format: 1,
-    model: "lago/11",
+    model: "lago/12",
     area: ref(world.area),
     task: ref(world.area.task),
     profile: ref(profile),
@@ -131,11 +136,14 @@ function aerodynamic(s: State, input: Controls, wind: Vec, windBank: number) {
     loss = 1 - (left + right) / 2;
   const brake = (c.left * left + c.right * right) / 2,
     steer = c.right * right - c.left * left;
+  // An established spiral holds its bank whatever the brakes do.
+  const settled = established(s.flow.momentum);
   const rollDemand = clamp(
-    0.3 * steer +
-      0.35 * steer ** 3 +
-      0.33 * c.weight +
-      0.7 * side * spiral +
+    (0.3 * steer + 0.35 * steer ** 3 + 0.33 * c.weight) *
+      (1 - 0.6 * spiral * settled) +
+      (1.1 * clamp(s.yawRate / 0.4, -1, 1) * settled +
+        0.7 * side * (1 - settled)) *
+        spiral +
       0.91 * imbalance +
       windBank * Math.min(left, right),
     -1.22,
@@ -200,7 +208,9 @@ function aerodynamic(s: State, input: Controls, wind: Vec, windBank: number) {
       10 * spiral) *
     speedFactor;
   const drag =
-    (target - speed) * (0.4 + 0.055 * speed) -
+    (target - speed) *
+      (0.4 + 0.055 * speed) *
+      (speed > target ? 1 - 0.75 * s.flow.momentum : 1) -
     1.9 * flare -
     0.04 * loss * speed ** 2;
   const acceleration = add(
@@ -210,12 +220,25 @@ function aerodynamic(s: State, input: Controls, wind: Vec, windBank: number) {
   );
   // Relax sideslip without adding wind a second time.
   const lateral = forward(s.heading + Math.PI / 2);
-  const result = add(acceleration, lateral, -dot(air, lateral) * 1.5);
+  let result = add(acceleration, lateral, -dot(air, lateral) * 1.5);
   result.z = clamp(
     (-sink - air.z) * 2.4 + 3.4 * flare + 2 * s.pitch - g * loss,
     -g,
     8,
   );
+  // Speed left over from a spiral carries more than the weight once the bank
+  // is gone. The wing climbs until that speed is used up.
+  const excess = s.flow.momentum * clamp((speed / target) ** 2 - 1, 0, 1);
+  result.z += profile.zoom * g * excess * Math.cos(s.roll);
+  const climb =
+    -profile.slowing *
+    g *
+    s.flow.momentum *
+    clamp(air.z / Math.max(6, speed), 0, 1);
+  // Pulling out of the dive turns the sink that the bank no longer needs
+  // into speed.
+  const dive = profile.pullOut * s.flow.momentum * Math.max(0, -air.z - sink);
+  result = add(result, forward(s.heading), climb + dive);
   const lift = manoeuvreForce(s, add(result, v(0, 0, g)), relative, g);
   return rotationForce(s, lift, air, relative.wingAir, g, speedFactor);
 }
@@ -284,6 +307,7 @@ function integrate(s: State, input: Controls, wind: Vec, windBank: number) {
       Math.max(
         0.95 * s.flow.transfer * (1 - Math.abs(s.flow.sat)),
         0.25 * Math.abs(s.flow.sat),
+        profile.loose * established(s.flow.momentum),
       ));
   const damping =
     s.tension > 0

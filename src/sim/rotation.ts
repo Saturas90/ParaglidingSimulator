@@ -1,5 +1,6 @@
 import { profile, wings } from "./canopy";
 import type { State } from "./flight";
+import { established } from "./manoeuvres";
 import { dt } from "./input";
 import { add, clamp, dot, forward, mix, scale, sub, type Vec } from "./math";
 
@@ -70,19 +71,39 @@ export function updateRotation(
   if (!drive && Math.abs(flow.sat) < 1e-6) flow.sat = 0;
 
   // A held, moderate to strong one-sided pull tightens over one or two
-  // turns. How far depends on the difference between the two brakes, so the
-  // outside brake limits it. It dissipates as steering or turn rate falls.
-  const pull = Math.abs(difference) + 0.08 * side * c.weight;
+  // turns. How far depends on the difference between the two brakes. Once
+  // rotating, the spiral carries on by itself: outside brake makes it
+  // shallower, and it runs out over further turns after the release. A wing
+  // of a higher class stays in a deep one until the pilot steers against it.
+  const type = wings[s.wingClass];
+  const way = Math.sign(s.yawRate);
+  const pull = way * difference + 0.08 * way * c.weight;
+  const against = clamp(-pull / 0.25);
+  const outer = way > 0 ? c.left : c.right;
+  const steered = clamp((outer + 0.3 * Math.max(0, -way * c.weight)) / 0.35);
+  const running = established(flow.momentum);
+  const build =
+    0.75 * clamp((pull - 0.45) / 0.22) + 0.25 * clamp((pull - 0.68) / 0.2);
+  const carry = running * clamp((pull - 0.22) / 0.68);
+  const stay = type.stay * clamp((flow.spiral - 0.5) / 0.1) * (1 - steered);
   const spiral =
-    wings[s.wingClass].spiral *
+    Math.max(type.spiral * Math.max(build, carry), stay) *
     grip *
     (1 - Math.abs(flow.spin)) *
     (1 - Math.abs(flow.sat)) *
-    (0.75 * clamp((pull - 0.45) / 0.22) + 0.25 * clamp((pull - 0.68) / 0.2)) *
-    clamp((yaw - 0.18) / 0.25) *
-    clamp((along / speed - 0.8) / 0.15);
+    clamp((Math.abs(s.yawRate) - 0.18) / 0.25) *
+    clamp((along / speed - 0.8 + 0.25 * running) / 0.15);
   flow.spiral +=
-    (spiral - flow.spiral) * dt * (spiral > flow.spiral ? 0.3 : 1.1);
+    (spiral - flow.spiral) *
+    dt *
+    (spiral > flow.spiral
+      ? 0.3
+      : 1.1 -
+        (0.88 - 0.8 * against) * running +
+        2 * (Math.abs(flow.sat) + Math.abs(flow.spin)));
+  // Its speed outlasts the bank when the pilot leaves it too quickly.
+  flow.momentum = Math.max(flow.spiral, flow.momentum * (1 - 0.4 * dt));
+  if (flow.momentum < 1e-6) flow.momentum = 0;
   if (!spiral && flow.spiral < 1e-6) flow.spiral = 0;
 }
 

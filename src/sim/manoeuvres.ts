@@ -11,12 +11,16 @@ export const initialFlow = () => ({
   separation: 0,
   frontal: 0,
   spiral: 0,
+  momentum: 0,
   spin: 0,
   sat: 0,
 });
 
 // Reduced unsteady aerodynamics for the Lago profile. The steady polar
 // cannot describe a change of loading faster than the wing can settle.
+// A single hard pull in a wingover is no spiral yet.
+export const established = (momentum: number) => clamp((momentum - 0.25) / 0.2);
+
 export function updateFlow(s: State, wind: Vec, speedFactor: number) {
   const { canopy: c, flow } = s;
   const common = Math.min(
@@ -50,12 +54,16 @@ export function updateFlow(s: State, wind: Vec, speedFactor: number) {
           1.65 * opening * flow.frontal),
   );
   flow.trimBrake += (common - flow.trimBrake) * dt;
+  // Rotating at speed, a wing answers the outside brake with less bank
+  // before it can swing over to the other side.
+  const calm = 1 - established(flow.momentum);
   const surge =
     (common - flow.trimBrake) *
+    calm *
     Math.min(s.inflation.left, s.inflation.right) ** 2;
   const steer = c.right - c.left;
   // The braked side can change before the banked wing has rolled level.
-  const cross = clamp(-steer * s.roll * 4);
+  const cross = clamp(-steer * s.roll * 4) * calm;
   const changing = clamp(Math.max(Math.abs(surge) * 5, cross));
   flow.transfer +=
     (changing - flow.transfer) * dt * (changing > flow.transfer ? 9 : 0.26);

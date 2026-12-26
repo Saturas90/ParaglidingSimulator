@@ -54,7 +54,7 @@ describe("flight mechanics", () => {
     expect(sub(base.wing.p, base.pilot.p).z).toBeLessThan(6);
     fly(base, 5);
     expect(Math.abs(base.roll)).toBeLessThan(0.02);
-    expect(start.z - base.pilot.p.z).toBeCloseTo(39.8, 0);
+    expect(start.z - base.pilot.p.z).toBeCloseTo(43.5, 0);
   });
   it("uses the air mass once and responds to a local updraft", () => {
     const base = initial(level, "flight"),
@@ -74,7 +74,7 @@ describe("flight mechanics", () => {
       maxSpeed = 0;
     // Spiral down over the meadow, glide clear and land with both brakes.
     const turn = 386 * hz;
-    const release = turn + 13018;
+    const release = turn + 12290;
     for (let i = 0; i < 700 * hz && !s.finished; i++) {
       const before = s.pilot.p;
       step(
@@ -83,7 +83,7 @@ describe("flight mechanics", () => {
           ? neutral()
           : i < release
             ? right
-            : i < release + 1900
+            : i < release + 4240
               ? neutral()
               : pull,
         w,
@@ -96,7 +96,7 @@ describe("flight mechanics", () => {
     expect(s.finished).toBe(true);
     expect(score(s.pilotHit!, w.area.task.polygon)).toMatchObject({
       result: "landed",
-      offset: expect.closeTo(3.9, 0),
+      offset: expect.closeTo(7.1, 0),
     });
   });
 });
@@ -144,8 +144,8 @@ describe("first contact", () => {
     keys.input(0, "KeyD", true);
     keys.input(0, "KeyE", true);
     keys.input(700, "KeyD", false);
-    // On monte-baldo@2 the wing touches near tick 554, the pilot near 594.
-    keys.advanceTo((570 * 1000) / hz);
+    // On monte-baldo@2 the wing touches near tick 597, the pilot near 612.
+    keys.advanceTo((605 * 1000) / hz);
     expect(run.state.wingHit?.water).toBe(false);
     expect(run.state.pilotHit).toBeNull();
     let penetration = 0;

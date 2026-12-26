@@ -10,6 +10,12 @@ The following historical evidence is for version 0.1.0 from 2026-12-22 and is no
 
 For reproduction use the README commands and `npm run test:browser`, `node tools/windows.mjs`, `npm run bench`, `python tools/test_import.py` and `python tools/test_import_buildings.py`. CONTRIBUTING lists importer dependencies and commands. The development dependency audit reports 5 high and 5 moderate findings in the electron-builder dependency tree even after compatible `npm audit fix`; resolution remains open.
 
+## Version 0.37.2 staying in and leaving a steep spiral
+
+The `lago/12` model with profile version 8 follows the owner's feedback on the spiral. The owner reported that any outside brake ended it almost at once in every class, that the higher classes should sometimes need the outside brake to come out, that an exit takes one to two turns, that leaving too quickly should make the wing climb and then surge, and that the wing should lie on its nose.
+
+Headless 120 Hz runs enter with 75% inside brake for 12 s, about 18 m/s sink, and then change the brakes. With 30% outside brake classes B to D settle near 8 m/s and stay in the spiral (0.37.1: out after about 3 s). With 50% they leave it over about one and a half turns. Easing the inside brake off over 6 s takes class B a little over one turn without a climb. Releasing it while pulling 30% outside takes about half a turn, climbs 3 to 4 m and surges to about 20 degrees. After a plain release classes A and B level out within a turn, C goes on at about 8 m/s and D at about 11 m/s until the outside brake is used. The drawn wing pitches its leading edge down with the depth of the spiral. The energy exchange, the thresholds and the class differences are game assumptions. Repeated flight feedback is still open.
+
 ## Version 0.37.1 settling and stopping a pitch swing
 
 The `lago/11` model with profile version 7 follows the owner's first test flight of 0.37.0, on class B and pitch only. The owner reported that swings to one side settled too slowly with the brakes open and that a firm pull in the forward surge did not stop pitching.

@@ -1,7 +1,14 @@
 import { expect, it } from "vitest";
 import { area } from "../tools/areas";
 import { calm } from "../src/sim/air";
-import { deform, foil, profile } from "../src/sim/canopy";
+import {
+  deform,
+  foil,
+  profile,
+  suspension,
+  wings,
+  type Wing,
+} from "../src/sim/canopy";
 import { initial, step, type State } from "../src/sim/flight";
 import { hz, Keys } from "../src/sim/input";
 import { dot, forward, rad, sub, v } from "../src/sim/math";
@@ -167,4 +174,121 @@ it("sinks with the difference between the brakes, from a thermal turn to a deep 
   expect(deep.turns).toBeLessThan(2);
   // The stop is no shortcut into a spiral.
   expect(sink(1, 0).rate).toBeLessThan(8);
+});
+
+// Twelve seconds of strong inside brake, then the given brakes. Hands move
+// at two thirds of the full range per second.
+function leave(
+  wing: Wing,
+  side: number,
+  hands: (seconds: number) => [inside: number, outside: number],
+  seconds = 16,
+) {
+  const s = initial(world, "flight", undefined, undefined, wing);
+  s.pilot.p.z += 3000;
+  s.wing.p.z += 3000;
+  const { travel } = wings[wing];
+  const now = { inside: 0, outside: 0, weight: 0 };
+  const near = (from: number, to: number, most: number) =>
+    from + Math.max(-most / hz, Math.min(most / hz, to - from));
+  let sink = 0,
+    turn = 0,
+    climb = 0,
+    low = Infinity,
+    surge = 0,
+    heading = s.heading,
+    height = s.pilot.p.z,
+    level = Infinity;
+  for (let i = -12 * hz; i < seconds * hz; i++) {
+    const [inside, outside] = i < 0 ? [0.75, 0] : hands(i / hz);
+    now.inside = near(now.inside, Math.min(1, inside * travel), 0.67);
+    now.outside = near(now.outside, Math.min(1, outside * travel), 0.67);
+    now.weight = near(now.weight, i < 0 || inside > 0.5 ? 1 : 0, 2);
+    step(
+      s,
+      {
+        left: side > 0 ? now.outside : now.inside,
+        right: side > 0 ? now.inside : now.outside,
+        weight: side * now.weight,
+      },
+      world,
+    );
+    if (i === -1) {
+      heading = s.heading;
+      expect(s.flow.spiral).toBeGreaterThan(wing === "A" ? 0.4 : 0.8);
+    }
+    if (i < 0) continue;
+    if (i === (seconds - 4) * hz) height = s.pilot.p.z;
+    low = Math.min(low, s.pilot.p.z);
+    climb = Math.max(climb, s.pilot.p.z - low);
+    if (Math.abs(s.roll) > 20 * rad) level = Infinity;
+    else {
+      if (level === Infinity)
+        turn = (side * (s.heading - heading)) / (2 * Math.PI);
+      level = Math.min(level, i / hz);
+      const line = sub(s.wing.p, s.pilot.p);
+      surge = Math.max(
+        surge,
+        Math.atan2(dot(line, forward(s.heading)), line.z) / rad,
+      );
+    }
+  }
+  sink = (height - s.pilot.p.z) / 4;
+  return { s, sink, turn, climb, surge, level };
+}
+
+it.each(["B", "C", "D"] as const)(
+  "sinks less with some outside brake and stays in the spiral (class %s)",
+  (wing) => {
+    for (const side of [1, -1]) {
+      const { s, sink } = leave(wing, side, () => [0.75, 0.3]);
+      expect(sink).toBeGreaterThan(6);
+      expect(sink).toBeLessThan(12);
+      expect(side * s.roll).toBeGreaterThan(40 * rad);
+      // Much outside brake ends it, though not within the first turn.
+      const out = leave(wing, side, () => [0.75, 0.5]);
+      expect(out.sink).toBeLessThan(3);
+    }
+  },
+);
+
+it("runs out of a spiral over about a turn, and climbs and surges when left too quickly", () => {
+  const slow = leave("B", 1, (t) => [0.75 * Math.max(0, 1 - t / 6), 0]);
+  expect(slow.turn).toBeGreaterThan(1);
+  expect(slow.turn).toBeLessThan(2);
+  expect(slow.climb).toBeLessThan(0.5);
+  expect(slow.surge).toBeLessThan(5);
+  const quick = leave("B", 1, () => [0, 0.3]);
+  expect(quick.turn).toBeLessThan(0.8);
+  expect(quick.climb).toBeGreaterThan(2);
+  expect(quick.climb).toBeLessThan(10);
+  expect(quick.surge).toBeGreaterThan(12);
+  expect(quick.surge).toBeLessThan(45);
+  expect(Math.min(quick.s.inflation.left, quick.s.inflation.right)).toBe(1);
+});
+
+it("stays in a deep spiral in the higher classes until the outside brake ends it", () => {
+  for (const wing of ["A", "B"] as const)
+    expect(leave(wing, 1, () => [0, 0]).sink).toBeLessThan(2);
+  for (const wing of ["C", "D"] as const) {
+    const released = leave(wing, 1, () => [0, 0]);
+    expect(released.sink).toBeGreaterThan(6);
+    expect(released.level).toBe(Infinity);
+    const steered = leave(wing, 1, (t) => [
+      0.75 * Math.max(0, 1 - t / 6),
+      0.15,
+    ]);
+    expect(steered.sink).toBeLessThan(2);
+    expect(steered.climb).toBeLessThan(0.5);
+  }
+});
+
+it("lays the wing on its nose in a spiral, less with outside brake, and not in a SAT", () => {
+  const nose = (outside: number) =>
+    suspension(leave("B", 1, () => [0.75, outside]).s).nose / rad;
+  expect(nose(0)).toBeLessThan(-55);
+  expect(nose(0.15)).toBeGreaterThan(nose(0) + 5);
+  expect(nose(0.3)).toBeGreaterThan(nose(0.15) + 10);
+  expect(nose(0.3)).toBeLessThan(-10);
+  expect(suspension(enter("sat", 1).s).nose / rad).toBeGreaterThan(-3);
 });

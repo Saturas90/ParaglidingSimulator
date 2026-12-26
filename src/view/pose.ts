@@ -14,9 +14,10 @@ export function attitude(s: Frame, seated = false) {
     return new Quaternion().setFromEuler(
       new Euler(0, -s.heading - s.launch.turn, 0, "YXZ"),
     );
-  const { trim, angle, east, north } = s.suspension;
+  const { trim, angle, east, north, nose } = s.suspension;
   const freedom = seated ? 1 - uprightFraction(s) : 1;
-  const pitch = s.pitch * trim * (seated ? 0.45 : 1) * freedom;
+  const pitch =
+    (s.pitch * trim * (seated ? 0.45 : 1) + (seated ? 0 : nose)) * freedom;
   const bank = seated
     ? s.roll * trim * (0.24 + 0.58 * s.flow.spiral) + 0.11 * s.canopy.weight
     : s.roll * trim;
