@@ -1,5 +1,6 @@
 /* global indexedDB, IDBObjectStore, window, KeyboardEvent */
 import assert from "node:assert/strict";
+import { limit } from "./limits.mjs";
 
 // The isolated profile contains a single scope with one completed open route.
 function stored(replacement) {
@@ -43,7 +44,9 @@ export async function routeStorage(page) {
       window.dispatchEvent(pause);
     });
     await click("logbook");
-    await page.locator(".route-history .temporary").waitFor({ timeout: 5000 });
+    await page
+      .locator(".route-history .temporary")
+      .waitFor({ timeout: limit(5000) });
     assert.equal(await page.locator(".route-history tbody tr").count(), 1);
     assert.deepEqual(await page.evaluate(stored), expected);
     page.off("request", track);

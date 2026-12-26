@@ -1,3 +1,4 @@
+/* global document */
 import { chromium } from "playwright";
 import { preview } from "vite";
 import { mkdir } from "node:fs/promises";
@@ -5,19 +6,34 @@ import assert from "node:assert/strict";
 import { exercise, savedProgress } from "./exercise.mjs";
 import { trainerStorage } from "./trainer-storage.mjs";
 import { routeStorage } from "./route-storage.mjs";
+import { halveResolution, limit, software } from "./limits.mjs";
 const base = process.env.VITE_BASE || "/ParaglidingSimulator/";
 const server = await preview({ base, preview: { host: "127.0.0.1", port: 0 } });
 const url = server.resolvedUrls.local[0];
-const browser = await chromium.launch({ channel: "chromium" });
+// Mesa draws a picture about three times faster than Chromium's own software
+// renderer.
+const browser = await chromium.launch({
+  channel: "chromium",
+  args: software ? ["--use-angle=gl-egl", "--ignore-gpu-blocklist"] : [],
+});
 try {
   await mkdir("test-results", { recursive: true });
   const context = await browser.newContext({
     viewport: { width: 1360, height: 768 },
   });
   const page = await context.newPage();
+  console.log(
+    "Renderer",
+    await page.evaluate(() => {
+      const gl = document.createElement("canvas").getContext("webgl2");
+      const info = gl?.getExtension("WEBGL_debug_renderer_info");
+      return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "unknown";
+    }),
+  );
   const errors = [],
     resources = [];
   function monitor(tab) {
+    tab.setDefaultTimeout(limit(30000));
     tab.on("pageerror", (e) => {
       errors.push(e.message);
       console.log(e.message);
@@ -34,6 +50,7 @@ try {
   monitor(page);
   await page.goto(url);
   await exercise(page, "web");
+  if (software) await context.addInitScript(halveResolution);
   console.log(resources);
   assert(resources.every((u) => u.startsWith(url)));
   assert.deepEqual(
@@ -58,6 +75,7 @@ try {
   const isolated = await browser.newPage({
     storageState: await context.storageState({ indexedDB: true }),
   });
+  if (software) await isolated.addInitScript(halveResolution);
   monitor(isolated);
   await isolated.goto(url);
   await savedProgress(isolated);
