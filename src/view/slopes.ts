@@ -128,8 +128,12 @@ export const slopeShader = `
           if(across<1.)facetA=wallRise(a+14.*detail,gx,gy,pixel);
           if(across>0.)facetB=wallRise(b+14.*detail,hx,hy,pixel);
           vec4 facet=mix(facetA,facetB,across);
-          lean+=vec3(facetA.x*(1.-across),facet.y,facetB.x*across)*wall;
-          chips=mix(1.,.70+.46*facet.z,wall);
+          // Keep the side-on relief on steep walls. On the Dolomites'
+          // photographed ledges, let the actual bedding and scree show.
+          float reliefWeight=wall;
+          if(alpineBase>0.) reliefWeight*=1.-.52*smoothstep(.22,.80,n.y);
+          lean+=vec3(facetA.x*(1.-across),facet.y,facetB.x*across)*reliefWeight;
+          chips=mix(1.,.70+.46*facet.z,reliefWeight);
         }
         lean-=n*dot(lean,n);
         float shaped=smoothstep(-.05,.94,dot(normalize(n-lean),sunDir));
@@ -158,6 +162,11 @@ export const slopeShader = `
             float chroma=max(max(source.r,source.g),source.b)-min(min(source.r,source.g),source.b);
             float correction=max(.90*shade,.83*blue)*(1.-smoothstep(.17,.37,chroma));
             lit=mix(lit,shaded,correction);
+            if(alpineBase>0.) {
+              // Preserve local contrast in pale rock under direct summer light.
+              lit+=vec3(.12*sharpness*clamp(value-brightness,-.18,.18));
+              lit-=.44*max(lit-.59,vec3(0.));
+            }
 
             // Match the footprint and its immediate surroundings. The
             // neighbourhood mask also catches displaced terracotta roofs
@@ -196,7 +205,12 @@ export const slopeShader = `
 
             float photoWeight=mix(mix(.24,.50,sharpness),.90,smoothstep(14.,330.,dist));
             photoWeight*=1.-.38*max(forest,cultivated*.70);
-            photoWeight*=mix(.40,1.,smoothstep(.23,.62,n.y))*(1.-.62*wall*step(.5,quality));
+            float steep=.62*wall*step(.5,quality);
+            if(alpineBase>0.) {
+              photoWeight=max(photoWeight,.70*sharpness*(1.-forest));
+              steep*=1.-.72*smoothstep(.3,.78,n.y);
+            }
+            photoWeight*=mix(.40,1.,smoothstep(.23,.62,n.y))*(1.-steep);
             photoWeight*=smoothstep(4.,28.,-shore)*smoothstep(.28,2.4,-wet);
             ground=mix(ground,lit,photo.a*photoWeight);
           }

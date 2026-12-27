@@ -1,5 +1,6 @@
 import * as T from "three";
 import type { Layers } from "./scenery";
+import type { OrthoTiles } from "./ortho-tiles";
 import { inside } from "../sim/area";
 import { waterThreshold } from "../sim/area";
 import { airShader, skyShader, type Atmosphere } from "./atmosphere";
@@ -172,18 +173,44 @@ function orthoTexture(ortho: NonNullable<Layers["ortho"]>[number]) {
   return map;
 }
 
-export function terrainMaterial(air: Atmosphere, layers: Layers = {}) {
+export function terrainMaterial(
+  air: Atmosphere,
+  layers: Layers,
+  tiles: OrthoTiles | undefined,
+  hasWater: boolean,
+) {
   const photos = layers.ortho ?? [];
   // WebGL requires sampler array indices to be constant expressions.
-  const photoPasses = photos
-    .map(
-      (_, i) =>
-        `overlayPhoto(orthoMaps[${i}],orthoBounds[${i}],dx,dy,photo,fidelity,mean);`,
-    )
-    .join("\n");
+  const photoPasses = photos.map(({ coverage, width }, i) => {
+    const overview = tiles && (coverage[2] - coverage[0]) / width > 5;
+    return `overlayPhoto(orthoMaps[${i}],orthoBounds[${i}],dx,dy,${overview ? ".05" : ".16"},photo,fidelity,mean);`;
+  });
+  if (tiles) {
+    // Keep the sub-metre landing and launch photographs on top.
+    const firstCloseup = photos.findIndex(
+      ({ coverage, width }) => coverage[2] - coverage[0] < width,
+    );
+    photoPasses.splice(
+      firstCloseup < 0 ? photos.length : firstCloseup,
+      0,
+      `float localWeight=1.-smoothstep(950.,1260.,length(pos.xz-cameraPosition.xz));
+       if(localWeight>0.){
+         // Fade the completed mosaic once, including at four-way joins.
+         vec4 basePhoto=photo, baseMean=mean;
+         float baseFidelity=fidelity;
+         ${tiles.maps.map((_, i) => `overlayPhoto(tileMaps[${i}],tileBounds[${i}],dx,dy,1./30.,photo,fidelity,mean);`).join("\n")}
+         photo=mix(basePhoto,photo,localWeight);
+         mean=mix(baseMean,mean,localWeight);
+         fidelity=mix(baseFidelity,fidelity,localWeight);
+       }`,
+    );
+  }
   return new T.ShaderMaterial({
     lights: true,
-    defines: { ORTHO_MAP_COUNT: photos.length },
+    defines: {
+      ORTHO_MAP_COUNT: photos.length,
+      TILE_MAP_COUNT: tiles?.maps.length ?? 0,
+    },
     uniforms: {
       ...T.UniformsUtils.clone(T.UniformsLib.lights),
       ...air,
@@ -200,6 +227,8 @@ export function terrainMaterial(air: Atmosphere, layers: Layers = {}) {
         value: new T.Vector4(...(layers.vegetation?.coverage ?? [0, 0, 0, 0])),
       },
       orthoMaps: { value: photos.map(orthoTexture) },
+      tileMaps: { value: tiles?.maps },
+      tileBounds: { value: tiles?.bounds },
       orthoBounds: {
         value: photos.map(({ coverage }) => new T.Vector4(...coverage)),
       },
@@ -254,7 +283,11 @@ export function terrainMaterial(air: Atmosphere, layers: Layers = {}) {
       #if ORTHO_MAP_COUNT > 0
         uniform sampler2D orthoMaps[ORTHO_MAP_COUNT];
         uniform vec4 orthoBounds[ORTHO_MAP_COUNT];
-        void overlayPhoto(sampler2D map,vec4 bounds,vec3 dx,vec3 dy,inout vec4 photo,inout float fidelity,inout vec4 mean) {
+        #if TILE_MAP_COUNT > 0
+          uniform sampler2D tileMaps[TILE_MAP_COUNT];
+          uniform vec4 tileBounds[TILE_MAP_COUNT];
+        #endif
+        void overlayPhoto(sampler2D map,vec4 bounds,vec3 dx,vec3 dy,float border,inout vec4 photo,inout float fidelity,inout vec4 mean) {
           if(!covered(bounds))return;
           vec2 range=bounds.zw-bounds.xy;
           vec2 uv=(vec2(pos.x,-pos.z)-bounds.xy)/range;
@@ -263,7 +296,7 @@ export function terrainMaterial(air: Atmosphere, layers: Layers = {}) {
           // A broader transition hides changes of sharpness across small
           // high-resolution patches. The encoded mask still handles gaps.
           vec2 inset=min(uv,1.-uv);
-          layer*=smoothstep(0.,.16,min(inset.x,inset.y));
+          layer*=smoothstep(0.,border,min(inset.x,inset.y));
           vec2 cell=range/vec2(textureSize(map,0));
           // Compare exposure across a similar patch of ground in each layer.
           vec4 field=textureLod(map,uv,log2(48./cell.x));
@@ -277,7 +310,7 @@ export function terrainMaterial(air: Atmosphere, layers: Layers = {}) {
           vec4 photo=vec4(0.);
           float fidelity=0.;
           mean=vec4(0.);
-          ${photoPasses}
+          ${photoPasses.join("\n")}
           sharpness=fidelity/max(.0001,photo.a);
           return photo;
         }
@@ -359,7 +392,8 @@ export function terrainMaterial(air: Atmosphere, layers: Layers = {}) {
         // Take derivatives before the shoreline splits the fragment quad.
         vec3 dx=dFdx(pos),dy=dFdy(pos);
         float pixel=max(length(dx),length(dy));
-        vec3 colour=wet>=${waterThreshold} ? lake(normalize(ray),pixel) : hillside(dist,pixel,dx,dy);
+        // Dry areas can spend the lake reflection sampler on aerial imagery.
+        vec3 colour=${hasWater ? `wet>=${waterThreshold} ? lake(normalize(ray),pixel) :` : ""} hillside(dist,pixel,dx,dy);
         // Keep nearby slopes warm. Distant ridges merge into the skylight.
         float haze=hazeAmount(dist,warmth);
         vec3 mist=hazeColour(warmth);

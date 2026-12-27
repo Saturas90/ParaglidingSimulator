@@ -2,12 +2,17 @@ import baldo from "../../tools/ortho.json";
 import fassa from "../../tools/fassa-ortho.json";
 import { contains, type Terrain } from "../sim/area";
 
+export type PhotoTile = {
+  coverage: number[];
+  open: () => Promise<ImageBitmap>;
+};
+
 export type OrthoData = {
   coverage: number[];
   width: number;
   height: number;
   pixels: Uint8Array<ArrayBuffer>;
-}[];
+}[] & { tiles?: PhotoTile[] };
 
 async function verifiedCopy(bytes: ArrayBuffer, terrain: Terrain) {
   const manifest = terrain.area.id === fassa.area ? fassa : baldo;
@@ -55,21 +60,30 @@ export async function verifyOrtho(bytes: ArrayBuffer, terrain: Terrain) {
   await verifiedCopy(bytes, terrain);
 }
 
+async function bitmapWebP(
+  bytes: Uint8Array<ArrayBuffer>,
+  width: number,
+  height: number,
+  premultiplyAlpha: "premultiply" | "none",
+) {
+  const bitmap = await createImageBitmap(
+    new Blob([bytes], { type: "image/webp" }),
+    { colorSpaceConversion: "none", premultiplyAlpha },
+  );
+  if (bitmap.width !== width || bitmap.height !== height) {
+    bitmap.close();
+    throw Error("Unexpected ortho dimensions");
+  }
+  return bitmap;
+}
+
 async function decodeWebP(
   bytes: Uint8Array<ArrayBuffer>,
   width: number,
   height: number,
 ) {
-  const bitmap = await createImageBitmap(
-    new Blob([bytes], { type: "image/webp" }),
-    {
-      colorSpaceConversion: "none",
-      premultiplyAlpha: "none",
-    },
-  );
+  const bitmap = await bitmapWebP(bytes, width, height, "none");
   try {
-    if (bitmap.width !== width || bitmap.height !== height)
-      throw Error("Unexpected ortho dimensions");
     const context = new OffscreenCanvas(width, height).getContext("2d", {
       colorSpace: "srgb",
     });
@@ -93,6 +107,21 @@ export async function readOrtho(
   const data: OrthoData = [];
   for (const layer of layers) {
     const { offset, bytes, coverage, width, height } = layer;
+    if ("tile" in layer && layer.tile) {
+      // Retain only the authenticated WebP until this region is in range.
+      // ImageBitmap uploads bypass WebGL's premultiply flag.
+      (data.tiles ??= []).push({
+        coverage: [...coverage],
+        open: () =>
+          bitmapWebP(
+            new Uint8Array(copy, offset, bytes),
+            width,
+            height,
+            "premultiply",
+          ),
+      });
+      continue;
+    }
     const pixels = await decode(
       new Uint8Array(copy.slice(offset, offset + bytes)),
       width,

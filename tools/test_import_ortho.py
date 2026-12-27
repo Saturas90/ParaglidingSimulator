@@ -11,6 +11,7 @@ import unittest
 
 import numpy as np
 from PIL import Image
+from shapely import box, union_all
 
 from import_ortho import build, encode, reduce_shadows
 
@@ -126,6 +127,30 @@ class OrthoImport(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, reason):
                         build(config, folder, folder)
                     self.assertEqual(previous.read_bytes(), b"previous")
+
+    def test_fassa_detail_interiors_cover_the_flight_grid_without_holes(self):
+        manifest = json.loads((ROOT / "tools/fassa-ortho.json").read_bytes())
+        area = ROOT / "public/areas/fassatal"
+        grid = next(g for g in json.loads((area / "area.json").read_bytes())["grids"]
+                    if g["file"] == "terrain-30.bin")
+        extent = box(grid["x"], grid["y"], grid["x"] + (grid["nx"]-1)*grid["step"],
+                     grid["y"] + (grid["ny"]-1)*grid["step"])
+        cells = []
+        with (area / "ortho.bin").open("rb") as package:
+            for layer in manifest["layers"]:
+                if not layer.get("tile"):
+                    continue
+                self.assertLessEqual(layer["step"], 1.65)
+                package.seek(layer["offset"])
+                with Image.open(BytesIO(package.read(layer["bytes"]))) as image:
+                    self.assertEqual(image.size, (layer["width"], layer["height"]))
+                    margin = image.width // 30
+                    core = image.getchannel("A").crop((margin, margin, image.width-margin, image.height-margin))
+                    self.assertEqual(core.getextrema(), (255, 255), layer["name"])
+                w, s, e, n = layer["coverage"]
+                edge = margin * layer["step"]
+                cells.append(box(w+edge, s+edge, e-edge, n-edge))
+        self.assertTrue(union_all(cells, grid_size=.001).covers(extent))
 
     def test_shipped_layers_cover_every_control_and_fade_only_at_the_edge(self):
         package = (ROOT / "public/areas/monte-baldo/ortho.bin").read_bytes()

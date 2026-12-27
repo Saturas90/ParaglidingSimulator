@@ -11,6 +11,7 @@ import { plantTrees } from "./vegetation";
 import { mountainReflection } from "./reflection";
 import { distantShadows } from "./distant-shadows";
 import { reliefLight } from "./relief";
+import { OrthoTiles } from "./ortho-tiles";
 import { center, contains, inside, type Terrain } from "../sim/area";
 import { type Vec } from "../sim/math";
 import { hz } from "../sim/input";
@@ -29,7 +30,8 @@ export function landscape(
   const sky = summerSky(air);
   sky.renderOrder = 8;
   scene.add(sky);
-  const mat = terrainMaterial(air, layers);
+  const tiles = layers.ortho?.tiles && new OrthoTiles(layers.ortho.tiles);
+  const mat = terrainMaterial(air, layers, tiles, world.area.water.length > 0);
   compile?.(mat);
   const sites: Site[] = [];
   const levels = new Set(world.area.water.map((pond) => pond.level));
@@ -163,6 +165,7 @@ export function landscape(
     sky.position.copy(camera.position);
     air.breeze.value.set(s.wind.x, -s.wind.y);
     air.time.value = s.tick / hz;
+    tiles?.update(camera.position.x, -camera.position.z);
     vegetation.update(camera);
     ships(air.time.value);
     if (renderer) {

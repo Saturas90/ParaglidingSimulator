@@ -85,7 +85,7 @@ def mosaic(files, z, extent):
     return image
 
 
-def resample(image, u, v):
+def resample(image, u, v, fade_fraction=.05):
     # Interpolate premultiplied samples, then restore straight sRGB so that
     # arbitrary RGB under a NoData pixel cannot tint its neighbours.
     w, h = len(u), len(v)
@@ -106,7 +106,7 @@ def resample(image, u, v):
         alpha = rgba[:, :, 3:]
         np.divide(rgba[:, :, :3], alpha, out=rgba[:, :, :3], where=alpha > 0)
         edge = np.minimum(margin, np.minimum(rows, h - 1 - rows)[:, None])
-        t = np.minimum(1, (edge + 0.5) / (0.05 * w))
+        t = np.minimum(1, (edge + 0.5) / (fade_fraction * w))
         rgba[:, :, 3] *= t * t * (3 - 2 * t)
         result[rows] = np.rint(rgba).astype(np.uint8)
     return result
@@ -169,11 +169,16 @@ def encode(origin, layer, files):
     u, v = axes(origin, layer)
     extent = bounds(u, v)
     image = mosaic(files, layer["z"], extent)
-    pixels = resample(image, u - 256 * extent[0], v - 256 * extent[1])
+    # Each 3168 m tile extends 105.6 m beyond its cell on all sides.
+    # Only taper this overlap so the complete cell remains opaque.
+    tiled = layer.get("tile", False)
+    pixels = resample(image, u - 256 * extent[0], v - 256 * extent[1],
+                      1 / 30 if tiled else .05)
     check_position(origin, layer, pixels)
     reduce_shadows(pixels, layer["step"])
     stream = BytesIO()
-    Image.fromarray(pixels).save(stream, "WEBP", quality=91, alpha_quality=100, method=6)
+    Image.fromarray(pixels).save(stream, "WEBP", quality=layer.get("quality", 91),
+                                 alpha_quality=100, method=6)
     return stream.getvalue()
 
 

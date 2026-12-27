@@ -2,12 +2,60 @@ import { readFile } from "node:fs/promises";
 import { expect, it, vi } from "vitest";
 import { Terrain } from "../src/sim/area";
 import { readOrtho, verifyOrtho } from "../src/view/ortho-data";
+import { OrthoTiles } from "../src/view/ortho-tiles";
+import fassa from "../tools/fassa-ortho.json";
 import { area } from "../tools/areas";
 
 const world = await area("monte-baldo");
 const payload = new Uint8Array(
   await readFile("public/areas/monte-baldo/ortho.bin"),
 ).buffer;
+
+it("keeps all sides of a Fassatal crossing sharp and releases distant textures", async () => {
+  const tiles = fassa.layers
+    .filter((l) => "tile" in l && l.tile)
+    .map(({ coverage }) => ({
+      coverage,
+      open: vi.fn(async () => ({ close: vi.fn() }) as unknown as ImageBitmap),
+    }));
+  const photos = new OrthoTiles(tiles);
+  // A corner between four sheets, then the three requested mountain areas.
+  photos.update(-666.0, -939.6);
+  await Promise.resolve();
+  const first = photos.maps.filter((map) => map !== null);
+  expect(first).toHaveLength(4);
+  for (const [east, north] of [
+    [-9842, -2445],
+    [7749, -4625],
+    [4033, -185],
+  ]) {
+    photos.update(east, north);
+    await Promise.resolve();
+    expect(
+      photos.bounds.some(
+        ({ x, y, z, w }, i) =>
+          photos.maps[i] && x < east && east < z && y < north && north < w,
+      ),
+    ).toBe(true);
+  }
+  for (const map of first) expect(map.image.close).toHaveBeenCalledOnce();
+});
+
+it("discards a late aerial image after a restart in a different region", async () => {
+  const stale = { close: vi.fn() } as unknown as ImageBitmap;
+  const current = { close: vi.fn() } as unknown as ImageBitmap;
+  const photos = new OrthoTiles([
+    { coverage: [0, 0, 3168, 3168], open: async () => stale },
+    { coverage: [9000, 0, 12168, 3168], open: async () => current },
+  ]);
+  photos.update(1500, 1500);
+  photos.update(10000, 1500);
+  // Both positions were requested before either decode could complete.
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(stale.close).toHaveBeenCalledOnce();
+  expect(photos.maps.find((map) => map !== null)?.image).toBe(current);
+});
 
 it("hands complete WebPs to the decoder in coverage order from a stable snapshot", async () => {
   const copy = payload.slice(0);
