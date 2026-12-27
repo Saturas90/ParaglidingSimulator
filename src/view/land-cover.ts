@@ -67,17 +67,19 @@ export function landCover(data: VegetationData) {
   }
 
   function texture() {
-    const size = 2048;
-    const pixels = new Uint8Array(4 * size * size);
+    // Keep pixels roughly square over the wide Dolomite valley.
+    const height = 2048;
+    const width = east - west > 20000 ? 4096 : 2048;
+    const pixels = new Uint8Array(4 * width * height);
     const column = (x: number) =>
       T.MathUtils.clamp(
-        Math.ceil(((x - west) * size) / (east - west) - 0.5),
+        Math.ceil(((x - west) * width) / (east - west) - 0.5),
         0,
-        size,
+        width,
       );
     const cuts: number[] = [];
-    for (let j = 0; j < size; j++) {
-      const y = south + ((j + 0.5) * (north - south)) / size;
+    for (let j = 0; j < height; j++) {
+      const y = south + ((j + 0.5) * (north - south)) / height;
       for (const { kind, edges } of rows.get(band(y)) ?? []) {
         cuts.length = 0;
         for (const edge of edges)
@@ -86,7 +88,7 @@ export function landCover(data: VegetationData) {
         cuts.sort((a, b) => a - b);
         for (let k = 1; k < cuts.length; k += 2)
           for (let i = cuts[k - 1]; i < cuts[k]; i++) {
-            const p = 4 * (j * size + i);
+            const p = 4 * (j * width + i);
             pixels[p] = 255;
             pixels[p + 1] = kind === "wood" || kind === "fir" ? 255 : 0;
             pixels[p + 2] = kind === "olive" ? 255 : 0;
@@ -94,7 +96,7 @@ export function landCover(data: VegetationData) {
           }
       }
     }
-    const image = new T.DataTexture(pixels, size, size);
+    const image = new T.DataTexture(pixels, width, height);
     image.magFilter = T.LinearFilter;
     image.minFilter = T.LinearMipmapLinearFilter;
     image.generateMipmaps = true;

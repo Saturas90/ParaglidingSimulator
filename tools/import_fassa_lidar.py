@@ -1,4 +1,4 @@
-"""Build the Fassatal display layers from the local PAT LiDAR survey and OSM outlines."""
+"""Build Fassatal display layers from local LiDAR, satellite canopy and OSM outlines."""
 
 import argparse
 from hashlib import sha256
@@ -12,11 +12,12 @@ from pyproj import Transformer
 from rasterio.features import shapes
 from rasterio.transform import Affine
 from scipy import ndimage as nd
-from shapely import Polygon, contains_xy
+from shapely import Polygon, contains_xy, coverage_is_valid, coverage_simplify
 from shapely.geometry import shape
 
 from generate_roofs import generate, roof
 from import_roads import encode
+from fassa_mosaic import regional_canopy, south_tyrol_profiles
 
 
 def projection(origin, epsg):
@@ -59,7 +60,7 @@ def canopy_tile(terrain, buildings, first):
     return crown
 
 
-def sample_sites(houses, project):
+def sample_sites(houses, project, cells):
     """Bucket half-metre samples by tile, keeping a single grid across tile seams."""
     sites = {}
     for house in houses:
@@ -71,6 +72,8 @@ def sample_sites(houses, project):
         e, n = project(x, y)
         for west in np.unique(e // 500 * 500):
             for south in np.unique(n // 500 * 500):
+                if (west, south) not in cells:
+                    continue
                 keep = (e >= west) & (e < west + 500) & (n >= south) & (n < south + 500)
                 if keep.any():
                     col = ((e[keep] - west) * 2).astype(int)
@@ -82,27 +85,33 @@ def sample_sites(houses, project):
 def survey(config, raw, houses):
     spec = config["raw"]
     project = projection(config["origin"], spec["epsg"])
-    sites = sample_sites(houses, project)
-    west, south, east, north = spec["bounds"]
-    cover = np.empty(((north - south) // 2, (east - west) // 2), dtype=np.float32)
+    cells = [(x*100, y*100) for x, row, last in spec["strips"] for y in range(row, last+1, 5)]
+    if cells != sorted(set(cells)):
+        raise ValueError("Unordered or duplicate PAT sheets")
+    sites = sample_sites(houses, project, set(cells))
+    # Outside Trentino only the regional mosaic applies. Index 0 holds
+    # unknown heights, distinct from a surveyed clearing at zero metres.
+    west, south = np.min(cells, axis=0)
+    east, north = np.max(cells, axis=0)
+    index = np.zeros(((north-south)//500+1, (east-west)//500+1), dtype=np.int32)
+    cover = np.full((len(cells)+1, 250, 250), -1, dtype=np.float32)
     digest = sha256()
     observed = {}
-    for x in range(west, east, 500):
-        for y in range(south, north, 500):
-            layers = []
-            for name in ("DTM", "DBM", "DSMFirst"):
-                file = f"5h{x//100}{y//100}_{name}.asc"
-                payload = (raw / file).read_bytes()
-                digest.update(payload)
-                layers.append(grid(payload, x, y))
-            ground, roofs, first = layers
-            j, i = (y - south) // 2, (x - west) // 2
-            cover[j:j+250, i:i+250] = canopy_tile(ground, roofs, first)
-            for key, u, v, row, col in sites.pop((x, y), []):
-                observed.setdefault(key, []).append(np.array([u, v, ground[row, col], roofs[row, col]]))
+    for k, (x, y) in enumerate(cells, 1):
+        layers = []
+        for name in ("DTM", "DBM", "DSMFirst"):
+            file = f"5h{x//100}{y//100}_{name}.asc"
+            payload = (raw / "pat" / file).read_bytes()
+            digest.update(payload)
+            layers.append(grid(payload, x, y))
+        ground, roofs, first = layers
+        index[(y-south)//500, (x-west)//500] = k
+        cover[k] = canopy_tile(ground, roofs, first)
+        for key, u, v, row, col in sites.pop((x, y), []):
+            observed.setdefault(key, []).append(np.array([u, v, ground[row, col], roofs[row, col]]))
     if sites or digest.hexdigest() != spec["sha256"]:
         raise ValueError("Unexpected PAT coverage or source checksum")
-    return {k: np.hstack(v) for k, v in observed.items()}, cover
+    return {k: np.hstack(v) for k, v in observed.items()}, (index, cover, west, south)
 
 
 def eaves(samples):
@@ -210,76 +219,111 @@ def volumes(houses, observed):
     return profiles, parts
 
 
-def local_canopy(config, cover):
+def local_canopy(config, sheets, result):
     project = projection(config["origin"], config["raw"]["epsg"])
     west, south, east, north = config["coverage"]
-    x0, y0, x1, y1 = config["raw"]["bounds"]
-    result = np.empty(((north - south) // 2, (east - west) // 2), dtype=np.float32)
+    index, cover, x0, y0 = sheets
+    x1, y1 = x0+500*index.shape[1], y0+500*index.shape[0]
     for row in range(0, len(result), 64):
         block = result[row:row+64]
         u, v = np.meshgrid(np.arange(west+1, east, 2), south+1+2*(row+np.arange(len(block))))
         x, y = project(u, v)
-        if x.min() < x0 or y.min() < y0 or x.max() >= x1 or y.max() >= y1:
-            raise ValueError("LiDAR extent does not cover vegetation")
-        block[:] = cover[((y-y0)/2).astype(int), ((x-x0)/2).astype(int)]
+        valid = (x >= x0) & (y >= y0) & (x < x1) & (y < y1)
+        i = ((x[valid]-x0)/2).astype(int)
+        j = ((y[valid]-y0)/2).astype(int)
+        pat = cover[index[j//250, i//250], j % 250, i % 250]
+        block[valid] = np.where(pat >= 0, pat, block[valid])
     return result
 
 
 def outlines(mask, west, south, minimum_area):
     # Work in the same south-first coordinates as the imagery and game.
     transform = Affine(2, 0, west, 0, 2, south)
+    polygons = []
     for record, _ in shapes(mask.astype(np.uint8), mask=mask, transform=transform):
-        polygon = shape(record).buffer(0).simplify(2.5, preserve_topology=True)
+        polygon = shape(record).buffer(0)
         for part in getattr(polygon, "geoms", [polygon]):
             if part.area >= minimum_area:
-                yield [list(line.coords)[:-1] for line in (part.exterior, *part.interiors)]
+                polygons.append(part)
+    # Simplify the complete coverage together. An individual simplification
+    # can close a narrow run or overlap a stand inside a clearing.
+    simplified = coverage_simplify(polygons, 2.5)
+    if not coverage_is_valid(simplified):
+        raise ValueError("Invalid stand coverage")
+    for part in simplified:
+        yield [list(line.coords)[:-1] for line in (part.exterior, *part.interiors)]
 
 
 def vegetation(config, height):
     west, south, *_ = config["coverage"]
-    valid = height >= 0
-    boundary = list(outlines(valid, west, south, 0))
-    # Stand boundaries for the distant terrain. Keep gaps, ski runs and
-    # individual trees separate from the continuous forest floor.
-    forest = nd.uniform_filter((height > 4).astype(np.float32), size=7) > .43
-    forest = nd.binary_closing(forest, iterations=2) & valid
+    boundary = list(outlines(height >= 0, west, south, 0))
+    forest = np.empty(height.shape, dtype=bool)
+    trees = []
+    # Overlap strips by more than the combined filter radii. Keep only the
+    # central rows, so no artificial forest edge or duplicate root is emitted.
+    for start in range(0, len(height), 256):
+        end = min(start + 256, len(height))
+        first = max(0, start - 16)
+        band = height[first:end+16]
+        take = slice(start-first, end-first)
+        stand = nd.uniform_filter((band > 4).astype(np.float32), size=7) > .43
+        forest[start:end] = nd.binary_closing(stand, iterations=2)[take] & (band[take] >= 0)
+        smooth = nd.gaussian_filter(np.maximum(band, 0), .75)
+        candidates = (band[take] >= 4) & (smooth[take] > .49 * band[take])
+        # Integer canopy maps can leave a flat top even after smoothing.
+        # Prefer the first cell on a tie. Over a 15-cell window the offset
+        # stays below the float32 spacing of any eligible height.
+        rank = smooth.astype(np.float64)
+        rank -= np.arange(rank.shape[1]) * 1e-14
+        rank -= np.arange(len(rank))[:, None] * (rank.shape[1] * 1e-14)
+        for near, far, size in [(0, 1150, 7), (1150, 2350, 11), (2350, np.inf, 15)]:
+            row, col = np.where(candidates & (rank[take] == nd.maximum_filter(rank, size=size)[take]))
+            row += start
+            x, y = west + 1 + 2 * col, south + 1 + 2 * row
+            distance = np.minimum(np.hypot(x, y), np.hypot(x - 210, y - 2280))
+            for i in np.flatnonzero((distance >= near) & (distance < far)):
+                trees.append(dict(id=f"crown-{len(trees)+1}", point=[int(x[i]), int(y[i])],
+                                  height=round(float(height[row[i], col[i]]), 1)))
     parcels = [dict(id=f"stand-{i}", kind="fir", rings=rings)
                for i, rings in enumerate(outlines(forest, west, south, 240))]
-    # Sample actual crown peaks, thinning distant stands more strongly.
-    # Limit isolated wires, spires and returns over steep bare rock.
-    smooth = nd.gaussian_filter(np.maximum(height, 0), .75)
-    candidates = (height >= 4) & (smooth > .49 * height)
-    trees = []
-    for near, far, size in [(0, 1150, 7), (1150, 2350, 11), (2350, 10000, 15)]:
-        row, col = np.where(candidates & (smooth == nd.maximum_filter(smooth, size=size)))
-        x, y = west + 1 + 2 * col, south + 1 + 2 * row
-        distance = np.minimum(np.hypot(x, y), np.hypot(x - 210, y - 2280))
-        for i in np.flatnonzero((distance >= near) & (distance < far)):
-            trees.append(dict(id=f"pat-{len(trees)+1}", point=[int(x[i]), int(y[i])],
-                              height=round(float(height[row[i], col[i]]), 1)))
     header = {k: config[k] for k in ("area", "origin", "coverage", "source")}
+    if "canopy" in config:
+        header.update(southTyrol=config["southTyrol"], canopy=config["canopy"])
     return dict(schema=1, **header, boundary=boundary, parcels=parcels, trees=trees)
 
 
-def derive(config, raw, buildings):
+def derive(config, raw, area):
+    buildings = (area / "buildings.bin").read_bytes()
     if sha256(buildings).hexdigest() != config["buildingsSha256"]:
         raise ValueError("Unexpected OSM footprints")
     layer = json.loads(buildings)
     if (layer["area"] != config["area"] or layer["origin"] != config["origin"]
+            or layer["coverage"] != config["coverage"]
             or config["source"]["license"] != "CC BY 4.0"):
         raise ValueError("Unexpected area or source")
+    regional = regional_canopy(config, raw, area)
     observed, cover = survey(config, raw, layer["buildings"])
-    profiles, parts = volumes(layer["buildings"], observed)
+    trento, parts = volumes(layer["buildings"], observed)
+    del observed
+    profiles = [[key, cm, "PAT"] for key, cm in trento]
+    primary = dict(trento)
+    remaining = [h for h in layer["buildings"] if h["id"] not in primary]
+    secondary = south_tyrol_profiles(config, raw, remaining,
+                                     projection(config["origin"], config["raw"]["epsg"]))
+    profiles.extend([key, cm, "BZ"] for key, cm in sorted(secondary.items()))
     header = {key: config[key] for key in ("area", "source", "buildingsSha256")}
-    profiles_data = encode(dict(schema=1, **header, eavesCm=profiles))
+    profiles_data = encode(dict(schema=1, **header, southTyrol=config["southTyrol"], eavesCm=profiles))
     units = dict(schema=1, **header, profilesSha256=sha256(profiles_data).hexdigest(), parts=parts)
-    veg = vegetation(config, local_canopy(config, cover))
+    local_canopy(config, cover, regional)
+    del cover
+    veg = vegetation(config, regional)
+    del regional
     roofs, roof_stats = generate(layer)
     part_roofs, unit_stats = generate(units)
     packages = {"profiles": profiles_data, "parts": encode(units), "roofs": roofs,
                 "part-roofs": part_roofs, "vegetation": encode(veg)}
     expected = {
-        "profiles": {"profiles": len(profiles)},
+        "profiles": dict(profiles=len(profiles), pat=len(primary), bz=len(secondary)),
         "parts": dict(parts=len(parts), buildings=len({p["parent"] for p in parts}), holes=0,
                       vertices=sum(len(p["rings"][0]) for p in parts),
                       maxBaseCm=max(p["baseCm"] for p in parts)),
@@ -288,10 +332,10 @@ def derive(config, raw, buildings):
     }
     summary = {k: dict(bytes=len(data), packageSha256=sha256(data).hexdigest(), expected=expected[k])
                for k, data in packages.items()}
-    matched = {key for key, _ in profiles}
+    matched = primary.keys() | secondary.keys()
     unmatched = sorted(b["id"] for b in layer["buildings"] if b["id"] not in matched)
     summary["profiles"]["excluded"] = dict(underground=[], missing=unmatched)
-    summary["profiles"]["checks"] = [dict(id=key, cm=cm) for key, cm in
+    summary["profiles"]["checks"] = [dict(id=key, cm=cm) for key, cm, _ in
                                      (profiles[0], profiles[len(profiles)//2], profiles[-1])]
     summary["parts"]["profilesSha256"] = units["profilesSha256"]
     summary["parts"]["checks"] = [{k: p[k] for k in ("parent", "id", "heightCm", "baseCm")}
@@ -302,7 +346,7 @@ def derive(config, raw, buildings):
 
 
 def build(config, raw, area, output):
-    packages, summary = derive(config, raw, (area / "buildings.bin").read_bytes())
+    packages, summary = derive(config, raw, area)
     if summary != config["layers"]:
         raise ValueError(f"Unreviewed LiDAR result: {summary}")
     output.mkdir(exist_ok=True, parents=True)

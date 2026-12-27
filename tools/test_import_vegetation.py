@@ -11,10 +11,12 @@ from zipfile import ZipFile
 from pyproj import CRS
 import shapefile
 import numpy as np
+import rasterio
 import shapely as geo
 
+from fassa_mosaic import regional_canopy
 from import_vegetation import build, derive, verify_positions
-from import_fassa_lidar import canopy_tile, vegetation
+from import_fassa_lidar import canopy_tile, local_canopy, vegetation
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -136,6 +138,59 @@ class VegetationImport(unittest.TestCase):
 
 
 class FassatalCanopy(unittest.TestCase):
+    def test_adjacent_canopy_sheets_blend_only_confirmed_crowns_below_tree_line(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            rasters = {}
+
+            def sheet(name, pixels, west, step, crs):
+                with rasterio.open(path/name, "w", driver="GTiff", width=pixels.shape[1],
+                                   height=pixels.shape[0], count=1, dtype=pixels.dtype, crs=crs,
+                                   transform=rasterio.transform.from_origin(west, 30, step, step)) as dst:
+                    dst.write(pixels, 1)
+                rasters[name] = dict(sha256=sha256((path/name).read_bytes()).hexdigest())
+
+            frame = "+proj=eqc +lon_0=9 +R=6371000 +units=m"
+            west = np.full((15, 15), 10, dtype=np.uint8)
+            west[8:] = 6
+            west[12, 4] = 0
+            sheet("west.tif", west, 0, 2, frame)
+            sheet("east.tif", np.full_like(west, 20), 30, 2, frame)
+            # At the equator and central meridian, only the western sheet has LiDAR.
+            ground = np.full((12, 12), 1600, dtype=np.float32)
+            sheet("bz-Terrain-0.tif", ground, 500000, 2.5, "EPSG:25832")
+            sheet("bz-Elevation-0.tif", ground + 18, 500000, 2.5, "EPSG:25832")
+            terrain = np.array([[6000, 6000, 6000], [6000, 6000, 11800]], dtype="<i2")
+            terrain.tofile(path/"terrain-30.bin")
+            raw = dict(rasters=rasters, terrainSha256=sha256(terrain.tobytes()).hexdigest())
+            config = dict(origin=dict(lat=0, lon=9), raw=raw, coverage=[0, 0, 60, 30])
+            heights = regional_canopy(config, path, path)
+        # South first, a clearing even with a surface return, and a high northeast corner.
+        self.assertEqual(list(heights[2, [2, 4, 14, 15, 27]]), [12, 0, 12, 20, 20])
+        self.assertEqual(list(heights[12, [2, 15, 27]]), [14, 20, 0])
+
+    def test_sparse_survey_overrides_clearings_but_not_missing_cells(self):
+        config = dict(origin=dict(lat=0, lon=9), raw=dict(epsg=25832),
+                      coverage=[0, 0, 1002, 2])
+        regional = np.full((1, 501), 18, dtype=np.float32)
+        # At the central meridian of UTM 32N the first point falls just
+        # east of 500,000 m. The second sheet and the fringe are missing.
+        index = np.array([[1, 0]])
+        sheets = np.full((2, 250, 250), -1, dtype=np.float32)
+        sheets[1, 0, :3] = [0, -1, 23]
+        result = local_canopy(config, (index, sheets, 500000, 0), regional)
+        self.assertEqual(list(result[0, :3]), [0, 18, 23])
+        self.assertTrue((result[0, 250:] == 18).all())
+
+    def test_distant_crowns_are_thinned_across_processing_strips(self):
+        config = dict(area="fassatal", coverage=[11000, 0, 11100, 600], origin={}, source={})
+        grid = np.zeros((300, 50), dtype=np.float32)
+        grid[250:262, 12:35] = 15
+        grid[255, 18], grid[257, 18] = 23, 24
+        layer = vegetation(config, grid)
+        self.assertEqual([(t["point"], t["height"]) for t in layer["trees"]],
+                         [([11037, 515], 24)])
+
     def test_crown_heights_exclude_buildings_outliers_and_unknown_ground(self):
         ground = np.full((1000, 1000), 1450, dtype=np.float32)
         buildings = ground.copy()

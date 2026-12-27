@@ -1364,9 +1364,8 @@ function groundShadows(
   world: Terrain,
   trees: Tree[],
   sunDir: T.Vector3,
-  air: Atmosphere,
+  material: T.ShaderMaterial,
 ) {
-  const { quality, distantMatrix, distantTexel } = air;
   const coords: number[] = [];
   const shade: number[] = [];
   const contact: number[] = [];
@@ -1421,10 +1420,14 @@ function groundShadows(
   }
   for (const tree of trees) {
     if (tree.species === "vine") continue;
-    const distance = Math.min(
-      Math.hypot(tree.x - goal.x, tree.y - goal.y),
-      Math.hypot(tree.x - startX, tree.y - startY),
-    );
+    // The valley-wide layer is already culled per crown cluster.
+    const distance =
+      world.area.id === "fassatal"
+        ? 0
+        : Math.min(
+            Math.hypot(tree.x - goal.x, tree.y - goal.y),
+            Math.hypot(tree.x - startX, tree.y - startY),
+          );
     if (distance > 1280) continue;
     // Broad crown shade follows the slope. A separate footprint anchors
     // the trunk even when the sun moves the canopy shadow several metres.
@@ -1457,14 +1460,18 @@ function groundShadows(
   geometry.setAttribute("opacity", new T.Float32BufferAttribute(shade, 1));
   geometry.setAttribute("contact", new T.Float32BufferAttribute(contact, 1));
   geometry.setIndex(indices);
-  const shadows = new T.Mesh(
-    geometry,
-    new T.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      side: T.DoubleSide,
-      uniforms: { quality, distantMatrix, distantTexel },
-      vertexShader: `
+  const shadows = new T.Mesh(geometry, material);
+  shadows.name = "Crown shadows";
+  return shadows;
+}
+
+function shadowMaterial({ quality, distantMatrix, distantTexel }: Atmosphere) {
+  return new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+    uniforms: { quality, distantMatrix, distantTexel },
+    vertexShader: `
         uniform float quality;
         uniform mat4 distantMatrix;
         uniform float distantTexel;
@@ -1483,7 +1490,7 @@ function groundShadows(
           shadow=opacity*(1.-smoothstep(.42*range,range,distanceToCamera))*mix(baked,1.,contact);
           gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
         }`,
-      fragmentShader: `
+    fragmentShader: `
         varying float shadow;
         void main(){
           gl_FragColor=vec4(.044,.075,.039,shadow);
@@ -1491,10 +1498,7 @@ function groundShadows(
           #include <colorspace_fragment>
         }
       `,
-    }),
-  );
-  shadows.name = "Crown shadows";
-  return shadows;
+  });
 }
 
 function foliageDepth(texture: T.DataTexture) {
@@ -1619,6 +1623,8 @@ export function plantTrees(
     mesh: T.InstancedMesh;
     lod: T.BufferGeometry[];
     bounds: T.Sphere;
+    group: Tree[];
+    shade?: T.Mesh;
   }[] = [];
   for (const group of clusters.values()) {
     const species = group[0].species;
@@ -1658,26 +1664,47 @@ export function plantTrees(
     for (let i = offset; i < far.mesh.count; i++) {
       far.bounds.set([x, y, z, bounds.radius], i * 4);
     }
-    batches.push({ mesh, lod, bounds });
+    batches.push({ mesh, lod, bounds, group });
   }
   const printedSun = sunDir.clone();
-  let shadows = groundShadows(world, trees, printedSun, air);
-  canopy.add(shadows);
+  const local = world.area.id === "fassatal";
+  const shadow = shadowMaterial(air);
+  let shadows = local
+    ? undefined
+    : groundShadows(world, trees, printedSun, shadow);
+  if (shadows) canopy.add(shadows);
   scene.add(canopy);
   function update(camera: T.Camera) {
     // Rerasterize projected crown shade only once the light's movement is
     // visible at tree scale. Crown materials still track the light each frame.
-    if (printedSun.distanceToSquared(sunDir) > 0.012) {
+    const changed = printedSun.distanceToSquared(sunDir) > 0.012;
+    if (changed) {
       printedSun.copy(sunDir);
-      canopy.remove(shadows);
-      shadows.geometry.dispose();
-      shadows.material.dispose();
-      shadows = groundShadows(world, trees, printedSun, air);
-      canopy.add(shadows);
+      if (shadows) {
+        canopy.remove(shadows);
+        shadows.geometry.dispose();
+        shadows = groundShadows(world, trees, printedSun, shadow);
+        canopy.add(shadows);
+      }
     }
-    for (const { mesh, lod, bounds } of batches) {
-      const distance =
-        camera.position.distanceTo(bounds.center) - 0.34 * bounds.radius;
+    for (const batch of batches) {
+      const { mesh, lod, bounds } = batch;
+      const range = camera.position.distanceTo(bounds.center);
+      const distance = range - 0.34 * bounds.radius;
+      if (local) {
+        // Build just beyond the shader fade, accounting for the longest
+        // projected crown. Retain one extra strip to avoid edge churn.
+        const margin = range - bounds.radius - (630 + 207 * quality.value);
+        if (batch.shade && (changed || margin > 300)) {
+          canopy.remove(batch.shade);
+          batch.shade.geometry.dispose();
+          batch.shade = undefined;
+        }
+        if (!batch.shade && margin < 100) {
+          batch.shade = groundShadows(world, batch.group, printedSun, shadow);
+          canopy.add(batch.shade);
+        }
+      }
       const detailed = distance < 82 + 48 * quality.value;
       mesh.geometry = lod[detailed ? 1 : 0];
       mesh.visible = distance < 420 + 100 * quality.value;

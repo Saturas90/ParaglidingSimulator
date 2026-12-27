@@ -79,7 +79,11 @@ function requireValid(condition: boolean): asserts condition {
 }
 
 export function readRoads(bytes: ArrayBuffer, world: Terrain): RoadData {
-  requireValid(bytes.byteLength > 0 && bytes.byteLength <= 384 * 1024);
+  requireValid(
+    bytes.byteLength > 0 &&
+      bytes.byteLength <=
+        (world.area.id === osm.area ? osm.roads.bytes : 384 * 1024),
+  );
   const { header, feature, manifest } =
     world.area.id === osm.area ? fassaSchemas : baldoSchemas;
   const { origin, coverage, expected } = manifest;

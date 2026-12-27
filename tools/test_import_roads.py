@@ -33,6 +33,18 @@ class RoadImport(unittest.TestCase):
             dict(id="osm-1-1", rings=[[(1.11, 1.11), (2.22, 1.11), (2.22, 2.22)]])
         ])
         self.assertEqual([r["id"] for r in roads["roads"]], ["osm-3-1"])
+        # A long access road reaches an outlying settlement. Local trails
+        # stay within the existing detail window.
+        _, outer = import_fassa_osm.convert(dict(FASSA, origin=manifest["origin"]), [
+            way(5, [(4000, 0), (4400, 0)], highway="service", width="3,5 m"),
+            way(6, [(4000, 0), (4400, 0)], highway="path"),
+        ])
+        road, = outer["roads"]
+        self.assertEqual(road["width"], 3.5)
+        points = road["points"]
+        self.assertEqual((points[0], points[-1]), ((4447.8, 0), (4892.58, 0)))
+        self.assertTrue(all(y == 0 for x, y in points))
+        self.assertTrue(all(0 < b[0]-a[0] <= 250 for a, b in zip(points, points[1:])))
         for invalid in [[house, house], [dict(house, nodes=[1, 2, 3, 4])]]:
             with self.assertRaises(ValueError):
                 import_fassa_osm.convert(manifest, invalid)

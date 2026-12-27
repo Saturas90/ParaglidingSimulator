@@ -47,14 +47,22 @@ def segments(line, bounds):
         points = []
         for x, y in part.coords:
             p = (round(x, 2), round(y, 2))
+            if points and math.dist(points[-1], p) > 250:
+                # The renderer limits individual spans to 250 m. Retain the
+                # original line across long straight sections and tunnels.
+                a = points[-1]
+                n = math.ceil(math.dist(a, p) / 240)
+                for j in range(1, n):
+                    points.append(tuple(round(u + (v-u)*j/n, 2) for u, v in zip(a, p)))
             if not points or p != points[-1]:
                 points.append(p)
         if len(points) >= 2:
             yield points
 
 
-def convert(manifest, ways):
+def convert(manifest, ways, *, trails=None):
     bounds = box(*manifest["coverage"])
+    paths = bounds.intersection(box(*trails)) if trails else bounds
     counts = dict(ways=len(ways), areas=0, restricted=0, outside=0, clipped=0,
                   roads=0, vertices=0, metres=0, taggedWidths=0, bridges=0, tunnels=0,
                   main=0, local=0, service=0, track=0, path=0, steps=0)
@@ -73,13 +81,14 @@ def convert(manifest, ways):
             counts["restricted"] += 1
             continue
         line = LineString([project(p, manifest["origin"]) for p in geometry])
-        parts = list(segments(line, bounds))
+        kind, fallback = STYLES[tags["highway"]]
+        clip = paths if kind in ("track", "path", "steps") else bounds
+        parts = list(segments(line, clip))
         if not parts:
             counts["outside"] += 1
             continue
-        counts["clipped"] += not bounds.covers(line)
-        kind, fallback = STYLES[tags["highway"]]
-        width = float(tags.get("width", "0"))
+        counts["clipped"] += not clip.covers(line)
+        width = float(tags.get("width", "0").removesuffix(" m").replace(",", "."))
         tagged = 0.3 <= width <= 8
         bridge = tags.get("bridge") == "yes"
         tunnel = tags.get("tunnel") in ("yes", "building_passage")

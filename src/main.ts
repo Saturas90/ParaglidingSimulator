@@ -624,7 +624,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
       volumes.value = JSON.stringify({
         area: w.area.id,
         origin: w.area.origin,
-        sources: [layers.buildings?.source, lidar.source],
+        sources: [layers.buildings?.source, lidar.source, lidar.southTyrol],
         units: "metres",
         profiles: Object.fromEntries(layers.profiles.profiles),
         roofs: Object.fromEntries(layers.roofs ?? []),

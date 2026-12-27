@@ -101,7 +101,7 @@ const vary = `
 // area, green marks individual tree sites, even where an old tree has
 // to be omitted to keep a road or approach clear. Mipmaps soften both.
 function objectCover({ buildings, profiles, vegetation, ortho }: Layers) {
-  const size = buildings ? 2048 : 1;
+  const size = !buildings ? 1 : buildings.area === "fassatal" ? 4096 : 2048;
   const trees = buildings && ortho?.length && vegetation?.trees;
   const stride = trees ? 2 : 1;
   const pixels = new Uint8Array(size * size * stride);
@@ -305,8 +305,11 @@ export function terrainMaterial(air: Atmosphere, layers: Layers = {}) {
         bool surveyed=covered(blocks);
         if(surveyed){
           vec2 uv=(vec2(pos.x,-pos.z)-blocks.xy)/(blocks.zw-blocks.xy);
-          town=textureLod(objectCover,uv,3.55).r;
-          vec2 nearby=textureLod(objectCover,uv,1.55).rg;
+          // A texel spans about twice as much ground on the valley-wide
+          // sheet. Keep the suppression of baked roofs local to each plot.
+          float plotLod=alpineBase>0. ? .55 : 1.55;
+          town=textureLod(objectCover,uv,plotLod+2.).r;
+          vec2 nearby=textureLod(objectCover,uv,plotLod).rg;
           yard=nearby.r;
           treeSite=smoothstep(.005,.055,nearby.g);
         }

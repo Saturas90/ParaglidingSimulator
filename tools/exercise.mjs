@@ -39,7 +39,11 @@ export async function fassaFlight(page) {
   await click("legal");
   await page.locator("details:has(#volume-data) summary").click();
   const volumes = JSON.parse(await page.locator("#volume-data").inputValue());
-  assert.deepEqual(volumes.sources, [osm.source, lidar.source]);
+  assert.deepEqual(volumes.sources, [
+    osm.source,
+    lidar.source,
+    lidar.southTyrol,
+  ]);
   const { profiles, roofs, parts, "part-roofs": partRoofs } = lidar.layers;
   assert.equal(
     Object.keys(volumes.profiles).length,

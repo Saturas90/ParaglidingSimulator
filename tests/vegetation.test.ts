@@ -10,7 +10,7 @@ import {
 import { expect, it } from "vitest";
 import { scenery } from "../tools/areas";
 import { atmosphere } from "../src/view/atmosphere";
-import type { Point } from "../src/sim/area";
+import { Terrain, type Point } from "../src/sim/area";
 import { landCover } from "../src/view/land-cover";
 import type { VegetationData } from "../src/view/vegetation-data";
 import { plantTrees } from "../src/view/vegetation";
@@ -164,6 +164,38 @@ it("preserves individual surveyed roots, protects the flight corridor and leaves
   expect(inVines).toBeGreaterThan(0);
   expect(outside).toEqual([[545.25, -3.5]]);
   expect(crownHeight).toBe(23.5);
+});
+
+it("projects tree shadows near the viewer even beyond the departure and landing areas", async () => {
+  const { terrain } = await scenery("test");
+  const world = new Terrain({ ...terrain.area, id: "fassatal" }, terrain.grids);
+  const scene = new Scene();
+  const camera = new PerspectiveCamera();
+  const { update } = plantTrees(scene, world, () => false, atmosphere(), {
+    coverage: [-2000, -2000, 2000, 2000],
+    boundary: [[square(-2000, -2000, 4000)]],
+    parcels: [],
+    trees: [-1750, 1750].map((x) => ({
+      id: String(x),
+      point: [x, 900],
+      height: 14,
+    })),
+  });
+  for (const x of [-1750, 1750]) {
+    camera.position.set(x, world.surface(x, 900).height + 45, -900);
+    update(camera);
+    const roots: number[] = [];
+    scene.traverse((mesh) => {
+      if (!(mesh instanceof Mesh)) return;
+      const { contact, position } = mesh.geometry.attributes;
+      if (!contact) return;
+      for (let i = 0; i < contact.count; i++) {
+        if (contact.getX(i)) roots.push(position.getX(i));
+      }
+    });
+    expect(roots).toContain(x);
+    expect(roots).not.toContain(-x);
+  }
 });
 
 it("keeps a viewer-facing background behind every distant crown", async () => {

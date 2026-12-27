@@ -11,10 +11,12 @@ from zipfile import ZipFile
 from pyproj import CRS
 import shapefile
 import numpy as np
+import rasterio
 from shapely.geometry import box
 
 from import_profiles import build, derive, match
 from import_fassa_lidar import volumes
+from fassa_mosaic import south_tyrol_profiles
 
 
 MANIFEST = json.loads(Path(__file__).with_name("profiles.json").read_text(encoding="utf-8"))
@@ -87,6 +89,25 @@ class ProfileImport(unittest.TestCase):
 
 
 class FassatalHeights(unittest.TestCase):
+    def test_surface_returns_need_consistent_support_inside_the_house(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            ground = np.full((4, 12), 1600, dtype=np.float32)
+            delta = np.zeros_like(ground)
+            delta[:, :4] = 8
+            delta[0, 4:8] = 14
+            delta[:, 8:] = [5, 6, 18, 20]
+            config = {"raw": {"rasters": ["bz-Terrain-0.tif", "bz-Elevation-0.tif"]}}
+            for name, grid in zip(config["raw"]["rasters"], (ground, ground+delta)):
+                with rasterio.open(path/name, "w", driver="GTiff", width=12, height=4,
+                                   count=1, dtype="float32", crs="EPSG:25832",
+                                   transform=rasterio.transform.from_origin(0, 10, 2.5, 2.5)) as dst:
+                    dst.write(grid, 1)
+            houses = [dict(id=str(x), rings=[list(box(x, 0, x+10, 10).exterior.coords)])
+                      for x in (0, 10, 20)]
+            self.assertEqual(south_tyrol_profiles(config, path, houses, lambda x, y: (x, y)),
+                             {"0": 800})
+
     def test_only_resolved_steps_divide_a_house_and_missing_returns_leave_no_profile(self):
         x, y = np.meshgrid(np.arange(.25, 20, .5), np.arange(.25, 10, .5))
         terrain = np.full_like(x, 1420)

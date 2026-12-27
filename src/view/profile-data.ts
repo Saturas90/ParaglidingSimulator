@@ -22,13 +22,24 @@ function schema(
       license: z.literal(source.license),
       url: z.literal(source.url),
     }),
+    ...(area === pat.area
+      ? {
+          southTyrol: z.strictObject({
+            title: z.literal(pat.southTyrol.title),
+            version: z.literal(pat.southTyrol.version),
+            license: z.literal(pat.southTyrol.license),
+            url: z.literal(pat.southTyrol.url),
+            terrain: z.literal(pat.southTyrol.terrain),
+          }),
+        }
+      : {}),
     eavesCm: z.unknown(),
   });
 }
 
 export type ProfileData = {
   /** Height in metres from the source volume base to its eaves. */
-  profiles: Map<string, { height: number }>;
+  profiles: Map<string, { height: number; survey?: "PAT" | "BZ" }>;
   underground: ReadonlySet<string>;
 };
 
@@ -41,8 +52,11 @@ export function readProfiles(
   world: Terrain,
   buildings: BuildingData,
 ): ProfileData {
-  requireValid(bytes.byteLength > 0 && bytes.byteLength <= 96 * 1024);
   const alpine = world.area.id === pat.area;
+  requireValid(
+    bytes.byteLength > 0 &&
+      bytes.byteLength <= (alpine ? fassa.bytes : 96 * 1024),
+  );
   const manifest = alpine ? fassa : baldo;
   const { area, expected, excluded } = manifest;
   const footprints = alpine ? osm.buildings : veneto;
@@ -64,12 +78,13 @@ export function readProfiles(
     requireValid(remaining.delete(id));
   const profiles: ProfileData["profiles"] = new Map();
   for (const row of data.eavesCm) {
-    requireValid(Array.isArray(row) && row.length === 2);
-    const [id, cm] = row;
+    requireValid(Array.isArray(row) && row.length === (alpine ? 3 : 2));
+    const [id, cm, survey] = row;
+    if (alpine) requireValid(survey === "BZ" || survey === "PAT");
     requireValid(
       remaining.delete(id) && Number.isInteger(cm) && cm > 0 && cm <= 10000,
     );
-    profiles.set(id, { height: cm / 100 });
+    profiles.set(id, { height: cm / 100, ...(alpine && { survey }) });
   }
   requireValid(remaining.size === 0);
   for (const { id, cm } of manifest.checks)

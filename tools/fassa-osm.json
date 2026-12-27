@@ -4,7 +4,12 @@
     "lat": 46.47614,
     "lon": 11.75015
   },
-  "coverage": [-2600, -1700, 3500, 3000],
+  "coverage": [
+    -15030,
+    -9360,
+    13680,
+    7380
+  ],
   "source": {
     "title": "© OpenStreetMap contributors",
     "url": "https://www.openstreetmap.org/copyright",
@@ -14,13 +19,24 @@
     "version": "2026-03-01T00:00:00Z"
   },
   "raw": {
-    "file": "osm.json",
-    "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A60%5D%5Bdate%3A%222026-03-01T00%3A00%3A00Z%22%5D%3B%28way%5Bbuilding%5D%2846.447%2C11.685%2C46.510%2C11.813%29%3Bway%5Bhighway%5D%2846.447%2C11.685%2C46.510%2C11.813%29%3B%29%3Bout%20geom%3B",
-    "originalSha256": "291cfa79e49ca95737c8603c04bb75764a5d9cffd46b7da82bf339f28b3a18ef",
-    "elementsSha256": "8c2786cb96ef681c2a118b41a904d08ac2184e88046d8b8352cba3f29ea6e06a"
+    "file": "full-osm.json",
+    "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A120%5D%5Bdate%3A%222026-03-01T00%3A00%3A00Z%22%5D%3B%28way%5Bbuilding%5D%2846.388%2C11.548%2C46.547%2C11.934%29%3Bway%5Bhighway%5D%2846.388%2C11.548%2C46.547%2C11.934%29%3B%29%3Bout%20geom%3B",
+    "originalSha256": "b38f2b9a2fa6ba294d3c65cf41217d54edd8e51804d5ec6eaf98188f1da313e7",
+    "elementsSha256": "0707a226e6f8336d7e01d4b90246be36eb6f5f490006fc7458fce90e79604491"
   },
   "buildings": {
-    "skipOverlapping": [58691900, 58715446, 59276331],
+    "skipOverlapping": [
+      58691900,
+      58715446,
+      59276331,
+      199519405,
+      199519858,
+      1012212766,
+      1012215211,
+      1019810519,
+      1465064933,
+      1468810511
+    ],
     "displayOmissions": {
       "flight": [],
       "water": []
@@ -40,18 +56,45 @@
         "id": "osm-59272867-1",
         "lat": 46.4773029,
         "lon": 11.7720775
+      },
+      {
+        "id": "osm-152250682-1",
+        "lat": 46.4562426,
+        "lon": 11.6186014
+      },
+      {
+        "id": "osm-199505920-1",
+        "lat": 46.4291723,
+        "lon": 11.8453046
+      },
+      {
+        "id": "osm-366564685-1",
+        "lat": 46.4741671,
+        "lon": 11.8017096
       }
     ],
-    "packageSha256": "2779e61ee42022f4e92284659a6d99dc1e2128c22fe96c744d9ca4eae8f0d24b",
+    "packageSha256": "678c592b858ec02ca65f707df4a0e65fda4438d1ca55adba4bd00771acca4127",
     "expected": {
-      "features": 1659,
-      "outside": 600,
-      "boundary": 9,
+      "features": 7984,
+      "outside": 1004,
+      "boundary": 22,
       "invalid": 0,
-      "buildings": 1050,
+      "buildings": 6958,
       "holes": 0,
-      "vertices": 5034
-    }
+      "vertices": 34453
+    },
+    "bytes": 912358,
+    "fiveCentimetreGrid": [
+      58149407,
+      58651504,
+      58651520,
+      58651523,
+      199516820,
+      199516834,
+      232137895,
+      1471456238,
+      1471456239
+    ]
   },
   "roads": {
     "checks": [
@@ -71,25 +114,32 @@
         "lon": 11.7728046
       }
     ],
-    "packageSha256": "a7164527e18c6a9221ea8d94a28077b7a4978590c68185c3e2294a3ee2e4101f",
+    "packageSha256": "c36b8d6c5dd9265b82b3043555a548890fcd19493f6de9cd2495332248b66794",
     "expected": {
-      "ways": 1696,
-      "areas": 2,
-      "restricted": 50,
-      "outside": 630,
-      "clipped": 54,
-      "roads": 1018,
-      "vertices": 12124,
-      "metres": 190987,
-      "taggedWidths": 63,
-      "bridges": 45,
-      "tunnels": 11,
-      "main": 84,
-      "local": 180,
-      "service": 171,
+      "ways": 8442,
+      "areas": 10,
+      "restricted": 170,
+      "outside": 5448,
+      "clipped": 88,
+      "roads": 2821,
+      "vertices": 28764,
+      "metres": 452082,
+      "taggedWidths": 134,
+      "bridges": 160,
+      "tunnels": 28,
+      "main": 481,
+      "local": 852,
+      "service": 905,
       "track": 223,
       "path": 343,
       "steps": 17
-    }
+    },
+    "trailCoverage": [
+      -2600,
+      -1700,
+      3500,
+      3000
+    ],
+    "bytes": 798702
   }
 }

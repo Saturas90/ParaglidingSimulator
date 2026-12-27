@@ -71,6 +71,37 @@ it("renders the surveyed heights, stepped volumes and roof planes and keeps Isch
   expect(layers.roofs?.size).toBe(layers.buildings!.buildings.length);
   const cover = landCover(layers.vegetation!);
   expect(cover.at(0, 0)).toBe("open");
+  for (const [x, y] of [
+    [-9842, -2445],
+    [4033, -185],
+    [7749, -4625],
+  ]) {
+    expect(cover.at(x, y)).toBe("open");
+    expect(
+      layers.buildings!.buildings.some(
+        ({ rings }) =>
+          Math.hypot(rings[0][0][0] - x, rings[0][0][1] - y) < 1000,
+      ),
+    ).toBe(true);
+  }
+  for (const [x, y] of [
+    [-13700, -2500],
+    [12000, 2570],
+  ]) {
+    expect(
+      layers.vegetation!.trees.some(
+        ({ point: [u, v] }) =>
+          Math.hypot(u - x, v - y) < 1250 && cover.at(u, v) === "fir",
+      ),
+    ).toBe(true);
+  }
+  const profiles = [...layers.profiles!.profiles.values()];
+  for (const [survey, total] of [
+    ["PAT", pat.layers.profiles.expected.pat],
+    ["BZ", pat.layers.profiles.expected.bz],
+  ] as const) {
+    expect(profiles.filter((p) => p.survey === survey)).toHaveLength(total);
+  }
   expect(
     layers.vegetation!.trees.some(
       (t) => t.height && t.height > 15 && cover.at(...t.point) === "fir",

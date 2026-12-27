@@ -22,7 +22,7 @@ def project(point, origin):
             (lat - origin["lat"]) * metres)
 
 
-def footprint(part, origin, bounds, counts):
+def footprint(part, origin, bounds, counts, *, grid_cm=1):
     if not part or any(len(r) < 4 or r[0] != r[-1] for r in part):
         raise ValueError("Incomplete source ring")
     rings = [[project(point, origin) for point in r] for r in part]
@@ -34,7 +34,12 @@ def footprint(part, origin, bounds, counts):
         # Never cut through a building or close a courtyard at the package edge.
         counts["boundary" if bounds.intersects(original) else "outside"] += 1
         return None
-    rounded = [[(round(x, 2), round(y, 2)) for x, y in r] for r in rings]
+    def snap(value):
+        if grid_cm == 1:
+            return round(value, 2)
+        return grid_cm * round(value * 100 / grid_cm) / 100
+
+    rounded = [[(snap(x), snap(y)) for x, y in r] for r in rings]
     polygon = Polygon(rounded[0], rounded[1:])
     # OGC-valid courtyards can touch one another at a single vertex.
     if (not polygon.is_valid or any(len(set(r)) != len(r) - 1 for r in rounded)

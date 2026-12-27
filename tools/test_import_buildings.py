@@ -62,10 +62,15 @@ class BuildingImport(unittest.TestCase):
             self.assertEqual(package.read_bytes(), b"previous")
 
     def test_packaged_geometry_and_independent_wgs84_controls(self):
-        folder = ROOT / "public/areas/monte-baldo"
+        fassa = json.loads((ROOT / "tools/fassa-osm.json").read_bytes())
+        for area, manifest in [("monte-baldo", MANIFEST), ("fassatal", fassa["buildings"])]:
+            with self.subTest(area=area):
+                self.check_geometry(ROOT / "public/areas" / area, manifest)
+
+    def check_geometry(self, folder, manifest):
         layer = json.loads((folder / "buildings.bin").read_bytes())
-        checks = verify_positions(layer, MANIFEST["checks"])
-        self.assertEqual(len(checks), 3)
+        checks = verify_positions(layer, manifest["checks"])
+        self.assertEqual(len(checks), 3 if folder.name == "monte-baldo" else 6)
         self.assertLess(max(c["metres"] for c in checks), 0.008)
         target = Polygon(json.loads((folder / "area.json").read_bytes())["task"]["polygon"])
         shapes = [Polygon(b["rings"][0], b["rings"][1:]) for b in layer["buildings"]]

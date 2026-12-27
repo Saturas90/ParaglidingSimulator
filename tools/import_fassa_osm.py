@@ -28,7 +28,11 @@ def buildings(manifest, ways):
         seen.add(wid)
         # The query selects building ways only. Never infer relation members or holes.
         ring = [(p["lon"], p["lat"]) for p in geometry]
-        rings = import_buildings.footprint([ring], manifest["origin"], bounds, counts)
+        # A few shared walls overlap or roof ridges collapse on the cm grid.
+        # Keep all corners and snap connected buildings to the same grid.
+        grid = 5 if wid in manifest["buildings"]["fiveCentimetreGrid"] else 1
+        rings = import_buildings.footprint([ring], manifest["origin"], bounds, counts,
+                                           grid_cm=grid)
         if rings is not None:
             items.append(dict(id=f"osm-{wid}-1", rings=rings))
             counts["vertices"] += len(rings[0])
@@ -39,14 +43,14 @@ def buildings(manifest, ways):
 
 
 def convert(manifest, ways):
-    # Omit roofs without walls, bridges, ruins and the smaller of three
-    # overlapping pairs identified in the reviewed snapshot.
+    # Omit roofs without walls, bridges, ruins and reviewed duplicate volumes.
     skip = manifest["buildings"]["skipOverlapping"]
     houses = [w for w in ways if "building" in w["tags"]
               and w["tags"]["building"] not in ("roof", "bridge", "collapsed", "ruins")
               and w["id"] not in skip]
     roads = [w for w in ways if w["tags"].get("highway") in import_roads.STYLES]
-    return buildings(manifest, houses), import_roads.convert(manifest, roads)
+    return buildings(manifest, houses), import_roads.convert(
+        manifest, roads, trails=manifest["roads"]["trailCoverage"])
 
 
 def build(manifest, raw, output):
