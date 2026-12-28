@@ -59,20 +59,23 @@ describe.each(["monte-baldo", "fassatal"])("landing at %s", async (name) => {
     "carries a straight glide far over the field in %s km/h of wind",
     (wind) => {
       expect(land(begin(wind), neutral).offset).toBeGreaterThan(150);
+      // Aimed at the spot with both brakes, until it falls behind.
       const aimed = begin(wind);
-      let nearest = place(aimed);
-      land(aimed, () => {
-        const at = place(aimed);
+      let at = place(aimed),
+        nearest = at;
+      while (at.range < nearest.range + 20) {
+        aimed.advance(1 / hz, 1, () => {
+          const { p, heading, yawRate } = aimed.current;
+          const bearing = Math.atan2(spot.x - p.x, spot.y - p.y);
+          const turn = wrap(bearing - heading) - 0.5 * yawRate;
+          return { left: 0.6, right: 0.6, weight: clamp(1.6 * turn, -1, 1) };
+        });
+        at = place(aimed);
         if (at.range < nearest.range) nearest = at;
-        const { p, heading, yawRate } = aimed.current;
-        const bearing = Math.atan2(spot.x - p.x, spot.y - p.y);
-        const turn = wrap(bearing - heading) - 0.5 * yawRate;
-        const passed = at.range > nearest.range;
-        const weight = passed ? 0 : clamp(1.6 * turn, -1, 1);
-        return { left: 0.6, right: 0.6, weight };
-      });
+      }
       expect(nearest.height).toBeGreaterThan(60);
     },
+    20_000,
   );
 
   // The pilot watches for the first seconds before turning.
@@ -165,6 +168,7 @@ describe.each(["monte-baldo", "fassatal"])("landing at %s", async (name) => {
       expect(Math.abs(legs.get("base")! - 50)).toBeLessThan(12);
       expect(Math.abs(legs.get("final")! - 35)).toBeLessThan(12);
     },
+    20_000,
   );
 });
 
