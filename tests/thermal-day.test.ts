@@ -92,6 +92,30 @@ it("marks only triggers and clouds with a climb that a pilot can find", () => {
   }
 });
 
+it("lets clouds grow and shrink without jumps", () => {
+  for (const world of [fassa, baldo]) {
+    const { day } = daySky(world, 10);
+    const eye = v(...world.area.scenarios.flight.at, 2500);
+    const look = (time: number) => dayClouds(day!, time, eye, 18);
+    // Clouds drift by less than 40 m in a second and are further apart.
+    const step = (from: typeof clouds, to: typeof clouds) =>
+      Math.max(
+        0,
+        ...from.map((a) => {
+          const same = to.find((b) => Math.hypot(a.x - b.x, a.y - b.y) < 40);
+          return Math.abs(a.activity - (same?.activity ?? 0));
+        }),
+      );
+    let clouds = look(0);
+    for (let time = 0; time < 9 * 3600; time += 60) {
+      clouds = look(time);
+      const next = look(time + 1);
+      expect(step(clouds, next)).toBeLessThan(0.1);
+      expect(step(next, clouds)).toBeLessThan(0.1);
+    }
+  }
+});
+
 it("copes with a trigger above the top of the thermals", () => {
   const low: ThermalDay = {
     ...daySky(baldo, 15).day!,
@@ -176,7 +200,7 @@ it("marks thermals with clouds at their top and keeps the near and large ones", 
   const sky = daySky(fassa, 14);
   const eye = v(400, 2100, 2800);
   const clouds = dayClouds(sky.day!, 0, eye, 18);
-  expect(clouds).toHaveLength(18);
+  expect(clouds.length).toBeGreaterThan(14);
   for (const cloud of clouds) {
     expect(cloud.z).toBe(thermalTop(sky.day!.tops, 14));
     expect(cloud.activity).toBeGreaterThanOrEqual(0);

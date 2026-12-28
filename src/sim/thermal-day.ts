@@ -407,34 +407,36 @@ export function dayClouds(
   count: number,
 ) {
   const z = thermalTop(day.tops, hourAt(day, time));
-  const clouds = day.columns
-    .map((column) => {
-      const { edge } = column;
-      const { x, y } = centreAt(column, day, z, time);
-      const [ax, ay] = edge[0],
-        [bx, by] = edge[edge.length - 1];
-      const climb = bestClimb(coreLift(column, day, time), column.base.z, z);
-      return {
-        x: x + (0.45 * (ax + bx)) / 2,
-        y: y + (0.45 * (ay + by)) / 2,
-        z,
-        activity: clamp((climb - 0.4) / 4.4) ** 0.6,
-        band: scale(v(bx - ax, by - ay), 0.225),
-        rank: 0,
-      };
-    })
-    .filter((cloud) => cloud.activity > 0);
+  const clouds = day.columns.map((column) => {
+    const { edge } = column;
+    const { x, y } = centreAt(column, day, z, time);
+    const [ax, ay] = edge[0],
+      [bx, by] = edge[edge.length - 1];
+    const climb = bestClimb(coreLift(column, day, time), column.base.z, z);
+    return {
+      x: x + (0.45 * (ax + bx)) / 2,
+      y: y + (0.45 * (ay + by)) / 2,
+      z,
+      activity: clamp((climb - 0.4) / 4.4) ** 0.6,
+      band: scale(v(bx - ax, by - ay), 0.225),
+      rank: 0,
+    };
+  });
   for (const cloud of clouds)
     cloud.rank =
       Math.hypot(cloud.x - eye.x, cloud.y - eye.y) / (0.1 + cloud.activity);
   clouds.sort((a, b) => a.rank - b.rank);
   const limit = clouds[count]?.rank ?? Infinity;
-  return clouds.slice(0, count).map(({ rank, activity, ...cloud }) => ({
-    ...cloud,
-    activity:
-      limit < Infinity
-        ? activity * clamp((limit - rank) / (0.15 * limit))
-        : activity,
-  }));
+  // Drop fading clouds only now, or the limit would jump when one ends.
+  return clouds
+    .slice(0, count)
+    .map(({ rank, activity, ...cloud }) => ({
+      ...cloud,
+      activity:
+        limit < Infinity
+          ? activity * clamp((limit - rank) / (0.25 * limit))
+          : activity,
+    }))
+    .filter((cloud) => cloud.activity > 0);
 }
 export type DayCloud = ReturnType<typeof dayClouds>[number];
