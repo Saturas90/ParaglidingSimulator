@@ -1,5 +1,28 @@
 # Area data
 
+## Bassano and Nebelhorn, version 0.45.0
+
+Both areas come from one importer, `tools/import_region.py`, with one source list per area ([Bassano](../tools/bassano-sources.json), [Nebelhorn](../tools/nebelhorn-sources.json)) and one manifest with counts and checksums ([Bassano](../tools/bassano.json), [Nebelhorn](../tools/nebelhorn.json)). They use the same local east and north projection and the same display layers as Fassatal. The start page loads none of these files before an area is chosen.
+
+| | Bassano | Nebelhorn |
+| --- | --- | --- |
+| Landing field, origin of the map | Garden Relais, Semonzo, 160 m, heading 157° | Oybele, Oberstdorf, 830 m, heading 346° |
+| Air start | Tappeti, 841 m, heading 170° | Edmund-Probst-Haus, 1,928 m, heading 230° |
+| Detailed area, 30 m grid | 28.8 × 18.0 km | 24.3 × 20.9 km |
+| Launch to landing, fine grid | 5 m | 6 m |
+| Buildings | 7,837 | 9,168, of which 7,229 with a measured height profile |
+| Roads and paths | 1,696 | 4,474 |
+| Trees | 233,051 | 141,271 |
+| Package | 40 MB | 34 MB |
+
+**Places.** The launches and landing fields follow [Vivere il Grappa](https://www.vivereilgrappa.it/), [adnubes.info](https://adnubes.info/) and [Cross Country](https://xcmag.com/) for Bassano, the site description of [Oberstdorf](https://www.oberstdorf.de/) for the Nebelhorn, and OpenStreetMap for the positions. The fields are levelled for the game, 52 × 104 m in Semonzo and 76 × 120 m in Oberstdorf. The game starts in the air. It shows no airspace, launch rules or closures. At Oybele a right-hand circuit over the festival hall is mandatory in reality. The slope behind the hall rises steeply, and the game does not check the side of the circuit.
+
+**Terrain.** Bassano uses two TINITALY 1.1 tiles of 10 m. The Nebelhorn uses the Bavarian DGM1, averaged to 5 m, and the Austrian ALS terrain model of 1 m across the border. Where both cover the same cell the Austrian heights are 0.1 to 0.2 m higher in the median, so no correction is applied.
+
+**Imagery.** Bassano uses AGEA orthophotos of 2024 with 2023 in the gaps. The Nebelhorn uses Bavarian orthophotos, basemap.at across the border, and a satellite mosaic. The Bavarian flight shows spring snow in the high cirques. Above about 1,250 m the colours therefore come from the EOxCloudless mosaic of summer 2017 with 10 m pixels, and the relief of the ground from the orthophoto. Ground close to a high launch looks softer for that reason. Only the 2016 and 2017 mosaics are CC BY 4.0, later ones exclude commercial use and must not be used here.
+
+**Trees and buildings.** Tree heights and forest edges are estimates from the satellite-based CHMv2 canopy model. Trees above 1,900 m in Bassano and 1,950 m at the Nebelhorn are left out, and so are heights on roofs. Building heights at the Nebelhorn come from the Bavarian LoD2 model. In Bassano no open height data was found, so the game estimates them from the footprints. Large halls can therefore look too tall there. Roof shapes and facades are estimates in both areas. None of these layers changes flight physics.
+
 ## Fassatal area data for source version 0.41.0
 
 The air start southeast of Col Rodella uses local terrain at 2,360.8 m and a heading of 135°. The 140 × 54 m Ischia game target near Campitello is artificially levelled at 1,415 m. The [Icarus flying sites](https://icarusfassa.it/en/flight-sites-icarus-flying-team/) and [Fassa Fly sites](https://fassafly.com/fassa-fly-take-off-landings/?lang=en) informed the start and landing, together with [OSM way 1331618907](https://www.openstreetmap.org/way/1331618907). The orientation map simplifies OSM nodes [2194879257](https://www.openstreetmap.org/node/2194879257), [534251275](https://www.openstreetmap.org/node/534251275), [10032444153](https://www.openstreetmap.org/node/10032444153) at Col di Rosc in Belvedere, [1838701719](https://www.openstreetmap.org/node/1838701719) and [307292232](https://www.openstreetmap.org/node/307292232).

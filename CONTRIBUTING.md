@@ -77,6 +77,17 @@ npm run areas
 
 The complete editable derived OSM roads and buildings are UTF-8 JSON in `public/areas/fassatal/roads.bin` and `public/areas/fassatal/buildings.bin` and selectable offline under **Sources & licenses**. The OSM-derived profiles, roofs and parts with PAT and South Tyrol attribution are also selectable as editable JSON there. Provide the complete derived databases when distributing the game as required by ODbL §4.6. See [credits](THIRD_PARTY_NOTICES.md).
 
+Bassano and the Nebelhorn share one importer. `tools/fetch_region.py` downloads the inputs named in the source list into `raw/<area>/`, and `tools/import_region.py` builds the package. The parts `terrain`, `map`, `trees` and `photos` can be built separately. Without `--update` the importer stops if a result differs from the manifest `tools/<area>.json`. Allow several GB of free disk space and up to half an hour for the trees of Bassano.
+
+```sh
+uv run --python 3.12 --with numpy==2.4.4 --with rasterio==1.5.2 --with affine==3.0.1 --with Pillow==12.2.0 --with requests python tools/fetch_region.py tools/nebelhorn-sources.json raw/nebelhorn
+uv run --python 3.12 --with numpy==2.4.4 --with pyproj==3.7.2 --with rasterio==1.5.2 --with scipy==1.18.1 --with affine==3.0.1 --with shapely==2.1.2 --with Pillow==12.2.0 --with py_straight_skeleton==0.1.0 python tools/import_region.py tools/nebelhorn-sources.json raw/nebelhorn public/areas/nebelhorn
+npx tsx tools/triggers.ts nebelhorn
+npm run areas
+```
+
+A further area of this kind needs a source list, an entry in `src/areas.ts`, `src/view/regions.ts` and `tools/thermals.json`, a preview picture in `src/ui/previews/`, texts in both languages and its credits. Its thermals have to be written again after every import of the terrain, because that import replaces `area.json`. OpenStreetMap answers and web map tiles change over time, so a later download gives other checksums and needs a new review.
+
 The importers use configured local files and extents. They do not establish rights, and resampling does not create measured resolution. Keep raw data out of Git. Check source rights, vertical datum and attribution before distributing an area. Validate seams, gaps, water and the agreement of visible terrain and contact. See [validation](docs/validation.md) for known terrain limitations.
 
 ## Pull requests

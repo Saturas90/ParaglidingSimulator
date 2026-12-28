@@ -10,6 +10,20 @@ The following historical evidence is for version 0.1.0 from 2026-12-22 and is no
 
 For reproduction use the README commands and `npm run test:browser`, `node tools/windows.mjs`, `npm run bench`, `python tools/test_import.py` and `python tools/test_import_buildings.py`. CONTRIBUTING lists importer dependencies and commands. The development dependency audit reports 5 high and 5 moderate findings in the electron-builder dependency tree even after compatible `npm audit fix`; resolution remains open.
 
+## Version 0.45.0 Bassano, Nebelhorn and the choice of area
+
+The game opens with a start page for four areas. The browser exercise checks that neither the game nor any area file is requested before a card is chosen, that the back button returns to the choice, and that all requests stay on the local address. The first load is about 0.1 to 0.2 MB. An area then loads between 9 MB (Monte Baldo) and 92 MB (Fassatal), Bassano 40 MB and the Nebelhorn 34 MB. Flight physics, wing classes and scoring are unchanged.
+
+`tests/regions.test.ts` compares the catalogue with the packages, the heights of named summits with their mapped heights, and the start, landing field, thermals and planned routes of both new areas. A changed layer is rejected by its checksum. `tests/landing.test.ts` flies the landing exercise in all four areas with four wing classes and winds from 0 to 30 km/h. All 96 flights land softly within 35 m of the spot. In Oberstdorf the automatic pilot flies the circuit on the west side, because the slope behind the festival hall leaves too little room for its wide circuit on the right-hand side that is mandatory there in reality.
+
+With ordinary straight flight at 1× the vario shows the first lift after about 13 to 16 seconds in Bassano and 19 to 20 seconds at the Nebelhorn.
+
+An early build of the Bassano trees treated cells without a canopy estimate as trees of 255 m. The importer stopped at that value, the cause is fixed and covered by `tools/test_import_region.py`. The Nebelhorn has no such cells.
+
+Limits: the far plain south of Bassano has no aerial imagery beyond about 6 km from the landing field and is drawn in plain colours. Colours high on the Nebelhorn come from a satellite mosaic with 10 m pixels. Building heights in Bassano are estimates. No real phone has loaded the new areas, and test flights by the owner are still open.
+
+The striped landing field flickered against the ground from a few hundred metres on some graphics hardware. It is now drawn after the ground with a larger depth offset in all areas.
+
 ## Version 0.44.0 wind in the landing exercise
 
 The wind of the landing exercise is drawn from 0 to 30 km/h at every start, in steps of 1 km/h, or set by the pilot. It stays the same from start to touchdown and blows against the final. Flight physics and wing classes are unchanged.
