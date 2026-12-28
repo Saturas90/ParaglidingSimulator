@@ -860,7 +860,9 @@ export async function exercise(page, build) {
               ?.match(/(\d+ m)\s+(\d+°)/);
             const heading = hud.find((s) => /^\d{3}°$/.test(s));
             if (!range || !heading) throw Error("HUD navigation unavailable");
+            // The instrument shows the wind on its map page only.
             const numbers = hud
+              .filter((s, i) => !hud[i - 1]?.startsWith("Wind from"))
               .filter((s) => /^[-+\d.]+ (m|m\/s|km\/h)$/.test(s))
               .map((s) => s.split(" ")[0]);
             // Equal speeds and matching bearings still need separate readouts.
