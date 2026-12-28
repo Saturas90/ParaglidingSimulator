@@ -60,15 +60,33 @@ export async function verifyOrtho(bytes: ArrayBuffer, terrain: Terrain) {
   await verifiedCopy(bytes, terrain);
 }
 
+// A phone shares its memory with the browser. Half the resolution of the
+// largest sheets saves three quarters of theirs. Finer ones stay complete.
+const compactEdge = 2048;
+function shrink(width: number, height: number, compact: boolean) {
+  const half = compact && Math.max(width, height) > compactEdge;
+  const factor = half ? 2 : 1;
+  return { width: width / factor, height: height / factor, half };
+}
+
 async function bitmapWebP(
   bytes: Uint8Array<ArrayBuffer>,
   width: number,
   height: number,
   premultiplyAlpha: "premultiply" | "none",
+  resize = false,
 ) {
   const bitmap = await createImageBitmap(
     new Blob([bytes], { type: "image/webp" }),
-    { colorSpaceConversion: "none", premultiplyAlpha },
+    {
+      colorSpaceConversion: "none",
+      premultiplyAlpha,
+      ...(resize && {
+        resizeWidth: width,
+        resizeHeight: height,
+        resizeQuality: "medium",
+      }),
+    },
   );
   if (bitmap.width !== width || bitmap.height !== height) {
     bitmap.close();
@@ -81,8 +99,9 @@ async function decodeWebP(
   bytes: Uint8Array<ArrayBuffer>,
   width: number,
   height: number,
+  resize = false,
 ) {
-  const bitmap = await bitmapWebP(bytes, width, height, "none");
+  const bitmap = await bitmapWebP(bytes, width, height, "none", resize);
   try {
     const context = new OffscreenCanvas(width, height).getContext("2d", {
       colorSpace: "srgb",
@@ -102,11 +121,13 @@ export async function readOrtho(
   bytes: ArrayBuffer,
   terrain: Terrain,
   decode = decodeWebP,
+  compact = false,
 ): Promise<OrthoData> {
   const { copy, layers } = await verifiedCopy(bytes, terrain);
   const data: OrthoData = [];
   for (const layer of layers) {
-    const { offset, bytes, coverage, width, height } = layer;
+    const { offset, bytes, coverage } = layer;
+    const { width, height, half } = shrink(layer.width, layer.height, compact);
     if ("tile" in layer && layer.tile) {
       // Retain only the authenticated WebP until this region is in range.
       // ImageBitmap uploads bypass WebGL's premultiply flag.
@@ -118,6 +139,7 @@ export async function readOrtho(
             width,
             height,
             "premultiply",
+            half,
           ),
       });
       continue;
@@ -126,6 +148,7 @@ export async function readOrtho(
       new Uint8Array(copy.slice(offset, offset + bytes)),
       width,
       height,
+      half,
     );
     if (pixels.byteLength !== width * height * 4)
       throw Error("Invalid ortho RGBA length");

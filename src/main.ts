@@ -19,7 +19,11 @@ import { graphicsOptions } from "./ui/graphics";
 import { Gamepads } from "./ui/gamepad";
 import { loadScenery } from "./view/scenery";
 import { createScene } from "./view/scene";
+import { Pace, touchDetail } from "./view/pace";
+import type { Daytime, Quality } from "./view/atmosphere";
 import { disturbance } from "./ui/disturbance";
+import { touchControls, touchDevice } from "./ui/touch";
+import { touchLabels, withoutKeys } from "./ui/touch-texts";
 import { instruments } from "./ui/hud";
 import { Vario } from "./ui/vario";
 import { FlightSound } from "./ui/flight-sound";
@@ -52,6 +56,7 @@ try {
   /* optional preferences */
 }
 loading.textContent = t.loading;
+const mobile = touchDevice();
 const desktop = location.protocol !== "http:" && location.protocol !== "https:";
 function fatal(label: string) {
   loading.remove();
@@ -67,14 +72,27 @@ async function load() {
       : new URLSearchParams(location.search).get("area")) || "monte-baldo";
   if (!/^[a-z0-9-]+$/.test(name)) throw Error("Area ID");
   const path = import.meta.env.BASE_URL + "areas/" + name + "/";
+  let received = 0;
   async function get(file: string) {
     const response = await fetch(path + file);
     if (!response.ok) throw Error(file);
-    return response;
+    if (!mobile || !response.body) return response;
+    // A mobile network can take minutes. Show that something still arrives.
+    const count = new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, stream) {
+        received += chunk.byteLength;
+        const megabytes = Math.floor(received / 1e6);
+        if (megabytes)
+          loading.textContent = t.loading + " " + megabytes + " MB";
+        stream.enqueue(chunk);
+      },
+    });
+    return new Response(response.body.pipeThrough(count));
   }
   const w = await loadScenery(
     await (await get("area.json")).json(),
     async (file) => (await get(file)).arrayBuffer(),
+    mobile ? "compact" : "decode",
   );
   if (w.terrain.area.id !== name) throw Error("Area mismatch");
   return w;
@@ -96,7 +114,8 @@ else
     });
 function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
   const fassa = w.area.id === "fassatal";
-  function localize(language: typeof de) {
+  function localize(chosen: typeof de) {
+    const language = mobile ? withoutKeys(chosen, chosen === de) : chosen;
     if (!fassa) return language;
     const {
       valleyHelp,
@@ -118,8 +137,14 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
   }
   let language = t;
   t = localize(language);
-  const scene = createScene(canvas, w, layers),
-    drawHUD = instruments(hud, w);
+  const pace = new Pace();
+  const scene = createScene(
+      canvas,
+      w,
+      layers,
+      mobile ? pace.detail : undefined,
+    ),
+    drawHUD = instruments(hud, w, mobile);
   let flight = new Flight(w, "flight"),
     keyboard = new KeyboardFlight(flight, performance.now()),
     showHud = true,
@@ -128,6 +153,13 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     assistant = false,
     drag = false;
   const axis = disturbance(root, (ms, value) => keyboard.disturb(ms, value));
+  const touch = mobile
+    ? touchControls(root, {
+        grip: (ms, axes) => keyboard.grip(ms, axes),
+        press: (ms, code, down) => keyboard.input(ms, code, down),
+        command: (name, ms) => command(name, ms),
+      })
+    : undefined;
   const practice = defaultPractice();
   const training = new Trainer(flight.state);
   const route = crossCountry(w);
@@ -171,10 +203,29 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
   let from: "pause" | "menu" = "menu",
     last = performance.now();
   let dirty = true;
-  const graphics = graphicsOptions((quality, period) => {
-    scene.configure(quality, period);
+  let look: { quality: Quality | "auto"; period: Daytime } = {
+    quality: mobile ? "auto" : "high",
+    period: "noon",
+  };
+  function configure() {
+    const { quality, period } = look;
+    const detail =
+      quality === "auto"
+        ? pace.detail
+        : mobile
+          ? touchDetail[quality]
+          : undefined;
+    scene.configure(
+      quality === "auto" ? pace.detail.quality : quality,
+      period,
+      detail,
+    );
     dirty = true;
-  });
+  }
+  const graphics = graphicsOptions((quality, period) => {
+    look = { quality, period };
+    configure();
+  }, mobile);
   window.addEventListener("resize", () => {
     dirty = true;
   });
@@ -198,7 +249,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     action,
     key,
   }: (typeof sounds)[number]) => `<button class="audio-toggle" data-action="${action}" aria-keyshortcuts="${key}">
-    ${key} <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    ${touch ? "" : key} <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     ${
       action === "sound"
@@ -227,7 +278,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
       const failure =
         channel === vario ? t.varioUnavailable : t.flightUnavailable;
       const name = channel.unavailable ? failure : label;
-      button.title = name + " (" + key + ")";
+      button.title = touch ? name : name + " (" + key + ")";
       button.setAttribute("aria-label", name);
       button.setAttribute(
         "aria-pressed",
@@ -261,7 +312,8 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
       "layer " +
       (mode === "menu" ? "home" : mode === "active" ? "" : "overlay");
     hud.hidden = mode !== "active" || !showHud;
-    axis.show(!hud.hidden, t);
+    axis.show(!hud.hidden && (!touch || touch.collapse), t);
+    touch?.show(mode === "active", t, touchLabels(language === de));
     const lang =
       '<div class="top">' +
       btn("language", language === de ? "EN" : "DE") +
@@ -292,11 +344,13 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
             : xc || run
               ? '<div class="timer"><span></span> · <b></b><small></small></div>'
               : "") +
-          '<div class="tools">' +
-          sounds.map(speaker).join("") +
-          btn("view", "C · " + t.view) +
-          btn("pause", "Ⅱ  " + t.more) +
-          "</div>"
+          (touch
+            ? ""
+            : '<div class="tools">' +
+              sounds.map(speaker).join("") +
+              btn("view", "C · " + t.view) +
+              btn("pause", "Ⅱ  " + t.more) +
+              "</div>")
         : "";
       showSound();
       return;
@@ -316,7 +370,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
           ? `<div class="areas" role="group" aria-label="${t.area}">
           <button data-area="monte-baldo" aria-pressed="${!fassa}">Monte Baldo</button>
           <button data-area="fassatal" aria-pressed="${fassa}">Fassatal</button>
-        </div>`
+        </div>${mobile && !fassa ? `<p class="area-size">${touchLabels(language === de).size}</p>` : ""}`
           : "") +
         '<div class="facts"><span>' +
         (fassa ? "Col Rodella · " : "") +
@@ -343,7 +397,9 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         (planner ? btn("planner", t.route.title, false, "↗") : "") +
         (fassa ? "" : btn("flight", t.flight, false, "→")) +
         btn("approach", fassa ? t.fassa.landing : t.approach, false, "⚑") +
-        '<div class="pad-links"><button class="link" data-action="help"><span>⌨</span>' +
+        '<div class="pad-links"><button class="link" data-action="help"><span>' +
+        (touch ? "?" : "⌨") +
+        "</span>" +
         t.controls +
         "</button>" +
         padButton +
@@ -479,10 +535,17 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         ["P / Esc", t.pause],
         ["R", t.restart],
       ];
+      const { rows: gestures, homeScreen } = touchLabels(language === de);
+      const keyRow = ([key, desc]: string[]) =>
+        '<div class="row">' + desc + "<kbd>" + key + "</kbd></div>";
       content =
         "<h2>" +
         t.controls +
-        "</h2><p>" +
+        "</h2>" +
+        (touch
+          ? gestures.map(([desc, key]) => keyRow([key, desc])).join("")
+          : "") +
+        "<p>" +
         (run
           ? t.route[run.plan.kind === "open" ? "openTip" : "triangleTip"] +
             " " +
@@ -533,17 +596,13 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         "</p><p>" +
         t.rotations +
         "</p>" +
-        rows
-          .map(
-            ([key, desc]) =>
-              '<div class="row">' + desc + "<kbd>" + key + "</kbd></div>",
-          )
-          .join("") +
+        (touch ? "" : rows.map(keyRow).join("")) +
         "<p>" +
         t.slider +
         " " +
         t.speedHint +
         "</p>" +
+        (touch ? "<p>" + homeScreen + "</p>" : "") +
         back;
     }
     if (mode === "legal")
@@ -875,6 +934,23 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     KeyR: "restart",
     KeyF: "center",
   };
+  function command(name: string, ms: number) {
+    if (name === "center") scene.recenter();
+    else if (name === "instrument") scene.instrument();
+    else if (name === "assistant") {
+      if (trial === "plain") return;
+      assistant = !assistant;
+      if (!scene.first) scene.instrument();
+    } else if (name === "map") {
+      mapOpen = assistant || !mapOpen;
+      assistant = false;
+      if (!scene.first) scene.instrument();
+    } else if (name === "zoom") {
+      if (mapOpen && !assistant && scene.first) mapNear = !mapNear;
+    } else if (name === "speed") keyboard.input(ms, "KeyT", true);
+    else if (name === "collapse") render();
+    else action(name, ms);
+  }
   const isShift = (code: string) =>
     code === "ShiftLeft" || code === "ShiftRight";
   window.addEventListener("keydown", (e) => {
@@ -966,21 +1042,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     const cmd = commands[e.code];
     if (cmd) {
       e.preventDefault();
-      if (!e.repeat) {
-        if (cmd === "center") scene.recenter();
-        else if (cmd === "instrument") scene.instrument();
-        else if (cmd === "assistant") {
-          if (trial === "plain") return;
-          assistant = !assistant;
-          if (!scene.first) scene.instrument();
-        } else if (cmd === "map") {
-          mapOpen = assistant || !mapOpen;
-          assistant = false;
-          if (!scene.first) scene.instrument();
-        } else if (cmd === "zoom") {
-          if (mapOpen && !assistant && scene.first) mapNear = !mapNear;
-        } else action(cmd, e.timeStamp);
-      }
+      if (!e.repeat) command(cmd, e.timeStamp);
     }
   });
   window.addEventListener("keyup", (e) => {
@@ -1004,21 +1066,37 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
   document.addEventListener("visibilitychange", (e) => {
     if (document.hidden) blur(e);
   });
+  // Touch events carry no usable movement in some mobile browsers.
+  let finger: { id: number; x: number; y: number } | undefined;
   canvas.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "touch" && drag) return;
     drag = true;
+    finger = { id: e.pointerId, x: e.clientX, y: e.clientY };
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener("lostpointercapture", () => (drag = false));
   canvas.addEventListener("pointermove", (e) => {
-    if (mode === "active" && drag) scene.look(e.movementX, e.movementY);
+    if (mode !== "active" || !drag) return;
+    if (e.pointerType !== "touch") return scene.look(e.movementX, e.movementY);
+    if (finger?.id !== e.pointerId) return;
+    scene.look(e.clientX - finger.x, e.clientY - finger.y);
+    finger = { id: e.pointerId, x: e.clientX, y: e.clientY };
   });
   canvas.addEventListener("webglcontextlost", () => {
     blur();
-    fatal(t.unsupported);
+    if (!mobile) return fatal(t.unsupported);
+    const { lost, reload } = touchLabels(language === de);
+    fatal(lost);
+    const again = document.createElement("button");
+    again.className = "primary";
+    again.textContent = reload;
+    again.onclick = () => location.reload();
+    layer.querySelector(".panel")!.append(again);
   });
   // The menu is usable while the driver still builds the shader programs.
   // A flight started that early waits for its first picture.
   let ready = false;
+  let drawn = 0;
   function animate(now: number) {
     if (!ready) {
       last = now;
@@ -1030,6 +1108,14 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     const elapsed = Math.max(0, Math.min(0.25, (now - last) / 1000));
     last = now;
     const active = mode === "active";
+    if (active && look.quality === "auto") {
+      // The interval between pictures without the limit for the physics.
+      if (drawn && pace.sample(now - drawn)) configure();
+      drawn = now;
+    } else if (drawn) {
+      drawn = 0;
+      pace.reset();
+    }
     previewPad?.();
     if (!active && !dirty) {
       requestAnimationFrame(animate);
@@ -1083,6 +1169,11 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
           }
         : undefined,
     );
+    if (active)
+      touch?.draw(s, keyboard.rate, {
+        zoom: mapOpen && !assistant && scene.first,
+        assistant: trial !== "plain",
+      });
     if (active && showHud) {
       if (course) {
         const label = layer.querySelector(".timer span")!;

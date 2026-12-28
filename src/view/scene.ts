@@ -9,12 +9,14 @@ import { xyz, landscape } from "./landscape";
 import { atmosphere, sunlight, type Daytime, type Quality } from "./atmosphere";
 import { finishImage } from "./postprocess";
 import { warmUp } from "./warmup";
+import type { Detail } from "./pace";
 import { glider } from "./glider";
 import { eyes, harness, straight } from "./pose";
 export function createScene(
   canvas: HTMLCanvasElement,
   world: Terrain,
   layers: Layers = {},
+  detail?: Detail,
 ) {
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -28,7 +30,7 @@ export function createScene(
   const air = atmosphere(),
     light = sunlight(scene, renderer, air);
   const lens = finishImage(renderer, air);
-  light.configure("high", "noon");
+  light.configure(detail?.quality ?? "high", "noon");
   const ground = landscape(scene, world, air, layers, (material) => {
     const sample = new T.Mesh(new T.PlaneGeometry(), material);
     sample.receiveShadow = true;
@@ -66,18 +68,22 @@ export function createScene(
     reading = false,
     yaw = 0,
     reset = true;
-  let quality: Quality = "high";
+  let quality: Quality = "high",
+    fine: Detail | undefined;
   function resize() {
     const width = Math.max(1, innerWidth),
       height = Math.max(1, innerHeight);
-    const scale = { low: 0.75, medium: 1, high: 1.45, ultra: 2 }[quality];
+    const scale =
+      fine?.ratio ?? { low: 0.75, medium: 1, high: 1.45, ultra: 2 }[quality];
     // Bound the size of the multisampled target on large and HiDPI screens.
-    const maxPixels = {
-      low: 1400000,
-      medium: 2200000,
-      high: 3600000,
-      ultra: 8300000,
-    }[quality];
+    const maxPixels =
+      fine?.pixels ??
+      {
+        low: 1400000,
+        medium: 2200000,
+        high: 3600000,
+        ultra: 8300000,
+      }[quality];
     const ratio = Math.min(
       window.devicePixelRatio,
       scale,
@@ -88,13 +94,14 @@ export function createScene(
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
   }
-  function configure(q: Quality, period: Daytime) {
+  function configure(q: Quality, period: Daytime, detail?: Detail) {
+    fine = detail;
     light.configure(q, period);
     lens.configure(q);
     quality = q;
     resize();
   }
-  configure("high", "noon");
+  configure(detail?.quality ?? "high", "noon", detail);
   window.addEventListener("resize", resize);
   function recenter() {
     reading = false;

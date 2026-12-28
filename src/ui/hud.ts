@@ -5,7 +5,12 @@ import type de from "./de.json";
 import { direction } from "./practice";
 import { terrainMap } from "../view/terrain-map";
 import type { Checkpoint } from "../sim/cross-country";
-export function instruments(canvas: HTMLCanvasElement, w: Terrain) {
+import { touchLayout } from "./touch-layout";
+export function instruments(
+  canvas: HTMLCanvasElement,
+  w: Terrain,
+  touch = false,
+) {
   const ctx = canvas.getContext("2d")!,
     raster = terrainMap(w);
   const meadow = center(w.area.task.polygon);
@@ -64,11 +69,18 @@ export function instruments(canvas: HTMLCanvasElement, w: Terrain) {
       String(((Math.round(val) % 360) + 360) % 360).padStart(3, "0") + "°";
     const narrow = W < 820,
       mid = W / 2;
+    const plan = touch ? touchLayout(W, H, !!s.launch) : undefined;
     ctx.save();
+    ctx.translate(0, plan ? plan.compass.y - 18 : 0);
     ctx.shadowBlur = 5;
     ctx.shadowColor = "#182537";
-    for (let i = Math.floor(a / 5) - 7; i <= Math.floor(a / 5) + 7; i++) {
-      const x = mid + (i * 5 - a) * (narrow ? 3.2 : 5.3);
+    const ticks = plan ? 4 : 7;
+    for (
+      let i = Math.floor(a / 5) - ticks;
+      i <= Math.floor(a / 5) + ticks;
+      i++
+    ) {
+      const x = mid + (i * 5 - a) * (narrow || plan ? 3.2 : 5.3);
       if (i % 9 === 0)
         text(
           ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][(((i / 9) % 8) + 8) % 8],
@@ -93,32 +105,51 @@ export function instruments(canvas: HTMLCanvasElement, w: Terrain) {
         -dot(s.wind, forward(s.heading + Math.PI / 2)),
         -dot(s.wind, forward(s.heading)),
       );
-      const x = compact ? W - 141 : narrow ? mid : 151;
-      const y = compact
-        ? 125
-        : narrow
-          ? s.launch
-            ? 224
-            : 185
-          : s.launch
-            ? 120
-            : 83;
-      panel(x - 129, y, 258, showVertical ? 66 : 45);
+      const half = plan
+        ? (s.gust || showVertical ? plan.wind.w : 130) / 2
+        : 129;
+      const x = plan
+        ? plan.wind.x + plan.wind.w - half
+        : compact
+          ? W - 141
+          : narrow
+            ? mid
+            : 151;
+      // The arrow alone shows the source where every line counts.
+      const skipped = plan ? 19 : 0;
+      const y = plan
+        ? plan.wind.y - skipped
+        : compact
+          ? 125
+          : narrow
+            ? s.launch
+              ? 224
+              : 185
+            : s.launch
+              ? 120
+              : 83;
+      panel(
+        x - half,
+        y + skipped,
+        2 * half,
+        (showVertical ? 66 : 45) - skipped,
+      );
       if (wind >= 0.05) {
         ctx.save();
-        ctx.translate(x - 104, y + 23);
+        ctx.translate(x - half + (plan ? 14 : 25), y + (plan ? 32 : 23));
         ctx.rotate(bearing);
         text("↓", 0, 8, 25, "#72e7c7");
         ctx.restore();
       }
-      text(
-        wind < 0.05
-          ? lang.calm
-          : lang.windFrom + " " + direction(bearing / rad, lang),
-        x,
-        y + 18,
-        14,
-      );
+      if (!plan)
+        text(
+          wind < 0.05
+            ? lang.calm
+            : lang.windFrom + " " + direction(bearing / rad, lang),
+          x,
+          y + 18,
+          14,
+        );
       const eastWest = w.area.valleyAxis === "east";
       const flow = (eastWest ? s.valley?.x : s.valley?.y) ?? 0;
       const along = eastWest
@@ -129,8 +160,7 @@ export function instruments(canvas: HTMLCanvasElement, w: Terrain) {
           ? " N"
           : " S";
       text(
-        wind.toFixed(1) +
-          " m/s" +
+        (plan && wind < 0.05 ? lang.calm : wind.toFixed(1) + " m/s") +
           (s.gust ? "  ·  " + lang.gust + " +" + s.gust.toFixed(1) : "") +
           (Math.abs(flow) > 0.05 ? "  ·  " + lang.valley + along : ""),
         x,
@@ -170,8 +200,14 @@ export function instruments(canvas: HTMLCanvasElement, w: Terrain) {
     if (s.launch) {
       const { balanced, drape, support, lean, aftRate, turn, turning } =
         s.launch;
-      const x = compact ? 141 : narrow ? mid : 151,
-        y = compact ? 80 : narrow ? 125 : 20;
+      const x = plan
+          ? plan.ground.x + plan.ground.w / 2
+          : compact
+            ? 141
+            : narrow
+              ? mid
+              : 151,
+        y = plan?.ground.y ?? (compact ? 80 : narrow ? 125 : 20);
       const running = turn === 0 && !!s.controls.run;
       // Standing, the wing itself decides, so shorter brake travel warns sooner.
       const { left, right } = running ? s.controls : s.canopy;
@@ -197,7 +233,8 @@ export function instruments(canvas: HTMLCanvasElement, w: Terrain) {
               : turn && -dot(s.wind, forward(s.heading)) < 2.2
                 ? lang.backHint
                 : lang.raiseHint;
-      panel(x - 129, y, 258, 91);
+      const wide = plan?.ground.w ?? 258;
+      panel(x - wide / 2, y, wide, 91);
       text(
         turn && !turning ? lang.reverse + " · " + state : state,
         x,
@@ -228,10 +265,16 @@ export function instruments(canvas: HTMLCanvasElement, w: Terrain) {
       const { frontal, separation, transfer } = s.flow;
       const warning =
         frontal > 0.18 ? lang.front : separation > 0.5 ? lang.stall : "";
-      const top = narrow ? 125 : 77;
+      const top = plan?.status.y ?? (narrow ? 125 : 77);
       const turn = s.rotation;
-      const x = compact ? 141 : narrow ? mid : 139,
-        y = narrow ? top : 20;
+      const x = plan
+          ? plan.status.x + plan.status.w / 2
+          : compact
+            ? 141
+            : narrow
+              ? mid
+              : 139,
+        y = plan || narrow ? top : 20;
       if (s.parachutal && !warning) {
         const { horizontal, sink } = s.parachutal;
         panel(x - 117, y, 234, 51);
@@ -282,7 +325,7 @@ export function instruments(canvas: HTMLCanvasElement, w: Terrain) {
             ? "Wingover"
             : lang.rolling
           : lang.pitching;
-        const warningX = compact ? x : mid;
+        const warningX = plan || compact ? x : mid;
         panel(warningX - 109, top, 218, 32);
         text(
           (warning || motion) + "   " + Math.round(swing) + "°",
@@ -293,10 +336,12 @@ export function instruments(canvas: HTMLCanvasElement, w: Terrain) {
         );
       }
     }
-    const b = narrow ? Math.min(W - 24, 485) : 554,
-      h = 70,
-      X = narrow ? 12 : 22,
-      Y = H - h - (narrow ? 12 : 22);
+    // Standing on the slope, the walking buttons need this space.
+    if (plan && s.launch) return;
+    const b = plan ? plan.bar.w : narrow ? Math.min(W - 24, 485) : 554,
+      h = plan?.bar.h ?? 70,
+      X = plan ? plan.bar.x : narrow ? 12 : 22,
+      Y = plan ? plan.bar.y : H - h - (narrow ? 12 : 22);
     panel(X, Y, b, h, 14);
     const vals = [
       ["MSL", Math.round(s.p.z) + " m"],
@@ -307,46 +352,69 @@ export function instruments(canvas: HTMLCanvasElement, w: Terrain) {
     ];
     vals.forEach(([key, value], i) => {
       const x = X + ((i + 0.5) * b) / 5;
-      text(key, x, Y + 23, 10, "#b1c9d6");
+      text(key, x, Y + (plan ? 16 : 23), 10, "#b1c9d6");
       text(
         value,
         x,
-        Y + 49,
+        Y + (plan ? 37 : 49),
         Math.min(19, b / 28),
         i === 2 && s.vario > 0 ? "#62efba" : "white",
       );
     });
-    panel(X, Y - 44, 234, 36);
-    text(
-      "⚑   " +
-        Math.round(dist) +
-        " m    " +
-        degrees(bearing) +
-        "    ·    " +
-        rate +
-        "×",
-      X + 117,
-      Y - 20,
-    );
+    if (plan) {
+      const { x, y, w: wide, h: high } = plan.chip;
+      panel(x, y, wide, high);
+      text(
+        "⚑  " + Math.round(dist) + " m   " + degrees(bearing),
+        x + wide / 2,
+        y + 19,
+        13,
+      );
+      // The weight between the handles, in the middle of the flight data.
+      ctx.fillStyle = "#ffffff8c";
+      ctx.fillRect(mid - 36, Y - 1, 72, 2);
+      text("◆", mid + 36 * s.controls.weight, Y + 5, 13, "#ffae43");
+    } else {
+      panel(X, Y - 44, 234, 36);
+      text(
+        "⚑   " +
+          Math.round(dist) +
+          " m    " +
+          degrees(bearing) +
+          "    ·    " +
+          rate +
+          "×",
+        X + 117,
+        Y - 20,
+      );
+    }
     // In a short landscape window, reserve the entire wind readout above
     // the map, including the vertical flow line at y = 181.
     const short = compact && showVertical && H < 450;
-    const r = short
-        ? Math.max(20, Math.min(52, (Y - 208) / 2))
-        : narrow
-          ? 52
-          : Math.min(96, H * 0.115),
-      cx = W - r - 24,
-      cy = short ? Y - r - 10 : narrow ? Y - 108 : H - r - 26;
+    const r = plan
+        ? plan.map.r
+        : short
+          ? Math.max(20, Math.min(52, (Y - 208) / 2))
+          : narrow
+            ? 52
+            : Math.min(96, H * 0.115),
+      cx = plan?.map.x ?? W - r - 24,
+      cy = plan?.map.y ?? (short ? Y - r - 10 : narrow ? Y - 108 : H - r - 26);
     // At Col Rodella the field can project directly behind the minimap.
     // Keep bearing and distance on the instruments when the flag is obscured.
     const nearMap =
       Math.abs(marker.x - cx) < r + 52 &&
       marker.y > cy - r &&
       marker.y - 50 < cy + r;
-    const nearReadout =
-      (marker.x - 52 < X + b && marker.y > Y) ||
-      (marker.x - 52 < X + 234 && marker.y > Y - 44 && marker.y - 50 < Y - 8);
+    const nearReadout = plan
+      ? [plan.compass, plan.chip, plan.bar, plan.tools].some(
+          ({ x, y, w, h }) =>
+            Math.abs(marker.x - x - w / 2) < 52 + w / 2 &&
+            marker.y > y &&
+            marker.y - 50 < y + h,
+        )
+      : (marker.x - 52 < X + b && marker.y > Y) ||
+        (marker.x - 52 < X + 234 && marker.y > Y - 44 && marker.y - 50 < Y - 8);
     if (!s.launch && marker.visible && dist > 80 && !nearMap && !nearReadout) {
       const { x, y } = marker;
       panel(x - 52, y - 50, 104, 28);
@@ -409,6 +477,8 @@ export function instruments(canvas: HTMLCanvasElement, w: Terrain) {
     ctx.strokeStyle = "#ffffffc9";
     ctx.lineWidth = 1.5;
     ctx.stroke();
+    // The handles under the thumbs show their own pull.
+    if (plan) return;
     const bx = X,
       by = Y - 110;
     panel(bx, by, 234, 58);
