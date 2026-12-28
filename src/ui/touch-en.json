@@ -48,7 +48,7 @@
       "replace": "Tap the map to move",
       "mapTip": "Tap to add a point. Drag a marker to move it or drag the map to pan.",
       "nav": "Follow the flag to the active circle. The instrument map shows the sequence and time left. Under ⋯ you find the map, the instrument and the thermal aid.",
-      "freeNav": "The flag points to the landing field. The clock, flight time, time limit and points are at the top left. End the flight in the menu to have it rated. Under ⋯ you find the map, the instrument and the thermal aid.",
+      "freeNav": "The flag points to the landing field. The clock, flight time, time limit and points are at the top left. End the flight under Ⅱ to have it rated. Under ⋯ you find the map, the instrument and the thermal aid.",
       "abort": "Restarting, planning and the main menu end the flight. From 1 km of rated distance it is saved with its points, otherwise it is discarded."
     },
     "xc": {

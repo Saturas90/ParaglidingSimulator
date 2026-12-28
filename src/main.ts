@@ -968,6 +968,8 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
                       ? areaWeather(w, practice)
                       : undefined;
           flight = new Flight(w, scenario, weather, undefined, wing);
+          // Hours of flight would fill the memory of a phone.
+          flight.recording = false;
           xc = cross ? new Attempt(route!, flight.current.p) : undefined;
           keyboard = new KeyboardFlight(
             flight,
@@ -1195,6 +1197,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
   });
   canvas.addEventListener("webglcontextlost", () => {
     blur();
+    keep();
     if (!mobile) return fatal(t.unsupported);
     const { lost, reload } = touchLabels(language === de);
     fatal(lost);

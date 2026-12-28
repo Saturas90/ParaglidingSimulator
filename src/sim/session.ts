@@ -128,7 +128,9 @@ export type TrackPoint = {
 export class Flight {
   state: State;
   clock = new Clock();
+  // One entry per tick for replays.
   inputs: Controls[] = [];
+  recording = true;
   events: Contact[] = [];
   track: TrackPoint[] = [];
   previous: Frame;
@@ -150,7 +152,7 @@ export class Flight {
     const alpha = this.clock.advance(seconds, rate, () => {
       if (s.finished) return;
       const input = { ...read(s.tick) };
-      this.inputs.push(input);
+      if (this.recording) this.inputs.push(input);
       this.previous = this.current;
       step(s, input, this.world);
       this.current = frame(s, this.world, input);
