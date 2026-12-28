@@ -722,9 +722,11 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         "\n\n" +
         [notes, threeLicense, zodLicense].join("\n\n");
   }
-  function routeInfo(r: RouteRun) {
+  // Between the thumbs there is only room for the figures.
+  function routeInfo(r: RouteRun, brief = false) {
     const total = r.targets.length;
     const i = Math.min(r.splits.length, total - 1);
+    const { tick, weather } = flight.state;
     const label = total
       ? (i === total - 1 ? t.route.finish + " " : "") +
         waypoint(r.plan, i) +
@@ -732,24 +734,26 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         (i + 1) +
         "/" +
         total
-      : t.route.free;
-    const { tick, weather } = flight.state;
+      : brief && weather.day
+        ? ""
+        : t.route.free;
     // A task runs against its limit, a free flight shows the time flown.
     const time = total
       ? duration(Math.ceil((r.limit - tick) / hz))
       : `${duration(Math.floor(tick / hz))} / ${r.plan.minutes} min`;
     const now = weather.day && hourAt(weather.day, tick / hz);
     return {
-      label:
-        label +
-        (now === undefined
-          ? ""
-          : " · " + clock(Math.floor(now * 60) / 60, t.clock)),
+      label: [
+        label,
+        now !== undefined && clock(Math.floor(now * 60) / 60, t.clock),
+      ]
+        .filter(Boolean)
+        .join(" · "),
       time,
       note: !isScored(r.plan)
         ? t.route.calm
         : r.score
-          ? rated(r.score, t.route)
+          ? rated(r.score, t.route, brief)
           : "0 " + t.route.score,
       target: r.target,
       chart: mapOpen,
@@ -1210,7 +1214,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     if (active && !ended()) for (const { channel } of sounds) channel.update(s);
     const thermalMap = !trial && !xc && practice.thermalMap;
     const sky = clouds();
-    const info = run ? routeInfo(run) : undefined;
+    const info = run ? routeInfo(run, mobile) : undefined;
     const course = info?.target
       ? info
       : xc

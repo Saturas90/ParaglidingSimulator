@@ -52,9 +52,8 @@ export const clock = (hour: number, unit: string) =>
   (unit && " " + unit);
 type Rated = Pick<XcScore, "kind" | "metres" | "points">;
 // For example "FAI triangle · 12.40 km · 24.80 points".
-export const rated = (s: Rated, t: Labels["route"]) =>
-  t.kinds[s.kind] +
-  " · " +
+export const rated = (s: Rated, t: Labels["route"], brief = false) =>
+  (brief ? "" : t.kinds[s.kind] + " · ") +
   km(s.metres) +
   " · " +
   decimal(s.points, 2) +
