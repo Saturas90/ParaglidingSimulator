@@ -29,7 +29,14 @@ import { instruments } from "./ui/hud";
 import { Vario } from "./ui/vario";
 import { FlightSound } from "./ui/flight-sound";
 import { defaultPractice, setupPractice } from "./ui/practice";
+import {
+  chooseWind,
+  defaultLanding,
+  setupLanding,
+  windLabel,
+} from "./ui/landing";
 import { areaWeather, landingWeather } from "./sim/air";
+import { length } from "./sim/math";
 import notes from "../THIRD_PARTY_NOTICES.md?raw";
 import threeLicense from "../node_modules/three/LICENSE?raw";
 import zodLicense from "../node_modules/zod/LICENSE?raw";
@@ -153,6 +160,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
       })
     : undefined;
   const practice = defaultPractice(w.area.day?.hour);
+  const landing = defaultLanding();
   const training = new Trainer(flight.state);
   const route = crossCountry(w);
   const planner = w.area.day ? new Planner(flight) : undefined;
@@ -179,6 +187,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     | "help"
     | "legal"
     | "wind"
+    | "landing"
     | "training"
     | "course"
     | "planner"
@@ -186,7 +195,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     | "comparison"
     | "progress"
     | "gamepad" = "menu";
-  let from: "pause" | "menu" = "menu",
+  let from: "pause" | "result" | "menu" = "menu",
     last = performance.now();
   let dirty = true;
   let look: { quality: Quality | "auto"; period: Daytime } = {
@@ -232,6 +241,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     "</span></button>";
   const row = (name: string, value: string) =>
     '<div class="row">' + name + "<b>" + value + "</b></div>";
+  const landingLabel = () => windLabel(length(flight.state.weather.wind));
   const speaker = ({
     action,
     key,
@@ -470,6 +480,18 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
       );
       return;
     }
+    if (mode === "landing") {
+      layer.innerHTML =
+        lang +
+        '<div class="panel"><h2>' +
+        t.landing +
+        '</h2><div class="setup"></div>' +
+        btn("land", t.practiceStart, true, "↗") +
+        back +
+        "</div>";
+      setupLanding(layer.querySelector<HTMLElement>(".setup")!, t, landing);
+      return;
+    }
     if (mode === "pause")
       content =
         "<h2>" +
@@ -507,7 +529,10 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
             ? btn("course", t.xc.briefing)
             : trial
               ? btn("training", t.training.title)
-              : btn("wind", t.windPractice)) +
+              : flight.state.scenario === "landing"
+                ? row(t.landingWind.strength, landingLabel()) +
+                  btn("landing", t.landingWind.change)
+                : btn("wind", t.windPractice)) +
         '<div class="pad-links">' +
         btn("help", t.controls) +
         padButton +
@@ -672,7 +697,12 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
           row(t.normal, h.normalSpeed.toFixed(2) + " m/s") +
           row(t.tangent, h.tangentSpeed.toFixed(2) + " m/s");
       } else content = "<h2>" + t.boundary + "</h2>";
-      content += btn("restart", t.restart, true) + btn("menu", t.menu);
+      const exercise = flight.state.scenario === "landing";
+      if (exercise) content += row(t.landingWind.strength, landingLabel());
+      content +=
+        btn("restart", t.restart, true) +
+        (exercise ? btn("landing", t.landingWind.change) : "") +
+        btn("menu", t.menu);
     }
     layer.innerHTML = lang + '<div class="panel">' + content + "</div>";
     if (mode === "pause") {
@@ -857,7 +887,8 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         case "legal":
         case "gamepad":
         case "wind":
-          from = mode === "pause" ? "pause" : "menu";
+        case "landing":
+          from = mode === "pause" || mode === "result" ? mode : "menu";
           mode = name;
           break;
         case "back":
@@ -884,7 +915,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         case "practice":
         case "launch":
         case "flight":
-        case "landing": {
+        case "land": {
           if (name === "guided" || name === "plain") {
             if (!trial)
               priorView = { first: scene.first, assistant, mapOpen, mapNear };
@@ -918,7 +949,9 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
                     : practice.start === "reverse"
                       ? "reverse"
                       : "launch"
-                  : name;
+                  : name === "land"
+                    ? "landing"
+                    : name;
           const weather = run
             ? run.plan.weather === "calm"
               ? calm()
@@ -927,14 +960,16 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
               ? route!.weather
               : trial
                 ? trainerWeather(w, training.level)
-                : name === "restart"
-                  ? flight.state.weather
-                  : name === "practice"
-                    ? areaWeather(w, practice)
-                    : name === "landing"
-                      ? landingWeather(w)
+                : scenario === "landing"
+                  ? landingWeather(w, chooseWind(landing))
+                  : name === "restart"
+                    ? flight.state.weather
+                    : name === "practice"
+                      ? areaWeather(w, practice)
                       : undefined;
           flight = new Flight(w, scenario, weather, undefined, wing);
+          // Hours of flight would fill the memory of a phone.
+          flight.recording = false;
           xc = cross ? new Attempt(route!, flight.current.p) : undefined;
           keyboard = new KeyboardFlight(
             flight,
@@ -1077,6 +1112,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         (mode === "help" ||
           mode === "legal" ||
           mode === "wind" ||
+          mode === "landing" ||
           mode === "gamepad")
       )
         action("back");
@@ -1161,6 +1197,9 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
   });
   canvas.addEventListener("webglcontextlost", () => {
     blur();
+    keep();
+    // Its points are saved, no key may continue the flight.
+    if (run?.result) mode = "result";
     if (!mobile) return fatal(t.unsupported);
     const { lost, reload } = touchLabels(language === de);
     fatal(lost);
@@ -1235,8 +1274,11 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         mode === "progress" ||
         mode === "comparison" ||
         mode === "legal" ||
-        ((mode === "help" || mode === "wind" || mode === "gamepad") &&
-          from === "menu"),
+        ((mode === "help" ||
+          mode === "wind" ||
+          mode === "landing" ||
+          mode === "gamepad") &&
+          from !== "pause"),
       mapOpen || assistant || course
         ? {
             course,

@@ -48,7 +48,7 @@
       "replace": "Auf die Karte tippen zum Versetzen von",
       "mapTip": "Tippen setzt einen Punkt. Ziehe einen Punkt oder die Karte zum Verschieben.",
       "nav": "Die Fahne zeigt den aktiven Kreis. Auf der Instrumentenkarte siehst du die Reihenfolge und die Restzeit. Unter ⋯ findest du Karte, Instrument und Thermikhilfe.",
-      "freeNav": "Die Fahne zeigt zur Landewiese. Oben links stehen Uhrzeit, Flugzeit, Zeitlimit und Punkte. Über das Menü beendest du den Flug mit Wertung. Unter ⋯ findest du Karte, Instrument und Thermikhilfe.",
+      "freeNav": "Die Fahne zeigt zur Landewiese. Oben links stehen Uhrzeit, Flugzeit, Zeitlimit und Punkte. Über Ⅱ beendest du den Flug mit Wertung. Unter ⋯ findest du Karte, Instrument und Thermikhilfe.",
       "abort": "Neu starten, Planung und Startmenü beenden den Flug. Ab 1 km gewerteter Strecke kommt er mit seinen Punkten in „Meine Strecken“, sonst wird er verworfen."
     },
     "xc": {

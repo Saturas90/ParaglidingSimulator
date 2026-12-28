@@ -182,6 +182,7 @@
   font-size: 14px;
 }
 .panel canvas.score-map {
+  touch-action: pan-y;
   position: static;
   display: block;
   width: 100%;
@@ -237,6 +238,10 @@
   }
   .panel.planner {
     padding: 16px;
+  }
+  /* On a phone held sideways part of the page has to stay free to scroll. */
+  .map-box {
+    width: min(100%, 90vh);
   }
   .panel.planner h2 {
     font-size: 26px;

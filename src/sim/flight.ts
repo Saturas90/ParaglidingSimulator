@@ -5,7 +5,7 @@ import {
   calm,
   type Weather,
 } from "./air";
-import { contains, type Terrain } from "./area";
+import { contains, fixedStart, landingStart, type Terrain } from "./area";
 import { dt, type Controls } from "./input";
 import {
   add,
@@ -14,7 +14,6 @@ import {
   forward,
   length,
   mix,
-  rad,
   scale,
   sub,
   unit,
@@ -58,9 +57,10 @@ export function initial(
   wingClass: Wing = "B",
 ) {
   const onGround = scenario === "launch" || scenario === "reverse";
-  const start = world.area.scenarios[onGround ? "flight" : scenario],
-    heading = start.heading * rad;
-  const p = v(...start.at, start.altitude),
+  const { p, heading } =
+      scenario === "landing"
+        ? landingStart(world.area, weather.wind)
+        : fixedStart(world.area.scenarios[onGround ? "flight" : scenario]),
     factor = Math.sqrt((load.pilot + load.equipment) / 85);
   if (onGround) p.z = world.surface(p.x, p.y).height;
   const ground = onGround ? laidOut(p, heading, world) : null;

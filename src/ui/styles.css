@@ -388,7 +388,8 @@ button.primary:hover {
   gap: 7%;
   margin: 5px 0 0;
 }
-.wind-controls.convection {
+.wind-controls.convection,
+.landing-wind {
   display: block;
 }
 .wind-controls output {

@@ -10,6 +10,16 @@ The following historical evidence is for version 0.1.0 from 2026-12-22 and is no
 
 For reproduction use the README commands and `npm run test:browser`, `node tools/windows.mjs`, `npm run bench`, `python tools/test_import.py` and `python tools/test_import_buildings.py`. CONTRIBUTING lists importer dependencies and commands. The development dependency audit reports 5 high and 5 moderate findings in the electron-builder dependency tree even after compatible `npm audit fix`; resolution remains open.
 
+## Version 0.44.0 wind in the landing exercise
+
+The wind of the landing exercise is drawn from 0 to 30 km/h at every start, in steps of 1 km/h, or set by the pilot. It stays the same from start to touchdown and blows against the final. Flight physics and wing classes are unchanged.
+
+At 30 km/h the wind carries the wing more than 1 km while it loses 160 m, and trim speed leaves about 5 km/h over the ground. The start therefore moves 50 m upwind for each metre per second of wind. It lies 300 to 440 m from the spot, with the nose within 10 degrees of it, so that the field is in view on a large screen and on a phone.
+
+`tests/landing.test.ts` flies the exercise at Monte Baldo and in Fassatal with 0, 7, 14, 19, 25 and 30 km/h of wind and all four wing classes. The automatic pilot does nothing for the first ten seconds. Up to 19 km/h it then flies the landing pattern, above that it weaves against the wind. All 48 flights land softly on the field within 35 m of the spot. A straight glide aimed at the spot arrives more than 60 m too high at 0, 10 and 20 km/h, and 30 km/h blows it past the field. By calculation a pilot at 30 km/h has about 24 s to turn into the wind before the spot is out of reach.
+
+A free flight no longer keeps its inputs in memory, about 166 MB for the four hours it may last. A lost graphics device now saves the points of a free flight from one kilometre on. Open from the review of the merged version: at 64× a slow phone may fall behind the clock, and the graphics load of the new clouds has not been measured on a phone. Test flights by the owner are still open.
+
 ## Version 0.43.0 landing exercise
 
 The owner reported that the landing exercise was pointless because the start was exactly one glide away from the spot. It now starts beside the field instead: 160 m above the landing field in both areas, 128 m above the ground at Monte Baldo and 155 m in Fassatal, 328 m and 386 m from the spot. A steady wind of 2 m/s blows against the final. Flight physics are unchanged.
