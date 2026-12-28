@@ -3,6 +3,7 @@ import baldo from "../../tools/roads.json";
 import osm from "../../tools/fassa-osm.json";
 import { contains, type Point, type Terrain } from "../sim/area";
 import { project } from "../sim/geo";
+import { pinned, regionOf } from "./regions";
 
 function exactFields<T extends Record<string, string | number>>(reference: T) {
   const size = Object.keys(reference).length;
@@ -22,7 +23,7 @@ function centimetres(v: number) {
   return Number.isFinite(v) && Math.round(v * 100) / 100 === v;
 }
 
-function schemas(manifest: typeof baldo) {
+function schemas(manifest: Omit<typeof baldo, "raw">) {
   const { area, origin, source, coverage, expected } = manifest;
   const [west, south, east, north] = coverage;
   const header = z.strictObject({
@@ -47,7 +48,7 @@ function schemas(manifest: typeof baldo) {
       (points) =>
         Array.isArray(points) &&
         points.length >= 2 &&
-        points.length <= 256 &&
+        points.length <= 512 &&
         points.every(
           (p) =>
             Array.isArray(p) &&
@@ -79,13 +80,18 @@ function requireValid(condition: boolean): asserts condition {
 }
 
 export function readRoads(bytes: ArrayBuffer, world: Terrain): RoadData {
+  const region = regionOf(world.area.id);
   requireValid(
     bytes.byteLength > 0 &&
       bytes.byteLength <=
-        (world.area.id === osm.area ? osm.roads.bytes : 384 * 1024),
+        (region?.roads.bytes ??
+          (world.area.id === osm.area ? osm.roads.bytes : 384 * 1024)),
   );
-  const { header, feature, manifest } =
-    world.area.id === osm.area ? fassaSchemas : baldoSchemas;
+  const { header, feature, manifest } = region
+    ? schemas({ ...pinned(region, "roads"), source: region.sources.map })
+    : world.area.id === osm.area
+      ? fassaSchemas
+      : baldoSchemas;
   const { origin, coverage, expected } = manifest;
   const [west, south, east, north] = coverage;
   const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);

@@ -1,4 +1,5 @@
 import { contains, type Terrain } from "../sim/area";
+import { areaInfo } from "../areas";
 import type { Frame } from "../sim/session";
 import { columnLift, depth } from "../sim/thermal-day";
 import { rimRatio, thermalVelocity } from "../sim/thermals";
@@ -40,7 +41,7 @@ export function terrainMap(w: Terrain, relief = false) {
         heights[k] = g.height;
         if (relief) {
           const shade = 0.94 - 0.43 * g.normal.x + 0.34 * g.normal.y;
-          const base = w.area.id === "fassatal" ? 1200 : 0;
+          const base = areaInfo(w.area.id)?.lowland ?? 0;
           const band = Math.max(0, Math.min(1, (g.height - base) / 2000));
           const level = Math.floor(g.height / 100);
           const contour =

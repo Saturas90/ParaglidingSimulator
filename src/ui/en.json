@@ -1,15 +1,5 @@
 {
   "area": "Flying area",
-  "fassa": {
-    "region": "Dolomites",
-    "landing": "Practice landing · Ischia",
-    "towardsEast": "eastwards",
-    "towardsWest": "westwards",
-    "valleyHelp": "Valley wind follows Val di Fassa. Move left for westbound flow or right for eastbound flow.",
-    "thermalTip": "The first lift is ahead of the southeast launch on Col Rodella. At 1× fly straight for about 25 seconds until the vario shows a climb, then hold E for a right turn. Further triggers are modelled from the terrain. The Ischia landing field is in Campitello.",
-    "buildings": "Footprints · Copy JSON (ODbL 1.0)",
-    "volumes": "Heights, building parts and roofs · Copy JSON"
-  },
   "route": {
     "title": "Free cross-country",
     "planner": "Plan a route",
@@ -245,8 +235,9 @@
   },
   "visit": "Fly in your browser",
   "desktop": "Fly offline",
-  "solo": "Solo flight",
+  "region": "Solo flight",
   "landing": "Practice landing",
+  "exercise": "Practice landing",
   "landingWind": {
     "about": "You start 160 m above the landing field. Lose height and set up a landing pattern. The wind stays the same from start to touchdown and blows against the landing direction.",
     "random": "Random",
@@ -330,6 +321,8 @@
   "calm": "Calm air",
   "caution": "Game • Not for flight training",
   "roadData": "Roads and paths · Copy JSON (ODbL 1.0)",
+  "buildingData": "Footprints · Copy JSON (ODbL 1.0)",
+  "volumeData": "Heights, building parts and roofs · Copy JSON",
   "sources": "Sources & licenses",
   "pause": "Paused",
   "restart": "Restart",
@@ -422,5 +415,45 @@
   "more": "Menu",
   "elevation": "Launch altitude",
   "digital": "Release keys to hold each brake setting; on the Lago A the brake opens instead. Shift gives finer control. Orange shows input, white shows wing response. Holding both brakes fully down can stall the Lago B, C and D. Pausing or losing focus clears inputs.",
-  "speedHint": "For long flights, T cycles through 1×, 4×, 16× and 64×."
+  "speedHint": "For long flights, T cycles through 1×, 4×, 16× and 64×.",
+  "chooser": {
+    "title": "Where do you want to fly?",
+    "intro": "Landscape and aerial images are only loaded once you choose a flying area.",
+    "launch": "Launch",
+    "size": "loads about",
+    "loading": "Loading the flying area …",
+    "failed": "Could not load the game. Check the connection and choose again.",
+    "change": "Change flying area",
+    "choose": "Choose a flying area",
+    "credits": "Previews taken from the game with aerial images by"
+  },
+  "areas": {
+    "monte-baldo": {
+      "region": "Lake Garda",
+      "about": "From the ridge high above the lake down to Malcesine."
+    },
+    "fassatal": {
+      "region": "Dolomites",
+      "about": "High rock faces and strong thermals around Sella, Sassolungo and Marmolada.",
+      "exercise": "Practice landing · Ischia",
+      "towardsNorth": "eastwards",
+      "towardsSouth": "westwards",
+      "valleyHelp": "Valley wind follows Val di Fassa. Move left for westbound flow or right for eastbound flow.",
+      "thermalTip": "The first lift is ahead of the southeast launch on Col Rodella. At 1× fly straight for about 25 seconds until the vario shows a climb, then hold E for a right turn. Further triggers are modelled from the terrain. The Ischia landing field is in Campitello."
+    },
+    "bassano": {
+      "region": "Veneto",
+      "about": "South-facing slopes of Monte Grappa above the wide plain, with early thermals.",
+      "exercise": "Practice landing · Semonzo",
+      "valleyHelp": "The wind follows the foot of Monte Grappa. Move left for southbound flow out of the valleys or right for northbound flow from the plain towards the mountain. By day it mostly comes from the south here.",
+      "thermalTip": "The first lift stands ahead of the Tappeti launch over the south slope. At 1× fly straight for about 20 seconds until the vario shows a climb, then hold E for a right turn. Further triggers are modelled from the terrain. The landing field at the Garden Relais is in Semonzo at the foot of the mountain."
+    },
+    "nebelhorn": {
+      "region": "Allgäu Alps",
+      "about": "Steep grass mountains above Oberstdorf and strong thermals from midday.",
+      "exercise": "Practice landing · Oybele",
+      "valleyHelp": "Valley wind follows the Iller valley. Move left for southbound flow up the valley or right for northbound flow down the valley. On sunny afternoons it reaches Oberstdorf from the north and can get strong.",
+      "thermalTip": "The first lift stands over the high valley between Edmund-Probst-Haus and Seealpe. At 1× fly straight for about 25 seconds until the vario shows a climb, then hold E for a right turn. Further triggers are modelled from the terrain. The Oybele landing field lies at the edge of Oberstdorf. The slope rises steeply to its east and south, so lose height north or just west of the field. In reality a right-hand circuit over the festival hall is mandatory there."
+    }
+  }
 }

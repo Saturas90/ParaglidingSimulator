@@ -1,0 +1,1346 @@
+{
+ "area": "nebelhorn",
+ "origin": {
+  "lat": 47.401656,
+  "lon": 10.2881267
+ },
+ "coverage": [
+  -9630,
+  -11340,
+  14670,
+  9540
+ ],
+ "focus": [
+  [
+   0,
+   0
+  ],
+  [
+   4386,
+   1335
+  ]
+ ],
+ "sources": {
+  "map": {
+   "title": "© OpenStreetMap contributors",
+   "url": "https://www.openstreetmap.org/copyright",
+   "license": "ODbL 1.0",
+   "licenseText": "https://opendatacommons.org/licenses/odbl/1-0/",
+   "notice": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+   "version": "2026-12-01T00:00:00Z"
+  },
+  "canopy": {
+   "title": "Meta and World Resources Institute – High Resolution Canopy Height Maps v2",
+   "version": "2026 – accessed 28 December 2026",
+   "url": "https://registry.opendata.aws/dataforgood-fb-forestsv2/",
+   "license": "CC BY 4.0",
+   "licenseText": "https://creativecommons.org/licenses/by/4.0/",
+   "imagery": "Source imagery for CHM © 2016 Vantor"
+  },
+  "imagery": {
+   "title": "Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, DOP",
+   "version": "accessed 28 December 2026",
+   "url": "https://geodaten.bayern.de/opengeodata/",
+   "license": "CC BY 4.0",
+   "licenseText": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "imageryAustria": {
+   "title": "Datenquelle: basemap.at, Orthofoto",
+   "version": "accessed 28 December 2026",
+   "url": "https://basemap.at/",
+   "license": "CC BY 4.0",
+   "licenseText": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "imagerySummer": {
+   "title": "EOxCloudless 2017 – https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2017)",
+   "version": "2017",
+   "url": "https://cloudless.eox.at/",
+   "license": "CC BY 4.0",
+   "licenseText": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "profiles": {
+   "title": "Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, LoD2",
+   "version": "accessed 28 December 2026",
+   "url": "https://geodaten.bayern.de/opengeodata/OpenDataDetail.html?pn=lod2",
+   "license": "CC BY 4.0",
+   "licenseText": "https://creativecommons.org/licenses/by/4.0/"
+  }
+ },
+ "osm": {
+  "file": "osm.json",
+  "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A120%5D%5Bdate%3A%222026-12-01T00%3A00%3A00Z%22%5D%3B%28way%5Bbuilding%5D%2847.298%2C10.158%2C47.489%2C10.485%29%3Bway%5Bhighway%5D%2847.298%2C10.158%2C47.489%2C10.485%29%3B%29%3Bout%20geom%3B"
+ },
+ "sheets": [
+  {
+   "folder": "dgm1",
+   "url": "https://download1.bayernwolke.de/a/dgm/dgm1/{e}_{n}.tif",
+   "suffix": ".tif",
+   "crs": "EPSG:25832",
+   "size": 1,
+   "box": [
+    -18000,
+    -18000,
+    20700,
+    18000
+   ]
+  },
+  {
+   "folder": "lod2",
+   "url": "https://download1.bayernwolke.de/a/lod2/citygml/{e}_{n}.gml",
+   "suffix": ".gml",
+   "crs": "EPSG:25832",
+   "size": 2,
+   "box": [
+    -9630,
+    -11340,
+    14670,
+    9540
+   ]
+  }
+ ],
+ "merge": [
+  {
+   "folder": "dgm1",
+   "file": "dgm1-5.tif",
+   "step": 5,
+   "epsg": 25832
+  }
+ ],
+ "windows": [
+  {
+   "file": "bev-1.tif",
+   "url": "https://data.bev.gv.at/download/ALS/DTM/20250915/ALS_DTM_CRS3035RES50000mN2650000E4300000.tif",
+   "frame": "EPSG:25832",
+   "box": [
+    -18000,
+    -18000,
+    20700,
+    18000
+   ],
+   "step": 10,
+   "dtype": "float32",
+   "nodata": -9999,
+   "resampling": "average"
+  },
+  {
+   "file": "bev-2.tif",
+   "url": "https://data.bev.gv.at/download/ALS/DTM/20250915/ALS_DTM_CRS3035RES50000mN2650000E4350000.tif",
+   "frame": "EPSG:25832",
+   "box": [
+    -18000,
+    -18000,
+    20700,
+    18000
+   ],
+   "step": 10,
+   "dtype": "float32",
+   "nodata": -9999,
+   "resampling": "average"
+  },
+  {
+   "file": "bev-3.tif",
+   "url": "https://data.bev.gv.at/download/ALS/DTM/20250915/ALS_DTM_CRS3035RES50000mN2700000E4300000.tif",
+   "frame": "EPSG:25832",
+   "box": [
+    -18000,
+    -18000,
+    20700,
+    18000
+   ],
+   "step": 10,
+   "dtype": "float32",
+   "nodata": -9999,
+   "resampling": "average"
+  },
+  {
+   "file": "bev-4.tif",
+   "url": "https://data.bev.gv.at/download/ALS/DTM/20250915/ALS_DTM_CRS3035RES50000mN2700000E4350000.tif",
+   "frame": "EPSG:25832",
+   "box": [
+    -18000,
+    -18000,
+    20700,
+    18000
+   ],
+   "step": 10,
+   "dtype": "float32",
+   "nodata": -9999,
+   "resampling": "average"
+  },
+  {
+   "file": "canopy-1202211320.tif",
+   "url": "https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3/chm/1202211320.tif",
+   "frame": "local",
+   "box": [
+    -9630,
+    -11340,
+    14670,
+    9540
+   ],
+   "step": 2,
+   "dtype": "uint8",
+   "nodata": 255,
+   "resampling": "average",
+   "whole": false
+  },
+  {
+   "file": "canopy-1202211321.tif",
+   "url": "https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3/chm/1202211321.tif",
+   "frame": "local",
+   "box": [
+    -9630,
+    -11340,
+    14670,
+    9540
+   ],
+   "step": 2,
+   "dtype": "uint8",
+   "nodata": 255,
+   "resampling": "average",
+   "whole": true
+  }
+ ],
+ "terrain": {
+  "area": {
+   "schema": 1,
+   "id": "nebelhorn",
+   "name": "Nebelhorn",
+   "version": 1,
+   "buildings": "buildings.bin",
+   "roofs": "roofs.bin",
+   "profiles": "profiles.bin",
+   "vegetation": "vegetation.bin",
+   "roads": "roads.bin",
+   "ortho": "ortho.bin",
+   "origin": {
+    "lat": 47.401656,
+    "lon": 10.2881267
+   },
+   "datum": "DHHN2016",
+   "valleyAxis": "north",
+   "task": {
+    "id": "oberstdorf-oybele",
+    "version": 1,
+    "polygon": [
+     [
+      18.36,
+      67.41
+     ],
+     [
+      -55.39,
+      49.02
+     ],
+     [
+      -26.36,
+      -67.41
+     ],
+     [
+      47.39,
+      -49.02
+     ]
+    ]
+   },
+   "scenarios": {
+    "flight": {
+     "at": [
+      4386,
+      1335
+     ],
+     "heading": 230,
+     "altitude": 1928
+    },
+    "approach": {
+     "at": [
+      51.64,
+      -223.17
+     ],
+     "heading": 346,
+     "altitude": 863
+    },
+    "landing": {
+     "at": [
+      -258.89,
+      -362.43
+     ],
+     "altitude": 990
+    }
+   },
+   "water": []
+  },
+  "tiles": [
+   {
+    "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+    "file": "dgm1-5.tif",
+    "url": "https://geodaten.bayern.de/opengeodata/OpenDataDetail.html?pn=dgm1",
+    "title": "Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, DGM1",
+    "resolution": "1 m DTM, averaged to 5 m, resampled, levelled game target",
+    "datum": "DHHN2016",
+    "offset": 0
+   },
+   {
+    "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+    "file": "bev-1.tif",
+    "url": "https://data.bev.gv.at/download/ALS/DTM/20250915/ALS_DTM_CRS3035RES50000mN2650000E4300000.tif",
+    "title": "BEV – Bundesamt für Eich- und Vermessungswesen, ALS DTM 2025, N2650000E4300000",
+    "resolution": "1 m DTM, averaged to 10 m, resampled",
+    "datum": "Gebrauchshöhen Adria",
+    "offset": 0
+   },
+   {
+    "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+    "file": "bev-2.tif",
+    "url": "https://data.bev.gv.at/download/ALS/DTM/20250915/ALS_DTM_CRS3035RES50000mN2650000E4350000.tif",
+    "title": "BEV – Bundesamt für Eich- und Vermessungswesen, ALS DTM 2025, N2650000E4350000",
+    "resolution": "1 m DTM, averaged to 10 m, resampled",
+    "datum": "Gebrauchshöhen Adria",
+    "offset": 0
+   },
+   {
+    "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+    "file": "bev-3.tif",
+    "url": "https://data.bev.gv.at/download/ALS/DTM/20250915/ALS_DTM_CRS3035RES50000mN2700000E4300000.tif",
+    "title": "BEV – Bundesamt für Eich- und Vermessungswesen, ALS DTM 2025, N2700000E4300000",
+    "resolution": "1 m DTM, averaged to 10 m, resampled",
+    "datum": "Gebrauchshöhen Adria",
+    "offset": 0
+   },
+   {
+    "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+    "file": "bev-4.tif",
+    "url": "https://data.bev.gv.at/download/ALS/DTM/20250915/ALS_DTM_CRS3035RES50000mN2700000E4350000.tif",
+    "title": "BEV – Bundesamt für Eich- und Vermessungswesen, ALS DTM 2025, N2700000E4350000",
+    "resolution": "1 m DTM, averaged to 10 m, resampled",
+    "datum": "Gebrauchshöhen Adria",
+    "offset": 0
+   }
+  ],
+  "grids": [
+   [
+    -450,
+    -420,
+    4650,
+    1680,
+    6
+   ],
+   [
+    -9630,
+    -11340,
+    14670,
+    9540,
+    30
+   ],
+   [
+    -18000,
+    -18000,
+    20700,
+    18000,
+    90
+   ]
+  ],
+  "meadow": {
+   "halfWidth": 42,
+   "halfDepth": 66,
+   "heading": 346,
+   "fade": 40,
+   "level": 830
+  }
+ },
+ "buildings": {
+  "extent": [
+   -9630,
+   -11340,
+   14670,
+   9540
+  ],
+  "smallest": [
+   [
+    1500,
+    14
+   ],
+   [
+    3000,
+    30
+   ],
+   [
+    1000000.0,
+    70
+   ]
+  ]
+ },
+ "roads": {
+  "extent": [
+   -9630,
+   -11340,
+   14670,
+   9540
+  ],
+  "trails": [
+   -1500,
+   -1800,
+   5400,
+   3000
+  ]
+ },
+ "profiles": {
+  "folder": "lod2",
+  "epsg": 25832
+ },
+ "canopy": {
+  "files": [
+   "canopy-1202211320.tif",
+   "canopy-1202211321.tif"
+  ],
+  "stand": "fir",
+  "treeLine": 1950
+ },
+ "providers": [
+  {
+   "id": "bayern-dop",
+   "tiles": "https://wmtsod1.bayernwolke.de/wmts/by_dop/smerc/{z}/{x}/{y}"
+  },
+  {
+   "id": "basemap-at",
+   "tiles": "https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg"
+  }
+ ],
+ "summer": {
+  "id": "s2-2017",
+  "tiles": "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2017_3857/default/g/{z}/{y}/{x}.jpg",
+  "z": 14,
+  "above": [
+   1250,
+   1650
+  ],
+  "snow": [
+   165,
+   205
+  ],
+  "snowAbove": [
+   1000,
+   1200
+  ],
+  "saturation": 0.62,
+  "gain": [
+   1.0,
+   0.93,
+   0.92
+  ],
+  "offset": [
+   41,
+   43,
+   37
+  ]
+ },
+ "layers": [
+  {
+   "name": "west",
+   "coverage": [
+    -10230,
+    -11940,
+    3850.0,
+    10236.0
+   ],
+   "width": 2560,
+   "height": 4032,
+   "step": 5.5,
+   "z": 15,
+   "quality": 85
+  },
+  {
+   "name": "east",
+   "coverage": [
+    1190,
+    -11940,
+    15270.0,
+    10236.0
+   ],
+   "width": 2560,
+   "height": 4032,
+   "step": 5.5,
+   "z": 15,
+   "quality": 85
+  },
+  {
+   "name": "slope",
+   "coverage": [
+    -900,
+    -1500,
+    4834.4,
+    2621.6
+   ],
+   "width": 4096,
+   "height": 2944,
+   "step": 1.4,
+   "z": 17,
+   "quality": 84
+  },
+  {
+   "name": "landing",
+   "coverage": [
+    -353.28,
+    -353.28,
+    353.28,
+    353.28
+   ],
+   "width": 1536,
+   "height": 1536,
+   "step": 0.46,
+   "z": 18,
+   "quality": 86
+  },
+  {
+   "name": "launch",
+   "coverage": [
+    4037.72,
+    989.72,
+    4744.28,
+    1696.28
+   ],
+   "width": 1536,
+   "height": 1536,
+   "step": 0.46,
+   "z": 18,
+   "quality": 86
+  },
+  {
+   "name": "ground-0-0",
+   "coverage": [
+    -9412.8,
+    -11354.4,
+    -6244.8,
+    -8186.4
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-1-0",
+   "coverage": [
+    -6456.0,
+    -11354.4,
+    -3288.0,
+    -8186.4
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-2-0",
+   "coverage": [
+    -3499.2,
+    -11354.4,
+    -331.2,
+    -8186.4
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-3-0",
+   "coverage": [
+    -542.4,
+    -11354.4,
+    2625.6,
+    -8186.4
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-4-0",
+   "coverage": [
+    2414.4,
+    -11354.4,
+    5582.4,
+    -8186.4
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-5-0",
+   "coverage": [
+    5371.2,
+    -11354.4,
+    8539.2,
+    -8186.4
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-6-0",
+   "coverage": [
+    8328.0,
+    -11354.4,
+    11496.0,
+    -8186.4
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-7-0",
+   "coverage": [
+    11284.8,
+    -11354.4,
+    14452.8,
+    -8186.4
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-0-1",
+   "coverage": [
+    -9412.8,
+    -8397.6,
+    -6244.8,
+    -5229.6
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-1-1",
+   "coverage": [
+    -6456.0,
+    -8397.6,
+    -3288.0,
+    -5229.6
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-2-1",
+   "coverage": [
+    -3499.2,
+    -8397.6,
+    -331.2,
+    -5229.6
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-3-1",
+   "coverage": [
+    -542.4,
+    -8397.6,
+    2625.6,
+    -5229.6
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-4-1",
+   "coverage": [
+    2414.4,
+    -8397.6,
+    5582.4,
+    -5229.6
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-5-1",
+   "coverage": [
+    5371.2,
+    -8397.6,
+    8539.2,
+    -5229.6
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-6-1",
+   "coverage": [
+    8328.0,
+    -8397.6,
+    11496.0,
+    -5229.6
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-7-1",
+   "coverage": [
+    11284.8,
+    -8397.6,
+    14452.8,
+    -5229.6
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-0-2",
+   "coverage": [
+    -9412.8,
+    -5440.8,
+    -6244.8,
+    -2272.8
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-1-2",
+   "coverage": [
+    -6456.0,
+    -5440.8,
+    -3288.0,
+    -2272.8
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-2-2",
+   "coverage": [
+    -3499.2,
+    -5440.8,
+    -331.2,
+    -2272.8
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-3-2",
+   "coverage": [
+    -542.4,
+    -5440.8,
+    2625.6,
+    -2272.8
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-4-2",
+   "coverage": [
+    2414.4,
+    -5440.8,
+    5582.4,
+    -2272.8
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-5-2",
+   "coverage": [
+    5371.2,
+    -5440.8,
+    8539.2,
+    -2272.8
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-6-2",
+   "coverage": [
+    8328.0,
+    -5440.8,
+    11496.0,
+    -2272.8
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-7-2",
+   "coverage": [
+    11284.8,
+    -5440.8,
+    14452.8,
+    -2272.8
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-0-3",
+   "coverage": [
+    -9412.8,
+    -2484.0,
+    -6244.8,
+    684.0
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-1-3",
+   "coverage": [
+    -6456.0,
+    -2484.0,
+    -3288.0,
+    684.0
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-2-3",
+   "coverage": [
+    -3499.2,
+    -2484.0,
+    -331.2,
+    684.0
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-3-3",
+   "coverage": [
+    -542.4,
+    -2484.0,
+    2625.6,
+    684.0
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-4-3",
+   "coverage": [
+    2414.4,
+    -2484.0,
+    5582.4,
+    684.0
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-5-3",
+   "coverage": [
+    5371.2,
+    -2484.0,
+    8539.2,
+    684.0
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-6-3",
+   "coverage": [
+    8328.0,
+    -2484.0,
+    11496.0,
+    684.0
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-7-3",
+   "coverage": [
+    11284.8,
+    -2484.0,
+    14452.8,
+    684.0
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-0-4",
+   "coverage": [
+    -9412.8,
+    472.8,
+    -6244.8,
+    3640.8
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-1-4",
+   "coverage": [
+    -6456.0,
+    472.8,
+    -3288.0,
+    3640.8
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-2-4",
+   "coverage": [
+    -3499.2,
+    472.8,
+    -331.2,
+    3640.8
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-3-4",
+   "coverage": [
+    -542.4,
+    472.8,
+    2625.6,
+    3640.8
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-4-4",
+   "coverage": [
+    2414.4,
+    472.8,
+    5582.4,
+    3640.8
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-5-4",
+   "coverage": [
+    5371.2,
+    472.8,
+    8539.2,
+    3640.8
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-6-4",
+   "coverage": [
+    8328.0,
+    472.8,
+    11496.0,
+    3640.8
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-7-4",
+   "coverage": [
+    11284.8,
+    472.8,
+    14452.8,
+    3640.8
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-0-5",
+   "coverage": [
+    -9412.8,
+    3429.6,
+    -6244.8,
+    6597.6
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-1-5",
+   "coverage": [
+    -6456.0,
+    3429.6,
+    -3288.0,
+    6597.6
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-2-5",
+   "coverage": [
+    -3499.2,
+    3429.6,
+    -331.2,
+    6597.6
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-3-5",
+   "coverage": [
+    -542.4,
+    3429.6,
+    2625.6,
+    6597.6
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-4-5",
+   "coverage": [
+    2414.4,
+    3429.6,
+    5582.4,
+    6597.6
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-5-5",
+   "coverage": [
+    5371.2,
+    3429.6,
+    8539.2,
+    6597.6
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-6-5",
+   "coverage": [
+    8328.0,
+    3429.6,
+    11496.0,
+    6597.6
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-7-5",
+   "coverage": [
+    11284.8,
+    3429.6,
+    14452.8,
+    6597.6
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-0-6",
+   "coverage": [
+    -9412.8,
+    6386.4,
+    -6244.8,
+    9554.4
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-1-6",
+   "coverage": [
+    -6456.0,
+    6386.4,
+    -3288.0,
+    9554.4
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-2-6",
+   "coverage": [
+    -3499.2,
+    6386.4,
+    -331.2,
+    9554.4
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-3-6",
+   "coverage": [
+    -542.4,
+    6386.4,
+    2625.6,
+    9554.4
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-4-6",
+   "coverage": [
+    2414.4,
+    6386.4,
+    5582.4,
+    9554.4
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-5-6",
+   "coverage": [
+    5371.2,
+    6386.4,
+    8539.2,
+    9554.4
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-6-6",
+   "coverage": [
+    8328.0,
+    6386.4,
+    11496.0,
+    9554.4
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  },
+  {
+   "name": "ground-7-6",
+   "coverage": [
+    11284.8,
+    6386.4,
+    14452.8,
+    9554.4
+   ],
+   "width": 1440,
+   "height": 1440,
+   "step": 2.2,
+   "z": 16,
+   "tile": true,
+   "quality": 80
+  }
+ ]
+}

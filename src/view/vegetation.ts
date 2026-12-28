@@ -1,4 +1,5 @@
 import * as T from "three";
+import { areaInfo } from "../areas";
 import { airShader, type Atmosphere } from "./atmosphere";
 import { center, contains, inside, type Terrain } from "../sim/area";
 import { plantClearance } from "./plant-clearance";
@@ -873,15 +874,21 @@ function individualTree(
   elevation: number,
   kind: Cover | undefined,
   measured?: number,
+  conifers = false,
 ): Tree {
   const east = Math.round(x * 100),
     north = Math.round(y * 100);
   const variety = hash(east, north, 972);
   const species =
     measured !== undefined
-      ? kind === "fir" || elevation > 1650 || measured > 12 || variety > 0.46
-        ? "fir"
-        : "wood"
+      ? conifers
+        ? kind === "fir" || elevation > 1650 || measured > 12 || variety > 0.46
+          ? "fir"
+          : "wood"
+        : // Spruce was planted between the beeches high on the mountain.
+          variety < 0.55 * T.MathUtils.smoothstep(elevation, 700, 1500)
+          ? "fir"
+          : "wood"
       : kind === "olive" || kind === "fir"
         ? kind
         : elevation < 380 && variety > 0.84
@@ -933,7 +940,7 @@ function collect(
 ) {
   const target = center(world.area.task.polygon);
   const [startX, startY] = world.area.scenarios.flight.at;
-  const alpine = world.area.id === "fassatal";
+  const { clouds: alpine, conifers = false } = areaInfo(world.area.id) ?? {};
   const [entryX, entryY] = world.area.scenarios.approach.at;
   const upwind = new T.Vector2(entryX - target.x, entryY - target.y);
   const corridor = upwind.length();
@@ -1024,7 +1031,14 @@ function collect(
       const ground = world.surface(x, y);
       if (ground.water || ground.depth > -1.7 || ground.normal.z < 0.66)
         continue;
-      const tree = individualTree(x, y, ground.height, cover.at(x, y), height);
+      const tree = individualTree(
+        x,
+        y,
+        ground.height,
+        cover.at(x, y),
+        height,
+        conifers,
+      );
       if (!plant(tree, true)) continue;
       const key = tile(x, y);
       const row = reserved.get(key) ?? [];
@@ -1421,13 +1435,12 @@ function groundShadows(
   for (const tree of trees) {
     if (tree.species === "vine") continue;
     // The valley-wide layer is already culled per crown cluster.
-    const distance =
-      world.area.id === "fassatal"
-        ? 0
-        : Math.min(
-            Math.hypot(tree.x - goal.x, tree.y - goal.y),
-            Math.hypot(tree.x - startX, tree.y - startY),
-          );
+    const distance = areaInfo(world.area.id)?.clouds
+      ? 0
+      : Math.min(
+          Math.hypot(tree.x - goal.x, tree.y - goal.y),
+          Math.hypot(tree.x - startX, tree.y - startY),
+        );
     if (distance > 1280) continue;
     // Broad crown shade follows the slope. A separate footprint anchors
     // the trunk even when the sun moves the canopy shadow several metres.
@@ -1667,7 +1680,7 @@ export function plantTrees(
     batches.push({ mesh, lod, bounds, group });
   }
   const printedSun = sunDir.clone();
-  const local = world.area.id === "fassatal";
+  const local = !!areaInfo(world.area.id)?.clouds;
   const shadow = shadowMaterial(air);
   let shadows = local
     ? undefined

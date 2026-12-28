@@ -238,5 +238,245 @@
         "strength": 4
       }
     ]
+  },
+  "bassano": {
+    "hour": 12,
+    "tops": [
+      [9, 1400],
+      [10.5, 1650],
+      [12, 1900],
+      [14, 2150],
+      [16, 2350],
+      [18, 2400],
+      [20, 2100]
+    ],
+    "spacing": 1400,
+    "strongest": 3.6,
+    "sites": [
+      {
+        "name": "Tappeti",
+        "at": [-1236, 1639],
+        "strength": 3.8
+      },
+      {
+        "name": "Casette",
+        "near": [-1344, 2300],
+        "facing": 175,
+        "strength": 3.4
+      },
+      {
+        "name": "Costalunga",
+        "near": [-3127, 550],
+        "facing": 170,
+        "strength": 3.6
+      },
+      {
+        "name": "Col Campeggia",
+        "near": [-3338, 3000],
+        "facing": 175,
+        "strength": 3.6
+      },
+      {
+        "name": "Legnarola",
+        "near": [325, 3950],
+        "facing": 175,
+        "strength": 3.4
+      },
+      {
+        "name": "Monte Oro",
+        "near": [-1809, 5050],
+        "facing": 180,
+        "strength": 3.6
+      },
+      {
+        "name": "Panettone",
+        "near": [1450, 6000],
+        "facing": 170,
+        "strength": 4.2
+      },
+      {
+        "name": "Monte Grappa Süd",
+        "near": [1076, 7150],
+        "facing": 180,
+        "strength": 4.4
+      },
+      {
+        "name": "Meatte",
+        "near": [3242, 8450],
+        "facing": 165,
+        "strength": 4.6
+      },
+      {
+        "name": "Boccaor",
+        "near": [2761, 8150],
+        "facing": 175,
+        "strength": 4.4
+      },
+      {
+        "name": "Cima della Mandria",
+        "near": [4498, 8050],
+        "facing": 170,
+        "strength": 4.2
+      },
+      {
+        "name": "Monte Palon",
+        "near": [5708, 8400],
+        "facing": 170,
+        "strength": 4.2
+      },
+      {
+        "name": "Asolone",
+        "near": [-3105, 7300],
+        "facing": 190,
+        "strength": 4
+      },
+      {
+        "name": "Col delle Farine",
+        "near": [-1844, 6900],
+        "facing": 180,
+        "strength": 3.6
+      },
+      {
+        "name": "Col Moschin",
+        "near": [-7073, 5800],
+        "facing": 215,
+        "strength": 3.8
+      },
+      {
+        "name": "Caina",
+        "near": [-7234, 400],
+        "facing": 150,
+        "strength": 3.2
+      }
+    ]
+  },
+  "nebelhorn": {
+    "hour": 13,
+    "tops": [
+      [9, 2100],
+      [10.5, 2350],
+      [12, 2550],
+      [14, 2700],
+      [16, 2800],
+      [18, 2800],
+      [20, 2500]
+    ],
+    "spacing": 1350,
+    "strongest": 4.2,
+    "sites": [
+      {
+        "name": "Seealpe",
+        "at": [4183, 1165],
+        "strength": 4.4
+      },
+      {
+        "name": "Nebelhorn Südwest",
+        "near": [3950, 2050],
+        "facing": 215,
+        "strength": 4.8
+      },
+      {
+        "name": "Geißfuß Süd",
+        "near": [2900, 1650],
+        "facing": 190,
+        "strength": 4.4
+      },
+      {
+        "name": "Rubihorn West",
+        "near": [1900, 2450],
+        "facing": 265,
+        "strength": 3.8
+      },
+      {
+        "name": "Schattenberg Nordwest",
+        "near": [1700, 150],
+        "facing": 300,
+        "strength": 3.4
+      },
+      {
+        "name": "Zeiger Süd",
+        "near": [4650, 800],
+        "facing": 200,
+        "strength": 4.4
+      },
+      {
+        "name": "Seeköpfle Süd",
+        "near": [3328, -250],
+        "facing": 190,
+        "strength": 4
+      },
+      {
+        "name": "Laufbacher Eck Süd",
+        "near": [6976, -900],
+        "facing": 190,
+        "strength": 5
+      },
+      {
+        "name": "Schochen Süd",
+        "near": [5453, -833],
+        "facing": 190,
+        "strength": 4.6
+      },
+      {
+        "name": "Großer Daumen Süd",
+        "near": [6578, 4441],
+        "facing": 190,
+        "strength": 5
+      },
+      {
+        "name": "Entschenkopf West",
+        "near": [3250, 3882],
+        "facing": 265,
+        "strength": 4
+      },
+      {
+        "name": "Höfats Südwest",
+        "near": [4616, -3831],
+        "facing": 215,
+        "strength": 5
+      },
+      {
+        "name": "Schneck Süd",
+        "near": [7094, -1750],
+        "facing": 190,
+        "strength": 4.8
+      },
+      {
+        "name": "Kegelkopf West",
+        "near": [2902, -5139],
+        "facing": 255,
+        "strength": 4.2
+      },
+      {
+        "name": "Hüttenkopf Süd",
+        "near": [3463, -3200],
+        "facing": 195,
+        "strength": 4.2
+      },
+      {
+        "name": "Himmelschrofen West",
+        "near": [-600, -4331],
+        "facing": 265,
+        "strength": 3.8
+      },
+      {
+        "name": "Söllereck Ost",
+        "near": [-3600, -3124],
+        "facing": 95,
+        "strength": 3.4
+      },
+      {
+        "name": "Fellhorn Südost",
+        "near": [-5311, -5678],
+        "facing": 130,
+        "strength": 4.2
+      },
+      {
+        "name": "Sonnenkopf West",
+        "near": [2950, 6362],
+        "facing": 265,
+        "strength": 4
+      }
+    ]
   }
 }

@@ -26,17 +26,17 @@ async function start() {
   // The default persistent session uses the product's per-user profile across EXE replacements.
   const local = session.defaultSession;
   const entry = `${baseURL}index.html`;
-  const isAreaEntry = (url) =>
-    url === `${entry}#fassatal` || url === `${entry}#monte-baldo`;
+  // The page keeps the chosen area in its fragment.
+  const isEntry = (url) =>
+    url === entry ||
+    (url.startsWith(entry) && /^#[a-z0-9-]+$/.test(url.slice(entry.length)));
   const serve = await createResourceHandler(
     join(app.getAppPath(), "dist-desktop"),
   );
   // Electron includes the fragment in the request to the local protocol.
   local.protocol.handle(scheme, (request) =>
     serve(
-      isAreaEntry(request.url)
-        ? { url: entry, method: request.method }
-        : request,
+      isEntry(request.url) ? { url: entry, method: request.method } : request,
     ),
   );
   local.setPermissionCheckHandler(() => false);
@@ -62,9 +62,10 @@ async function start() {
   window.webContents.on("will-frame-navigate", (event) =>
     event.preventDefault(),
   );
-  // Only the main process may reload the game after an area switch.
+  // Only the main process may reload the page. Back at the choice of areas
+  // this releases the scenery of the area that was left.
   window.webContents.on("did-navigate-in-page", (_event, url, isMainFrame) => {
-    if (isMainFrame && isAreaEntry(url) && window.webContents.getURL() === url)
+    if (isMainFrame && url === entry && window.webContents.getURL() === url)
       window.reload();
   });
   await window.loadURL(entry);

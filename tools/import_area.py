@@ -140,8 +140,10 @@ def build(cfg, root, out):
         # same plane. Taper into the surveyed ground outside the field.
         if 'meadow' in cfg:
             field = cfg['meadow']
-            dx = np.maximum(0, abs(X) - field['halfWidth'])
-            dy = np.maximum(0, abs(Y) - field['halfDepth'])
+            a = np.radians(field.get('heading', 0))
+            along, cross = X*np.sin(a)+Y*np.cos(a), X*np.cos(a)-Y*np.sin(a)
+            dx = np.maximum(0, abs(cross) - field['halfWidth'])
+            dy = np.maximum(0, abs(along) - field['halfDepth'])
             weight = smoothstep(np.hypot(dx, dy) / field['fade'])
             h = field['level'] + (h-field['level'])*weight
         if parent:

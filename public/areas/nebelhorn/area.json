@@ -1,0 +1,1223 @@
+{
+  "schema": 1,
+  "id": "nebelhorn",
+  "name": "Nebelhorn",
+  "version": 1,
+  "buildings": "buildings.bin",
+  "roofs": "roofs.bin",
+  "profiles": "profiles.bin",
+  "vegetation": "vegetation.bin",
+  "roads": "roads.bin",
+  "ortho": "ortho.bin",
+  "origin": {
+    "lat": 47.401656,
+    "lon": 10.2881267
+  },
+  "datum": "DHHN2016",
+  "valleyAxis": "north",
+  "task": {
+    "id": "oberstdorf-oybele",
+    "version": 1,
+    "polygon": [
+      [
+        18.36,
+        67.41
+      ],
+      [
+        -55.39,
+        49.02
+      ],
+      [
+        -26.36,
+        -67.41
+      ],
+      [
+        47.39,
+        -49.02
+      ]
+    ]
+  },
+  "scenarios": {
+    "flight": {
+      "at": [
+        4386,
+        1335
+      ],
+      "heading": 230,
+      "altitude": 1928
+    },
+    "approach": {
+      "at": [
+        51.64,
+        -223.17
+      ],
+      "heading": 346,
+      "altitude": 863
+    },
+    "landing": {
+      "at": [
+        -258.89,
+        -362.43
+      ],
+      "altitude": 990
+    }
+  },
+  "water": [],
+  "grids": [
+    {
+      "x": -450,
+      "y": -420,
+      "step": 6,
+      "nx": 851,
+      "ny": 351,
+      "file": "terrain-6.bin"
+    },
+    {
+      "x": -9630,
+      "y": -11340,
+      "step": 30,
+      "nx": 811,
+      "ny": 697,
+      "file": "terrain-30.bin"
+    },
+    {
+      "x": -18000,
+      "y": -18000,
+      "step": 90,
+      "nx": 431,
+      "ny": 401,
+      "file": "terrain-90.bin"
+    }
+  ],
+  "sources": [
+    {
+      "title": "Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, DGM1",
+      "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+      "resolution": "1 m DTM, averaged to 5 m, resampled, levelled game target"
+    },
+    {
+      "title": "BEV – Bundesamt für Eich- und Vermessungswesen, ALS DTM 2025, N2650000E4300000",
+      "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+      "resolution": "1 m DTM, averaged to 10 m, resampled"
+    },
+    {
+      "title": "BEV – Bundesamt für Eich- und Vermessungswesen, ALS DTM 2025, N2650000E4350000",
+      "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+      "resolution": "1 m DTM, averaged to 10 m, resampled"
+    },
+    {
+      "title": "BEV – Bundesamt für Eich- und Vermessungswesen, ALS DTM 2025, N2700000E4300000",
+      "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+      "resolution": "1 m DTM, averaged to 10 m, resampled"
+    },
+    {
+      "title": "BEV – Bundesamt für Eich- und Vermessungswesen, ALS DTM 2025, N2700000E4350000",
+      "license": "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+      "resolution": "1 m DTM, averaged to 10 m, resampled"
+    }
+  ],
+  "day": {
+    "hour": 13,
+    "tops": [
+      [
+        9,
+        2100
+      ],
+      [
+        10.5,
+        2350
+      ],
+      [
+        12,
+        2550
+      ],
+      [
+        14,
+        2700
+      ],
+      [
+        16,
+        2800
+      ],
+      [
+        18,
+        2800
+      ],
+      [
+        20,
+        2500
+      ]
+    ],
+    "triggers": [
+      {
+        "name": "Seealpe",
+        "at": [
+          4183,
+          1165
+        ],
+        "strength": 4.4
+      },
+      {
+        "name": "Nebelhorn Südwest",
+        "at": [
+          4040,
+          2170
+        ],
+        "strength": 4.8
+      },
+      {
+        "name": "Geißfuß Süd",
+        "at": [
+          2960,
+          1410
+        ],
+        "strength": 4.4
+      },
+      {
+        "name": "Rubihorn West",
+        "at": [
+          1900,
+          2570
+        ],
+        "strength": 3.8
+      },
+      {
+        "name": "Schattenberg Nordwest",
+        "at": [
+          1880,
+          -150
+        ],
+        "strength": 3.4
+      },
+      {
+        "name": "Zeiger Süd",
+        "at": [
+          4590,
+          770
+        ],
+        "strength": 4.4
+      },
+      {
+        "name": "Seeköpfle Süd",
+        "at": [
+          3418,
+          -250
+        ],
+        "strength": 4
+      },
+      {
+        "name": "Laufbacher Eck Süd",
+        "at": [
+          6946,
+          -990
+        ],
+        "strength": 5
+      },
+      {
+        "name": "Schochen Süd",
+        "at": [
+          5423,
+          -893
+        ],
+        "strength": 4.6
+      },
+      {
+        "name": "Großer Daumen Süd",
+        "at": [
+          6638,
+          4021
+        ],
+        "strength": 5
+      },
+      {
+        "name": "Entschenkopf West",
+        "at": [
+          3160,
+          3942
+        ],
+        "strength": 4
+      },
+      {
+        "name": "Höfats Südwest",
+        "at": [
+          4556,
+          -3861
+        ],
+        "strength": 5
+      },
+      {
+        "name": "Schneck Süd",
+        "at": [
+          6914,
+          -2050
+        ],
+        "strength": 4.8
+      },
+      {
+        "name": "Kegelkopf West",
+        "at": [
+          2602,
+          -5079
+        ],
+        "strength": 4.2
+      },
+      {
+        "name": "Hüttenkopf Süd",
+        "at": [
+          3703,
+          -3350
+        ],
+        "strength": 4.2
+      },
+      {
+        "name": "Himmelschrofen West",
+        "at": [
+          -570,
+          -4421
+        ],
+        "strength": 3.8
+      },
+      {
+        "name": "Söllereck Ost",
+        "at": [
+          -3720,
+          -3124
+        ],
+        "strength": 3.4
+      },
+      {
+        "name": "Fellhorn Südost",
+        "at": [
+          -5281,
+          -5738
+        ],
+        "strength": 4.2
+      },
+      {
+        "name": "Sonnenkopf West",
+        "at": [
+          2620,
+          6512
+        ],
+        "strength": 4
+      },
+      {
+        "at": [
+          -10380,
+          -17100
+        ],
+        "strength": 2.5
+      },
+      {
+        "at": [
+          14580,
+          -16980
+        ],
+        "strength": 2.2
+      },
+      {
+        "at": [
+          -1260,
+          -15180
+        ],
+        "strength": 1.6
+      },
+      {
+        "at": [
+          -4260,
+          -14580
+        ],
+        "strength": 2.6
+      },
+      {
+        "at": [
+          -2460,
+          -13380
+        ],
+        "strength": 2.5
+      },
+      {
+        "at": [
+          -12060,
+          -13020
+        ],
+        "strength": 3.5
+      },
+      {
+        "at": [
+          -7740,
+          -11940
+        ],
+        "strength": 1.8
+      },
+      {
+        "at": [
+          -1620,
+          -11460
+        ],
+        "strength": 1.8
+      },
+      {
+        "at": [
+          540,
+          -11340
+        ],
+        "strength": 1.4
+      },
+      {
+        "at": [
+          18180,
+          -11340
+        ],
+        "strength": 2.3
+      },
+      {
+        "at": [
+          4980,
+          -11100
+        ],
+        "strength": 2
+      },
+      {
+        "at": [
+          -6300,
+          -10980
+        ],
+        "strength": 1.6
+      },
+      {
+        "at": [
+          2700,
+          -10740
+        ],
+        "strength": 2.1
+      },
+      {
+        "at": [
+          -8820,
+          -10620
+        ],
+        "strength": 4
+      },
+      {
+        "at": [
+          6660,
+          -10380
+        ],
+        "strength": 2.7
+      },
+      {
+        "at": [
+          10620,
+          -10140
+        ],
+        "strength": 3.4
+      },
+      {
+        "at": [
+          8580,
+          -10020
+        ],
+        "strength": 1.5
+      },
+      {
+        "at": [
+          3900,
+          -9780
+        ],
+        "strength": 3.9
+      },
+      {
+        "at": [
+          14340,
+          -9660
+        ],
+        "strength": 2.4
+      },
+      {
+        "at": [
+          5700,
+          -9420
+        ],
+        "strength": 1.4
+      },
+      {
+        "at": [
+          -5820,
+          -9180
+        ],
+        "strength": 2.5
+      },
+      {
+        "at": [
+          -3660,
+          -8700
+        ],
+        "strength": 2
+      },
+      {
+        "at": [
+          10020,
+          -8700
+        ],
+        "strength": 1.6
+      },
+      {
+        "at": [
+          11580,
+          -8460
+        ],
+        "strength": 2.6
+      },
+      {
+        "at": [
+          13020,
+          -7740
+        ],
+        "strength": 3.9
+      },
+      {
+        "at": [
+          10740,
+          -7380
+        ],
+        "strength": 2.8
+      },
+      {
+        "at": [
+          -60,
+          -6900
+        ],
+        "strength": 3.9
+      },
+      {
+        "at": [
+          1860,
+          -6780
+        ],
+        "strength": 1.4
+      },
+      {
+        "at": [
+          13980,
+          -6540
+        ],
+        "strength": 1.9
+      },
+      {
+        "at": [
+          8100,
+          -6420
+        ],
+        "strength": 1.5
+      },
+      {
+        "at": [
+          15300,
+          -5940
+        ],
+        "strength": 2
+      },
+      {
+        "at": [
+          7380,
+          -4380
+        ],
+        "strength": 3.6
+      },
+      {
+        "at": [
+          1860,
+          -2940
+        ],
+        "strength": 2.8
+      },
+      {
+        "at": [
+          11100,
+          -2940
+        ],
+        "strength": 2
+      },
+      {
+        "at": [
+          15060,
+          -2340
+        ],
+        "strength": 4
+      },
+      {
+        "at": [
+          13620,
+          -1620
+        ],
+        "strength": 2.9
+      },
+      {
+        "at": [
+          9660,
+          -1260
+        ],
+        "strength": 1.3
+      },
+      {
+        "at": [
+          10980,
+          -180
+        ],
+        "strength": 3.5
+      },
+      {
+        "at": [
+          7980,
+          660
+        ],
+        "strength": 1.7
+      },
+      {
+        "at": [
+          14340,
+          2820
+        ],
+        "strength": 2.9
+      },
+      {
+        "at": [
+          8460,
+          5100
+        ],
+        "strength": 1.3
+      },
+      {
+        "at": [
+          13740,
+          5220
+        ],
+        "strength": 2.9
+      },
+      {
+        "at": [
+          6060,
+          6420
+        ],
+        "strength": 2
+      },
+      {
+        "at": [
+          6660,
+          12900
+        ],
+        "strength": 3.5
+      },
+      {
+        "at": [
+          16980,
+          13380
+        ],
+        "strength": 1.7
+      },
+      {
+        "at": [
+          10380,
+          2580
+        ],
+        "strength": 1.4
+      },
+      {
+        "at": [
+          8340,
+          -2700
+        ],
+        "strength": 3.2
+      },
+      {
+        "at": [
+          11460,
+          9420
+        ],
+        "strength": 3
+      },
+      {
+        "at": [
+          14220,
+          7620
+        ],
+        "strength": 3.6
+      },
+      {
+        "at": [
+          15180,
+          -14220
+        ],
+        "strength": 1.6
+      },
+      {
+        "at": [
+          -16740,
+          -17100
+        ],
+        "strength": 1.6
+      },
+      {
+        "at": [
+          17220,
+          4260
+        ],
+        "strength": 3.8
+      },
+      {
+        "at": [
+          1620,
+          -9180
+        ],
+        "strength": 2.7
+      },
+      {
+        "at": [
+          12300,
+          -15900
+        ],
+        "strength": 1.9
+      },
+      {
+        "at": [
+          -8460,
+          2700
+        ],
+        "strength": 3.2
+      },
+      {
+        "at": [
+          660,
+          -14340
+        ],
+        "strength": 1.5
+      },
+      {
+        "at": [
+          13500,
+          9660
+        ],
+        "strength": 1.3
+      },
+      {
+        "at": [
+          -1020,
+          -13500
+        ],
+        "strength": 1.3
+      },
+      {
+        "at": [
+          1020,
+          16140
+        ],
+        "strength": 3.7
+      },
+      {
+        "at": [
+          5220,
+          8580
+        ],
+        "strength": 1.8
+      },
+      {
+        "at": [
+          -9060,
+          -12540
+        ],
+        "strength": 3.3
+      },
+      {
+        "at": [
+          14700,
+          6300
+        ],
+        "strength": 2
+      },
+      {
+        "at": [
+          12180,
+          5220
+        ],
+        "strength": 3.3
+      },
+      {
+        "at": [
+          -5940,
+          6300
+        ],
+        "strength": 1.7
+      },
+      {
+        "at": [
+          12540,
+          1860
+        ],
+        "strength": 3.6
+      },
+      {
+        "at": [
+          19500,
+          3900
+        ],
+        "strength": 4.1
+      },
+      {
+        "at": [
+          12780,
+          -9780
+        ],
+        "strength": 1.9
+      },
+      {
+        "at": [
+          5460,
+          -6900
+        ],
+        "strength": 1.9
+      },
+      {
+        "at": [
+          -14340,
+          -13620
+        ],
+        "strength": 1.6
+      },
+      {
+        "at": [
+          18420,
+          -300
+        ],
+        "strength": 2.4
+      },
+      {
+        "at": [
+          14940,
+          -7620
+        ],
+        "strength": 2.4
+      },
+      {
+        "at": [
+          14700,
+          16020
+        ],
+        "strength": 3
+      },
+      {
+        "at": [
+          -14220,
+          -5340
+        ],
+        "strength": 3.5
+      },
+      {
+        "at": [
+          1980,
+          -13860
+        ],
+        "strength": 3.6
+      },
+      {
+        "at": [
+          7980,
+          -17100
+        ],
+        "strength": 2.1
+      },
+      {
+        "at": [
+          12540,
+          17100
+        ],
+        "strength": 1.5
+      },
+      {
+        "at": [
+          5340,
+          2580
+        ],
+        "strength": 2
+      },
+      {
+        "at": [
+          19740,
+          -15540
+        ],
+        "strength": 3.1
+      },
+      {
+        "at": [
+          -12420,
+          11700
+        ],
+        "strength": 1.2
+      },
+      {
+        "at": [
+          -1140,
+          -9300
+        ],
+        "strength": 2.2
+      },
+      {
+        "at": [
+          4140,
+          7500
+        ],
+        "strength": 1.5
+      },
+      {
+        "at": [
+          -16020,
+          -5460
+        ],
+        "strength": 2.5
+      },
+      {
+        "at": [
+          -11100,
+          -11100
+        ],
+        "strength": 3.7
+      },
+      {
+        "at": [
+          -15300,
+          -10020
+        ],
+        "strength": 3.9
+      },
+      {
+        "at": [
+          7140,
+          7380
+        ],
+        "strength": 1.8
+      },
+      {
+        "at": [
+          -5820,
+          -14940
+        ],
+        "strength": 1.4
+      },
+      {
+        "at": [
+          -7860,
+          -300
+        ],
+        "strength": 2.4
+      },
+      {
+        "at": [
+          -16860,
+          -3540
+        ],
+        "strength": 1.7
+      },
+      {
+        "at": [
+          3420,
+          -12060
+        ],
+        "strength": 1.9
+      },
+      {
+        "at": [
+          12660,
+          -13500
+        ],
+        "strength": 3.1
+      },
+      {
+        "at": [
+          -9300,
+          12780
+        ],
+        "strength": 3.1
+      },
+      {
+        "at": [
+          12180,
+          -1980
+        ],
+        "strength": 1.4
+      },
+      {
+        "at": [
+          15900,
+          4620
+        ],
+        "strength": 2.6
+      },
+      {
+        "at": [
+          -9180,
+          -1500
+        ],
+        "strength": 3.2
+      },
+      {
+        "at": [
+          19620,
+          6540
+        ],
+        "strength": 3
+      },
+      {
+        "at": [
+          16740,
+          -1380
+        ],
+        "strength": 1.7
+      },
+      {
+        "at": [
+          -13860,
+          -8580
+        ],
+        "strength": 2.7
+      },
+      {
+        "at": [
+          16020,
+          8820
+        ],
+        "strength": 1.5
+      },
+      {
+        "at": [
+          3180,
+          -8100
+        ],
+        "strength": 2.2
+      },
+      {
+        "at": [
+          -16980,
+          -10860
+        ],
+        "strength": 3.6
+      },
+      {
+        "at": [
+          -12060,
+          -8340
+        ],
+        "strength": 1.7
+      },
+      {
+        "at": [
+          16860,
+          -15780
+        ],
+        "strength": 1.4
+      },
+      {
+        "at": [
+          14460,
+          -540
+        ],
+        "strength": 3.6
+      },
+      {
+        "at": [
+          -6540,
+          -6780
+        ],
+        "strength": 1.2
+      },
+      {
+        "at": [
+          9180,
+          10260
+        ],
+        "strength": 1.4
+      },
+      {
+        "at": [
+          16980,
+          -5460
+        ],
+        "strength": 1.1
+      },
+      {
+        "at": [
+          -8100,
+          6900
+        ],
+        "strength": 1.9
+      },
+      {
+        "at": [
+          10140,
+          9060
+        ],
+        "strength": 1.4
+      },
+      {
+        "at": [
+          10620,
+          -11820
+        ],
+        "strength": 1.5
+      },
+      {
+        "at": [
+          -14220,
+          -2340
+        ],
+        "strength": 2.5
+      },
+      {
+        "at": [
+          -3420,
+          3180
+        ],
+        "strength": 1.1
+      },
+      {
+        "at": [
+          15660,
+          7380
+        ],
+        "strength": 2.2
+      },
+      {
+        "at": [
+          18180,
+          8340
+        ],
+        "strength": 2.5
+      },
+      {
+        "at": [
+          5340,
+          -12540
+        ],
+        "strength": 1.7
+      },
+      {
+        "at": [
+          5220,
+          -17100
+        ],
+        "strength": 2.4
+      },
+      {
+        "at": [
+          9660,
+          4380
+        ],
+        "strength": 1.3
+      },
+      {
+        "at": [
+          10740,
+          11340
+        ],
+        "strength": 2.7
+      },
+      {
+        "at": [
+          -3180,
+          -15780
+        ],
+        "strength": 1.7
+      },
+      {
+        "at": [
+          -16140,
+          9180
+        ],
+        "strength": 1.1
+      },
+      {
+        "at": [
+          -15420,
+          -11820
+        ],
+        "strength": 3.4
+      },
+      {
+        "at": [
+          19380,
+          13020
+        ],
+        "strength": 1.3
+      },
+      {
+        "at": [
+          2340,
+          16980
+        ],
+        "strength": 3.5
+      },
+      {
+        "at": [
+          7380,
+          16500
+        ],
+        "strength": 2.9
+      },
+      {
+        "at": [
+          -3780,
+          -12060
+        ],
+        "strength": 1.1
+      },
+      {
+        "at": [
+          19860,
+          -13260
+        ],
+        "strength": 1.4
+      },
+      {
+        "at": [
+          -15900,
+          -8460
+        ],
+        "strength": 2.1
+      },
+      {
+        "at": [
+          12060,
+          -6780
+        ],
+        "strength": 2.3
+      },
+      {
+        "at": [
+          -6540,
+          8580
+        ],
+        "strength": 1.6
+      },
+      {
+        "at": [
+          -6060,
+          1620
+        ],
+        "strength": 1.4
+      },
+      {
+        "at": [
+          -13980,
+          -10380
+        ],
+        "strength": 3.4
+      },
+      {
+        "at": [
+          -3540,
+          -4500
+        ],
+        "strength": 1.8
+      }
+    ]
+  }
+}

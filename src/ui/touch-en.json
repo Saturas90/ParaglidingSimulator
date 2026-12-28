@@ -9,7 +9,6 @@
     "run": "Run",
     "lost": "The device has released the graphics memory, for example while another app was open.",
     "reload": "Reload",
-    "size": "Fassatal loads about 90 MB, best on Wi-Fi.",
     "homeScreen": "More room on an iPhone or iPad: in Safari choose Share, then “Add to Home Screen”, and open the game from there.",
     "extras": {
       "instrument": "Instrument",
@@ -35,9 +34,6 @@
     ]
   },
   "texts": {
-    "fassa": {
-      "thermalTip": "The first lift is ahead of the southeast launch on Col Rodella. At 1× fly straight for about 25 seconds until the vario shows a climb, then move a thumb to the right for a right turn. Further triggers are modelled from the terrain. The Ischia landing field is in Campitello."
-    },
     "pad": {
       "keyboard": "Use touch",
       "unavailable": "Gamepad access is not available here. You can fly with the handles on the screen.",
@@ -85,6 +81,17 @@
     "flightSoundHelp": "Wind noise follows airspeed. The lines hum under tension and the canopy rustles as it inflates, unloads and reopens. Pause to toggle flight sounds independently of the vario.",
     "parachutalHelp": "Try a parachutal stall in the game with the Lago B at 1× with plenty of height. Pull both brakes slowly to about 85%, let go and wait a few seconds. The display shows horizontal speed and sink relative to the air. Moving both thumbs up releases the brakes. Pulling deeper can lead to a full stall.",
     "swings": "Pitch: pull both brakes as the wing swings back through the vertical and open them when it is furthest behind. It builds up over several swings, and much further if you already pull when the wing is furthest ahead. To stop it, pull both brakes firmly for about 0.3 s as the wing surges ahead over you, then open them. Roll: brake left and right in turn and move the thumb to the same side, as soon as the wing swings back. Pull only briefly each time, about 0.6 s on the Lago B, 0.5 s on the C and 0.4 s on the D. Holding it to the stop spins the wing. In large wingovers hold about 25 to 35% brake on the upper side or it folds. Positive angles mean the wing is to the right or ahead, negative angles mean left or behind.",
-    "rotations": "Try these with the Lago B at 1×, high above the ground. Steep spiral to the right: move the right thumb to the right, pull the brake to about 60% and hold it for one or two turns. About 80% with the outside brake open sinks at more than 16 m/s, 70% inside with 15% outside at about 10 to 12 m/s. With about 30% outside brake you sink less but stay in the spiral, with about 60% it runs out. To leave it, centre your weight and ease the inside brake off slowly over about one turn. Let go too quickly from a deep spiral, the wing climbs, and with some outside brake it then surges well ahead. Classes C and D stay in the spiral after the release, so add about 20% outside brake. SAT: from that spiral, pull the inside brake through to 100% after four to six seconds. Spin: pull one brake straight to 100% from level flight. In a SAT the HUD shows pilot and wing airspeed along the heading."
+    "rotations": "Try these with the Lago B at 1×, high above the ground. Steep spiral to the right: move the right thumb to the right, pull the brake to about 60% and hold it for one or two turns. About 80% with the outside brake open sinks at more than 16 m/s, 70% inside with 15% outside at about 10 to 12 m/s. With about 30% outside brake you sink less but stay in the spiral, with about 60% it runs out. To leave it, centre your weight and ease the inside brake off slowly over about one turn. Let go too quickly from a deep spiral, the wing climbs, and with some outside brake it then surges well ahead. Classes C and D stay in the spiral after the release, so add about 20% outside brake. SAT: from that spiral, pull the inside brake through to 100% after four to six seconds. Spin: pull one brake straight to 100% from level flight. In a SAT the HUD shows pilot and wing airspeed along the heading.",
+    "areas": {
+      "fassatal": {
+        "thermalTip": "The first lift is ahead of the southeast launch on Col Rodella. At 1× fly straight for about 25 seconds until the vario shows a climb, then move a thumb to the right for a right turn. Further triggers are modelled from the terrain. The Ischia landing field is in Campitello."
+      },
+      "bassano": {
+        "thermalTip": "The first lift stands ahead of the Tappeti launch over the south slope. At 1× fly straight for about 20 seconds until the vario shows a climb, then move a thumb to the right for a right turn. Further triggers are modelled from the terrain. The landing field at the Garden Relais is in Semonzo at the foot of the mountain."
+      },
+      "nebelhorn": {
+        "thermalTip": "The first lift stands over the high valley between Edmund-Probst-Haus and Seealpe. At 1× fly straight for about 25 seconds until the vario shows a climb, then move a thumb to the right for a right turn. Further triggers are modelled from the terrain. The Oybele landing field lies at the edge of Oberstdorf. The slope rises steeply to its east and south, so lose height north or just west of the field. In reality a right-hand circuit over the festival hall is mandatory there."
+      }
+    }
   }
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { areaInfo, areas } from "../areas";
 import { contains, type Area, type Terrain, type Point } from "./area";
 import { distanceTo, type Checkpoint } from "./cross-country";
 import { hz } from "./input";
@@ -45,43 +46,15 @@ export type RouteResult = {
 export const isScored = (plan: Plan) => plan.weather !== "calm";
 
 export function preset(kind: Plan["kind"], { id, day }: Area): Plan {
-  const routes: Record<Plan["kind"], Point[]> =
-    id === "fassatal"
-      ? {
-          free: [],
-          // Col Rodella, Belvedere, Ciampac and the meadow at Campitello.
-          open: [
-            [4000, -210],
-            [480, -3980],
-            [0, 0],
-          ],
-          triangle: [
-            [500, 1900],
-            [4300, -350],
-            [480, -3980],
-          ],
-        }
-      : {
-          free: [],
-          open: [
-            [2050, -255],
-            [1000, -125],
-            [0, 0],
-          ],
-          // Along the ridge to the south, back north and out to the lake.
-          triangle: [
-            [2790, -2940],
-            [3210, 840],
-            [300, -1000],
-          ],
-        };
+  const { open, triangle } = areaInfo(id) ?? areas[0];
+  const routes = { free: [], open, triangle };
   return {
     kind,
     weather: "thermal",
     hour: day?.hour ?? 13,
     radius: 150,
     minutes: kind === "free" ? 240 : 60,
-    points: routes[kind],
+    points: routes[kind].map(([x, y]): Point => [x, y]),
   };
 }
 

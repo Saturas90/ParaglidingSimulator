@@ -12,6 +12,7 @@ const assets = [
   ["index.html", "text/html"],
   ["assets/index-B8_w.js", "text/javascript"],
   ["assets/index-xyz.css", "text/css"],
+  ["assets/bassano-D3_x.webp", "image/webp"],
   ["areas/monte-baldo/area.json", "application/json"],
   ["areas/monte-baldo/terrain-5.bin", "application/octet-stream"],
 ];

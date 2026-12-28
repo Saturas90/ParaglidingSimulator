@@ -5,35 +5,53 @@ import lidar from "./fassa-lidar.json" with { type: "json" };
 import osm from "./fassa-osm.json" with { type: "json" };
 import { halveResolution, limit, software } from "./limits.mjs";
 
+/** The start page offers every area. Nothing of one loads before the click. */
+export async function chooseArea(page, area, name) {
+  const cards = page.locator(".area-card");
+  await cards.first().waitFor({ timeout: limit(15000) });
+  assert.deepEqual(
+    await cards.evaluateAll((all) => all.map((card) => card.dataset.area)),
+    ["monte-baldo", "fassatal", "bassano", "nebelhorn"],
+  );
+  assert.equal(await page.locator("canvas").count(), 0);
+  await page.locator(`[data-area="${area}"]`).click();
+  // Tens of megabytes to decode take a while on a busy computer.
+  await page.getByRole("heading", { name }).waitFor({ timeout: limit(60000) });
+}
+const changeArea = async (page, area, name) => {
+  await page.locator('[data-action="areas"]').click();
+  await chooseArea(page, area, name);
+};
+
+const expectHud = (page, pattern) =>
+  page.evaluate(
+    async ({ source, wait }) => {
+      const match = new RegExp(source);
+      const context = CanvasRenderingContext2D.prototype;
+      const text = context.fillText;
+      let seen = false;
+      context.fillText = function (value, ...args) {
+        if (this.canvas.id === "hud" && match.test(value)) seen = true;
+        return text.call(this, value, ...args);
+      };
+      try {
+        const deadline = window.performance.now() + wait;
+        while (!seen && window.performance.now() < deadline)
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+        if (!seen) throw Error("Missing HUD reading: " + source);
+      } finally {
+        context.fillText = text;
+      }
+    },
+    { source: pattern.source, wait: limit(15000) },
+  );
+
 // Enter from the existing progress page so the same check also runs in
 // the portable app with external connections disabled.
 export async function fassaFlight(page) {
   const click = (id) => page.locator(`[data-action="${id}"]`).click();
-  const expectHud = (pattern) =>
-    page.evaluate(
-      async ({ source, wait }) => {
-        const match = new RegExp(source);
-        const context = CanvasRenderingContext2D.prototype;
-        const text = context.fillText;
-        let seen = false;
-        context.fillText = function (value, ...args) {
-          if (this.canvas.id === "hud" && match.test(value)) seen = true;
-          return text.call(this, value, ...args);
-        };
-        try {
-          const deadline = window.performance.now() + wait;
-          while (!seen && window.performance.now() < deadline)
-            await new Promise((resolve) => requestAnimationFrame(resolve));
-          if (!seen) throw Error("Missing HUD reading: " + source);
-        } finally {
-          context.fillText = text;
-        }
-      },
-      { source: pattern.source, wait: limit(15000) },
-    );
   await click("menu");
-  await page.locator('[data-area="fassatal"]').click();
-  await page.getByRole("heading", { name: "Fassatal" }).waitFor();
+  await changeArea(page, "fassatal", "Fassatal");
   await page.locator(".loading").waitFor({ state: "detached" });
   assert.match(await page.locator(".facts").innerText(), /Col Rodella/);
   await click("legal");
@@ -60,7 +78,7 @@ export async function fassaFlight(page) {
   await click("soar");
   await page.locator("#hud").waitFor();
   await page.keyboard.press("t");
-  await expectHud(/^(Thermal|Thermik)\s+\+[1-9]/);
+  await expectHud(page, /^(Thermal|Thermik)\s+\+[1-9]/);
   await page.keyboard.press("p");
   // Ending a free flight in the air shows its rating.
   await click("endFlight");
@@ -73,7 +91,7 @@ export async function fassaFlight(page) {
   await click("wind");
   await page.locator('[data-demo="valley"]').click();
   await click("practice");
-  await expectHud(/(Valley wind|Talwind) E/);
+  await expectHud(page, /(Valley wind|Talwind) E/);
   await page.keyboard.press("p");
   await click("menu");
   await click("planner");
@@ -84,8 +102,44 @@ export async function fassaFlight(page) {
   await page.locator(".timer").waitFor();
   await page.keyboard.press("p");
   await click("menu");
-  await page.locator('[data-area="monte-baldo"]').click();
-  await page.getByRole("heading", { name: "Monte Baldo" }).waitFor();
+}
+
+/** One flight, one landing exercise and one plan in an imported region. */
+export async function regionFlight(page, manifest, name, launch, build) {
+  const click = (id) => page.locator(`[data-action="${id}"]`).click();
+  await changeArea(page, manifest.area, name);
+  await page
+    .locator(".loading")
+    .waitFor({ state: "detached", timeout: limit(60000) });
+  assert((await page.locator(".facts").innerText()).includes(launch));
+  await page.screenshot({
+    path: `test-results/${build}-${manifest.area}.png`,
+  });
+  await click("legal");
+  for (const [id, key, count] of [
+    ["building-data", "buildings", manifest.buildings.expected.buildings],
+    ["volume-data", "roofs", manifest.roofs.expected.roofs],
+  ]) {
+    await page.locator(`details:has(#${id}) summary`).click();
+    const data = JSON.parse(await page.locator("#" + id).inputValue());
+    assert.equal(Object.keys(data[key]).length, count);
+  }
+  await click("back");
+  await click("soar");
+  await page.locator("#hud").waitFor();
+  await page.keyboard.press("t");
+  await expectHud(page, /^(Thermal|Thermik)\s+\+[1-9]/);
+  await page.keyboard.press("p");
+  await click("menu");
+  await click("landing");
+  await click("land");
+  await page.locator("#hud").waitFor();
+  await page.keyboard.press("p");
+  await click("menu");
+  await click("planner");
+  await page.locator('[data-kind="triangle"]').click();
+  assert.match(await page.locator(".plan-score").innerText(), /FAI/);
+  await click("menu");
 }
 
 // Check the totals after the game has reopened with the same local profile.

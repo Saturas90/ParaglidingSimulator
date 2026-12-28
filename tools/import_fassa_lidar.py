@@ -241,7 +241,10 @@ def outlines(mask, west, south, minimum_area):
     transform = Affine(2, 0, west, 0, 2, south)
     polygons = []
     for record, _ in shapes(mask.astype(np.uint8), mask=mask, transform=transform):
-        polygon = shape(record).buffer(0)
+        polygon = shape(record)
+        # Repairing an outline takes hours if it holds thousands of clearings.
+        if len(polygon.interiors) < 5000 or not polygon.is_valid:
+            polygon = polygon.buffer(0)
         for part in getattr(polygon, "geoms", [polygon]):
             if part.area >= minimum_area:
                 polygons.append(part)
@@ -256,6 +259,7 @@ def outlines(mask, west, south, minimum_area):
 
 def vegetation(config, height):
     west, south, *_ = config["coverage"]
+    east, north = config.get("launch", (210, 2280))
     boundary = list(outlines(height >= 0, west, south, 0))
     forest = np.empty(height.shape, dtype=bool)
     trees = []
@@ -280,11 +284,11 @@ def vegetation(config, height):
             row, col = np.where(candidates & (rank[take] == nd.maximum_filter(rank, size=size)[take]))
             row += start
             x, y = west + 1 + 2 * col, south + 1 + 2 * row
-            distance = np.minimum(np.hypot(x, y), np.hypot(x - 210, y - 2280))
+            distance = np.minimum(np.hypot(x, y), np.hypot(x - east, y - north))
             for i in np.flatnonzero((distance >= near) & (distance < far)):
                 trees.append(dict(id=f"crown-{len(trees)+1}", point=[int(x[i]), int(y[i])],
                                   height=round(float(height[row[i], col[i]]), 1)))
-    parcels = [dict(id=f"stand-{i}", kind="fir", rings=rings)
+    parcels = [dict(id=f"stand-{i}", kind=config.get("stand", "fir"), rings=rings)
                for i, rings in enumerate(outlines(forest, west, south, 240))]
     header = {k: config[k] for k in ("area", "origin", "coverage", "source")}
     if "canopy" in config:

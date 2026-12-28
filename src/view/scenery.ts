@@ -7,6 +7,7 @@ import { readRoads } from "./road-data";
 import { readOrtho, verifyOrtho, type OrthoData } from "./ortho-data";
 import { readVegetation } from "./vegetation-data";
 import pat from "../../tools/fassa-lidar.json";
+import { regionOf, sha256 } from "./regions";
 
 // Only display layers consume these local files. Metadata URLs are credits,
 // never asset paths. Terrain-only packages use the same simulation loader.
@@ -31,18 +32,19 @@ export async function loadScenery(
     name: "buildings" | "profiles" | "roofs" | "parts" | "part-roofs",
   ) {
     const bytes = await read(name + ".bin");
-    if (terrain.area.id !== pat.area) return bytes;
-    const expected =
-      name === "buildings"
+    const { id, name: title } = terrain.area;
+    const region = regionOf(id);
+    if (!region && id !== pat.area) return bytes;
+    const expected = !region
+      ? name === "buildings"
         ? pat.buildingsSha256
-        : pat.layers[name].packageSha256;
+        : pat.layers[name].packageSha256
+      : name === "buildings" || name === "profiles" || name === "roofs"
+        ? region[name]?.packageSha256
+        : undefined;
     const copy = bytes.slice(0);
-    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", copy));
-    if (
-      Array.from(digest, (n) => n.toString(16).padStart(2, "0")).join("") !==
-      expected
-    )
-      throw Error("Unexpected Fassatal " + name + " content");
+    if ((await sha256(copy)) !== expected)
+      throw Error("Unexpected " + title + " " + name + " content");
     return copy;
   }
   const buildings = declared("buildings")

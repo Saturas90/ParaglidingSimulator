@@ -1,4 +1,5 @@
 import * as T from "three";
+import { areaInfo } from "../areas";
 import type { Layers } from "./scenery";
 import type { OrthoTiles } from "./ortho-tiles";
 import { inside } from "../sim/area";
@@ -102,7 +103,7 @@ const vary = `
 // area, green marks individual tree sites, even where an old tree has
 // to be omitted to keep a road or approach clear. Mipmaps soften both.
 function objectCover({ buildings, profiles, vegetation, ortho }: Layers) {
-  const size = !buildings ? 1 : buildings.area === "fassatal" ? 4096 : 2048;
+  const size = !buildings ? 1 : areaInfo(buildings.area)?.clouds ? 4096 : 2048;
   const trees = buildings && ortho?.length && vegetation?.trees;
   const stride = trees ? 2 : 1;
   const pixels = new Uint8Array(size * size * stride);
@@ -413,7 +414,8 @@ export function fieldMaterial(air: Atmosphere, pilot: T.IUniform<T.Vector3>) {
     side: T.DoubleSide,
     lights: true,
     polygonOffset: true,
-    polygonOffsetUnits: -1,
+    polygonOffsetUnits: -6,
+    depthWrite: false,
     uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.lights), ...air, pilot },
     vertexShader:
       shadowVertex +

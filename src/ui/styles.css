@@ -175,29 +175,14 @@ h1 {
   font-weight: 700;
   text-transform: uppercase;
 }
-.areas {
+.home [data-action="areas"] {
   display: flex;
-  width: min(324px, 82vw);
-  margin-bottom: 10px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 7px 14px;
+  font-size: 14px;
   background: #051d3099;
-  padding: 3px;
-}
-.areas button {
-  flex: 1;
-  font-size: 15px;
-  padding: 7px 4px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-}
-.areas button:hover {
-  background: #ffffff20;
-}
-.areas [aria-pressed="true"] {
-  color: #0c2638;
-  background: #afe9e3;
 }
 .facts {
   display: flex;
@@ -243,6 +228,117 @@ button.primary:hover {
   gap: 12px;
   padding: 10px 1px;
   font-size: 15px;
+}
+/* The start page scrolls as one page, also on a small phone. */
+.chooser {
+  display: block;
+  overflow-y: auto;
+  pointer-events: auto;
+  touch-action: pan-y;
+  padding: clamp(14px, 3.4vh, 38px) clamp(16px, 5vw, 90px);
+  background: radial-gradient(circle at 78% -10%, #2f6d8e, transparent 58%);
+}
+.chooser header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.chooser .name {
+  font-size: clamp(16px, 1.65vw, 24px);
+  font-weight: 650;
+}
+.chooser header button {
+  background: #0b283cb3;
+  font-size: 13px;
+  border-radius: 20px;
+  padding: 8px 15px;
+}
+.chooser h1 {
+  font-size: clamp(30px, 4vw, 58px);
+  letter-spacing: -0.035em;
+  margin: clamp(8px, 2.4vh, 26px) 0 6px;
+}
+.chooser p {
+  color: #c6d9e3;
+  line-height: 1.45;
+  font-size: 15px;
+}
+.area-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+  gap: clamp(12px, 1.6vw, 24px);
+  max-width: 1500px;
+  margin: clamp(12px, 2.6vh, 28px) 0 12px;
+}
+.area-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  overflow: hidden;
+  padding: 0 0 14px;
+  text-align: left;
+  font-weight: 400;
+  border-radius: 16px;
+  background: #0b283ce6;
+}
+.area-card:hover {
+  background: #163952;
+}
+.area-card img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  margin-bottom: 7px;
+}
+.area-card > span,
+.area-card > strong {
+  padding: 0 16px;
+}
+.area-card .kicker {
+  letter-spacing: 1.6px;
+}
+.area-card strong {
+  font-size: 25px;
+  letter-spacing: -0.5px;
+}
+.area-card .about {
+  flex: 1;
+  color: #d4e4ea;
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+.area-card .facts {
+  display: grid;
+  gap: 2px;
+  margin: 5px 0 0;
+  font-size: 13.5px;
+}
+.area-card .facts span + span {
+  border: 0;
+  padding: 0;
+  color: #9fc0cf;
+}
+.area-card:disabled {
+  cursor: default;
+  transform: none;
+}
+.area-card:disabled:not(.chosen) {
+  opacity: 0.45;
+}
+.area-card.chosen {
+  border-color: var(--gold);
+}
+.chooser .notice {
+  min-height: 1.6em;
+  font-size: 15px;
+  color: #ffc98d;
+}
+.chooser .foot {
+  display: block;
+  position: static;
+  line-height: 1.5;
+  font-size: 12px;
 }
 .overlay {
   background: #071d3261;

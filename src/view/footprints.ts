@@ -1,4 +1,5 @@
 import * as T from "three";
+import { areaInfo } from "../areas";
 import { center, inside, type Point, type Terrain } from "../sim/area";
 import type { Layers } from "./scenery";
 import { edgeKey, leanTo, subdivide } from "./volumes";
@@ -718,7 +719,7 @@ export function buildFootprints(
     flat: 0,
   };
   group.userData.details = details;
-  const alpine = data.area === "fassatal";
+  const alpine = !!areaInfo(data.area)?.alpineHouses;
   const materials = [
     masonry(),
     stucco(1, alpine ? 1 : 0),

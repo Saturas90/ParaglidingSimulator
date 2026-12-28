@@ -3,7 +3,15 @@ import { chromium } from "playwright";
 import { preview } from "vite";
 import { mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
-import { exercise, savedProgress, fassaFlight } from "./exercise.mjs";
+import {
+  chooseArea,
+  exercise,
+  savedProgress,
+  fassaFlight,
+  regionFlight,
+} from "./exercise.mjs";
+import bassano from "./bassano.json" with { type: "json" };
+import nebelhorn from "./nebelhorn.json" with { type: "json" };
 import { trainerStorage } from "./trainer-storage.mjs";
 import { routeStorage } from "./route-storage.mjs";
 import { halveResolution, limit, software } from "./limits.mjs";
@@ -49,12 +57,22 @@ try {
   }
   monitor(page);
   await page.goto(url);
+  await page.locator(".area-card").first().waitFor();
+  await page.screenshot({ path: "test-results/web-areas.png" });
+  // The start page has to stay light: neither the game nor area data.
+  assert(!resources.some((u) => /\/areas\/|\/game-/.test(u)));
+  await chooseArea(page, "monte-baldo", "Monte Baldo");
+  assert(resources.some((u) => u.includes("/game-")));
+  // The back button returns to the choice, forward to the same area.
+  await page.goBack();
+  await page.locator(".area-card").first().waitFor();
+  await page.goForward();
   await exercise(page, "web");
   if (software) await context.addInitScript(halveResolution);
   console.log(resources);
   assert(resources.every((u) => u.startsWith(url)));
   assert.deepEqual(
-    resources.filter((u) => u.endsWith(".bin")).sort(),
+    [...new Set(resources.filter((u) => u.endsWith(".bin")))].sort(),
     [
       "buildings.bin",
       "ortho.bin",
@@ -72,13 +90,15 @@ try {
   await page.reload();
   await savedProgress(page);
   await fassaFlight(page);
+  await regionFlight(page, bassano, "Bassano", "Tappeti", "web");
+  await regionFlight(page, nebelhorn, "Nebelhorn", "Probst", "web");
   // Corrupt only a copy of the test profile, with its own resource cache.
   const isolated = await browser.newPage({
     storageState: await context.storageState({ indexedDB: true }),
   });
   if (software) await isolated.addInitScript(halveResolution);
   monitor(isolated);
-  await isolated.goto(url);
+  await isolated.goto(url + "?area=monte-baldo");
   await savedProgress(isolated);
   await trainerStorage(isolated);
   await routeStorage(isolated);

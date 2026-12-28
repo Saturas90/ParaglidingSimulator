@@ -1,5 +1,6 @@
 import type { Layers } from "./scenery";
 import * as T from "three";
+import { areaInfo } from "../areas";
 import { atmosphere, type Atmosphere } from "./atmosphere";
 import { fieldMaterial, summerSky, terrainMaterial } from "./daylight";
 import { piers, type Site } from "./piers";
@@ -25,7 +26,7 @@ export function landscape(
   // Lets the renderer build the slowest program while the scenery is made.
   compile?: (material: T.Material) => void,
 ) {
-  if (world.area.id === "fassatal") air.alpineBase.value = 3800;
+  air.alpineBase.value = areaInfo(world.area.id)?.clouds ?? 0;
   const sky = summerSky(air);
   sky.renderOrder = 8;
   scene.add(sky);
@@ -96,12 +97,16 @@ export function landscape(
   );
   const field = new T.Mesh(grass, fieldMaterial(air, mat.uniforms.pilot));
   field.receiveShadow = true;
+  // Drawn after the ground and before its border and marks, which then only
+  // have to stand clear of the ground.
+  field.renderOrder = 1;
   scene.add(field);
   const edges = new T.LineLoop(
     new T.BufferGeometry().setFromPoints(points),
     new T.LineBasicMaterial({ color: 0xfffcd3 }),
   );
   edges.position.y = 0.067;
+  edges.renderOrder = 2;
   scene.add(edges);
   const c = center(polygon),
     target = xyz(c);
@@ -116,11 +121,12 @@ export function landscape(
       new T.MeshBasicMaterial({
         color,
         polygonOffset: true,
-        polygonOffsetUnits: -2,
+        polygonOffsetUnits: -12,
       }),
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.copy(target);
+    ring.renderOrder = 2;
     scene.add(ring);
   }
   for (const p of points) {

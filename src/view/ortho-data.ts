@@ -1,6 +1,7 @@
 import baldo from "../../tools/ortho.json";
 import fassa from "../../tools/fassa-ortho.json";
 import { contains, type Terrain } from "../sim/area";
+import { pinned, regionOf, sha256 } from "./regions";
 
 export type PhotoTile = {
   coverage: number[];
@@ -15,7 +16,12 @@ export type OrthoData = {
 }[] & { tiles?: PhotoTile[] };
 
 async function verifiedCopy(bytes: ArrayBuffer, terrain: Terrain) {
-  const manifest = terrain.area.id === fassa.area ? fassa : baldo;
+  const region = regionOf(terrain.area.id);
+  const manifest = region
+    ? pinned(region, "ortho")
+    : terrain.area.id === fassa.area
+      ? fassa
+      : baldo;
   if (bytes.byteLength !== manifest.bytes)
     throw Error("Unexpected ortho package length");
   const grid = terrain.grids.at(-1);
@@ -28,11 +34,7 @@ async function verifiedCopy(bytes: ArrayBuffer, terrain: Terrain) {
     throw Error("Ortho does not match terrain");
   // Hold a private snapshot across the digest and the asynchronous decodes.
   const copy = bytes.slice(0);
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", copy));
-  const hash = Array.from(digest, (n) => n.toString(16).padStart(2, "0")).join(
-    "",
-  );
-  if (hash !== manifest.packageSha256)
+  if ((await sha256(copy)) !== manifest.packageSha256)
     throw Error("Unexpected ortho package content");
   const view = new DataView(copy);
   let end = 0;

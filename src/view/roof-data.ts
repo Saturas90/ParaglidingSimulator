@@ -4,6 +4,7 @@ import partsManifest from "../../tools/parts.json";
 import pat from "../../tools/fassa-lidar.json";
 import type { BuildingData } from "./building-data";
 import type { BuildingPart } from "./part-data";
+import { regionOf } from "./regions";
 
 type RoofNode = [number, number, number];
 // East, north, perpendicular distance to the eave, all in metres.
@@ -59,6 +60,9 @@ export function readRoofs(
 ): Map<string, Roof> {
   if (buildings.area === pat.area)
     return decode(bytes, buildings.buildings, "osm", pat.layers.roofs.expected);
+  const region = regionOf(buildings.area);
+  if (region)
+    return decode(bytes, buildings.buildings, "osm", region.roofs.expected);
   valid(buildings.area === manifest.area);
   return decode(bytes, buildings.buildings, "ven", manifest.expected);
 }

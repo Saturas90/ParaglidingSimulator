@@ -1,15 +1,5 @@
 {
   "area": "Fluggebiet",
-  "fassa": {
-    "region": "Dolomiten",
-    "landing": "Landung üben · Ischia",
-    "towardsEast": "nach Osten",
-    "towardsWest": "nach Westen",
-    "valleyHelp": "Der Talwind folgt dem Fassatal. Links weht er westwärts, rechts ostwärts.",
-    "thermalTip": "Der erste Aufwind liegt vor dem Südoststart am Col Rodella. Fliege bei 1× etwa 25 Sekunden geradeaus, bis das Vario Steigen anzeigt, und halte dann E für einen Rechtskreis. Weitere Auslösestellen sind aus dem Gelände modelliert. Die Landewiese Ischia liegt bei Campitello.",
-    "buildings": "Grundrisse · JSON kopieren (ODbL 1.0)",
-    "volumes": "Höhen, Gebäudeteile und Dächer · JSON kopieren"
-  },
   "route": {
     "title": "Freier Streckenflug",
     "planner": "Strecke planen",
@@ -245,8 +235,9 @@
   },
   "visit": "Im Browser fliegen",
   "desktop": "Offline fliegen",
-  "solo": "Soloflug",
+  "region": "Soloflug",
   "landing": "Landung üben",
+  "exercise": "Landung üben",
   "landingWind": {
     "about": "Du startest 160 m über der Landewiese. Baue die Höhe ab und teile dir die Landung ein. Der Wind bleibt vom Start bis zur Landung gleich und weht entgegen der Landerichtung.",
     "random": "Zufällig",
@@ -330,6 +321,8 @@
   "calm": "Windstill",
   "caution": "Spiel • Keine Flugausbildung",
   "roadData": "Straßen und Wege · JSON kopieren (ODbL 1.0)",
+  "buildingData": "Grundrisse · JSON kopieren (ODbL 1.0)",
+  "volumeData": "Höhen, Gebäudeteile und Dächer · JSON kopieren",
   "sources": "Quellen & Lizenzen",
   "pause": "Pause",
   "restart": "Neu starten",
@@ -422,5 +415,45 @@
   "more": "Menü",
   "elevation": "Starthöhe",
   "digital": "Taste loslassen hält den Bremswert, beim Lago A öffnet die Bremse stattdessen. Umschalt dosiert feiner. Orange zeigt den Bremszug, Weiß die Reaktion der Kappe. Vollzug auf beiden Seiten kann beim Lago B, C und D zum Strömungsabriss führen. Pause oder Fokusverlust setzt die Eingaben zurück.",
-  "speedHint": "Für den langen Flug schaltet T zwischen 1×, 4×, 16× und 64× um."
+  "speedHint": "Für den langen Flug schaltet T zwischen 1×, 4×, 16× und 64× um.",
+  "chooser": {
+    "title": "Wo möchtest du fliegen?",
+    "intro": "Erst wenn du ein Fluggebiet wählst, werden Landschaft und Luftbilder geladen.",
+    "launch": "Start",
+    "size": "lädt etwa",
+    "loading": "Fluggebiet wird geladen …",
+    "failed": "Das Spiel konnte nicht geladen werden. Prüfe die Verbindung und wähle noch einmal.",
+    "change": "Fluggebiet wechseln",
+    "choose": "Fluggebiet wählen",
+    "credits": "Vorschaubilder aus dem Spiel mit Luftbildern von"
+  },
+  "areas": {
+    "monte-baldo": {
+      "region": "Gardasee",
+      "about": "Vom Grat hoch über dem See hinunter nach Malcesine."
+    },
+    "fassatal": {
+      "region": "Dolomiten",
+      "about": "Hohe Felswände und starke Thermik rund um Sella, Langkofel und Marmolata.",
+      "exercise": "Landung üben · Ischia",
+      "towardsNorth": "nach Osten",
+      "towardsSouth": "nach Westen",
+      "valleyHelp": "Der Talwind folgt dem Fassatal. Links weht er westwärts, rechts ostwärts.",
+      "thermalTip": "Der erste Aufwind liegt vor dem Südoststart am Col Rodella. Fliege bei 1× etwa 25 Sekunden geradeaus, bis das Vario Steigen anzeigt, und halte dann E für einen Rechtskreis. Weitere Auslösestellen sind aus dem Gelände modelliert. Die Landewiese Ischia liegt bei Campitello."
+    },
+    "bassano": {
+      "region": "Venezien",
+      "about": "Südhänge am Monte Grappa über der weiten Ebene, früh am Tag Thermik.",
+      "exercise": "Landung üben · Semonzo",
+      "valleyHelp": "Der Wind folgt dem Fuß des Monte Grappa. Links weht er südwärts aus den Tälern, rechts nordwärts aus der Ebene zum Berg. Tagsüber kommt er hier meist aus Süden.",
+      "thermalTip": "Der erste Aufwind steht vor dem Start Tappeti über dem Südhang. Fliege bei 1× etwa 20 Sekunden geradeaus, bis das Vario Steigen anzeigt, und halte dann E für einen Rechtskreis. Weitere Auslösestellen sind aus dem Gelände modelliert. Die Landewiese am Garden Relais liegt in Semonzo am Fuß des Berges."
+    },
+    "nebelhorn": {
+      "region": "Allgäuer Alpen",
+      "about": "Steile Grasberge über Oberstdorf und kräftige Thermik ab Mittag.",
+      "exercise": "Landung üben · Oybele",
+      "valleyHelp": "Der Talwind folgt dem Illertal. Links weht er südwärts taleinwärts, rechts nordwärts talauswärts. An sonnigen Nachmittagen kommt er in Oberstdorf aus Norden und kann kräftig werden.",
+      "thermalTip": "Der erste Aufwind steht über dem Hochtal zwischen Edmund-Probst-Haus und Seealpe. Fliege bei 1× etwa 25 Sekunden geradeaus, bis das Vario Steigen anzeigt, und halte dann E für einen Rechtskreis. Weitere Auslösestellen sind aus dem Gelände modelliert. Die Landewiese Oybele liegt am Ortsrand von Oberstdorf. Östlich und südlich davon steigt der Hang steil an, baue die Höhe deshalb nördlich oder knapp westlich der Wiese ab. In Wirklichkeit ist dort eine Rechtsvolte über die Festhalle vorgeschrieben."
+    }
+  }
 }

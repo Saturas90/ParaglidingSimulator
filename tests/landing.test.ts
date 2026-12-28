@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { area } from "../tools/areas";
+import { areas } from "../src/areas";
 import { landingWeather } from "../src/sim/air";
 import { center } from "../src/sim/area";
 import type { Wing } from "../src/sim/canopy";
@@ -13,8 +14,17 @@ const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 // Hold both brakes this far for the flare, short of the stall of each class.
 const flare = { A: 0.9, B: 0.77, C: 0.68, D: 0.58 };
 
-describe.each(["monte-baldo", "fassatal"])("landing at %s", async (name) => {
+describe.each(areas.map((a) => a.id))("landing at %s", async (name) => {
   const w = await area(name);
+  // The circuit goes round the side with level ground. In Oberstdorf the
+  // slope rises behind the festival hall right next to the meadow, so more
+  // room is left on the other side, best a little north of the spot.
+  // Height to spare for the last turn depends on where the circles end.
+  const [beside, over, entry, spare] =
+    name === "nebelhorn"
+      ? [-110, 40, -150, 8]
+      : [110, 0, 110, name === "bassano" ? 6 : 10];
+  const hand = Math.sign(beside);
   const spot = center(w.area.task.polygon);
   const { height: level } = w.surface(spot.x, spot.y);
   const final = w.area.scenarios.approach.heading * rad;
@@ -90,7 +100,6 @@ describe.each(["monte-baldo", "fassatal"])("landing at %s", async (name) => {
     ({ wind, wing }) => {
       const flight = begin(wind, wing);
       const strong = wind >= 20;
-      const beside = 110;
       let leg: "watch" | "lose" | "downwind" | "base" | "final" | "flare" =
         "watch";
       let side = 1,
@@ -121,19 +130,19 @@ describe.each(["monte-baldo", "fassatal"])("landing at %s", async (name) => {
           course = final + side * 80 * rad;
           if (height <= Math.hypot(ahead, right) / 8.6 + 4) leg = "final";
         } else if (leg === "lose") {
-          const near = Math.hypot(ahead, right - beside) < 35;
+          const near = Math.hypot(ahead - over, right - entry) < 35;
           course =
-            near || legs.has("circle") ? heading + 1.2 : towards(0, beside);
+            near || legs.has("circle") ? heading + 1.2 : towards(over, entry);
           if (near && !legs.has("circle")) legs.set("circle", height);
           if (legs.has("circle") && height < 78 && back < 0.5) leg = "downwind";
         } else if (leg === "downwind") {
           course = towards(-600, beside);
           // Turn in with just enough height for the base leg and the final.
-          if (ahead < -40 && height <= beside / 9 + (45 - ahead) / 8 + 10)
+          if (ahead < -40 && height <= 110 / 9 + (45 - ahead) / 8 + spare)
             leg = "base";
         } else if (leg === "base") {
-          course = final - Math.PI / 2;
-          if (right < 28) leg = "final";
+          course = final - (Math.PI / 2) * hand;
+          if (right * hand < 28) leg = "final";
         }
         if (leg === "final") {
           course = towards(Math.max(ahead + 45, 0), 0);
@@ -162,8 +171,13 @@ describe.each(["monte-baldo", "fassatal"])("landing at %s", async (name) => {
         };
       });
       expect(change).toBe(0);
-      expect(result.result).toBe("landed");
-      expect(result.offset).toBeLessThan(35);
+      const end = JSON.stringify({
+        legs: [...legs],
+        ...place(flight),
+        ...result,
+      });
+      expect(result.result, end).toBe("landed");
+      expect(result.offset, end).toBeLessThan(35);
       // The heights the help text gives as a guide. More wind leaves less
       // height once the wing has reached its place beside the field.
       if (wind > 14 || wing !== "B") return;

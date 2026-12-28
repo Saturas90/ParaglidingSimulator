@@ -5,6 +5,7 @@ import osm from "../../tools/fassa-osm.json";
 import pat from "../../tools/fassa-lidar.json";
 import type { Terrain } from "../sim/area";
 import type { BuildingData } from "./building-data";
+import { regionOf, type Region } from "./regions";
 
 const fassa = { ...pat, ...pat.layers.profiles };
 function schema(
@@ -52,6 +53,8 @@ export function readProfiles(
   world: Terrain,
   buildings: BuildingData,
 ): ProfileData {
+  const region = regionOf(world.area.id);
+  if (region) return readRegion(bytes, region, buildings);
   const alpine = world.area.id === pat.area;
   requireValid(
     bytes.byteLength > 0 &&
@@ -90,4 +93,35 @@ export function readProfiles(
   for (const { id, cm } of manifest.checks)
     requireValid(profiles.get(id)?.height === cm / 100);
   return { profiles, underground: new Set(excluded.underground) };
+}
+
+// Eaves of the houses that a second survey covers. The others are estimated.
+function readRegion(
+  bytes: ArrayBuffer,
+  { area, sources, profiles: manifest, ...region }: Region,
+  buildings: BuildingData,
+): ProfileData {
+  requireValid(!!manifest && bytes.byteLength === manifest.bytes);
+  const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  const data = JSON.parse(text);
+  requireValid(
+    data.schema === 1 &&
+      data.area === area &&
+      buildings.area === area &&
+      data.buildingsSha256 === region.buildings.packageSha256 &&
+      JSON.stringify(data.source) === JSON.stringify(sources.profiles) &&
+      Array.isArray(data.eavesCm) &&
+      data.eavesCm.length === manifest.expected.profiles,
+  );
+  const remaining = new Set(buildings.buildings.map((b) => b.id));
+  const profiles: ProfileData["profiles"] = new Map();
+  for (const row of data.eavesCm) {
+    requireValid(Array.isArray(row) && row.length === 2);
+    const [id, cm] = row;
+    requireValid(
+      remaining.delete(id) && Number.isInteger(cm) && cm > 0 && cm <= 10000,
+    );
+    profiles.set(id, { height: cm / 100 });
+  }
+  return { profiles, underground: new Set() };
 }

@@ -1,0 +1,1040 @@
+{
+ "area": "bassano",
+ "origin": {
+  "lat": 45.8064165,
+  "lon": 11.7853619
+ },
+ "coverage": [
+  -13500,
+  -5400,
+  15300,
+  12600
+ ],
+ "sources": {
+  "map": {
+   "title": "© OpenStreetMap contributors",
+   "url": "https://www.openstreetmap.org/copyright",
+   "license": "ODbL 1.0",
+   "licenseText": "https://opendatacommons.org/licenses/odbl/1-0/",
+   "notice": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+   "version": "2026-12-01T00:00:00Z"
+  },
+  "canopy": {
+   "title": "Meta and World Resources Institute – High Resolution Canopy Height Maps v2",
+   "version": "2026 – accessed 28 December 2026",
+   "url": "https://registry.opendata.aws/dataforgood-fb-forestsv2/",
+   "license": "CC BY 4.0",
+   "licenseText": "https://creativecommons.org/licenses/by/4.0/",
+   "imagery": "Source imagery for CHM © 2016 Vantor"
+  },
+  "imagery": {
+   "title": "Agenzia per le Erogazioni in Agricoltura (AGEA) – Ortofoto AgEA 2024 and 2023 RGB",
+   "version": "2024 / 2023",
+   "url": "https://geoportale.agea.gov.it/",
+   "license": "CC BY 4.0",
+   "licenseText": "https://creativecommons.org/licenses/by/4.0/"
+  }
+ },
+ "terrain": {
+  "inputs": {
+   "files": 2,
+   "sha256": "6350072261d6e615e22130be32894fff7f8a02607c779a2193a36b86579aa92e"
+  },
+  "files": {
+   "terrain-5.bin": "dd85195bcabde23ac372ed4aca291022cfa2f2acec609c190aebdb79ccb07472",
+   "terrain-30.bin": "bb7095d669eca80c080d360729b0f6148a33952c743f3792d2c7fed9184bf2c1",
+   "terrain-90.bin": "6e52d35dfe17d70635fdb348281d4e6be95d5b824d59594f80af808e90b78f69"
+  }
+ },
+ "buildings": {
+  "bytes": 1262483,
+  "packageSha256": "16db6ab4449f4096cf909bf1922c1ef53cb9920c6515afea2bab897684e87f2b",
+  "expected": {
+   "features": 11948,
+   "outside": 4032,
+   "boundary": 76,
+   "invalid": 3,
+   "buildings": 7837,
+   "holes": 0,
+   "vertices": 53098
+  },
+  "checks": [
+   {
+    "id": "osm-1083992221-1",
+    "lat": 45.8110127,
+    "lon": 11.7656435
+   },
+   {
+    "id": "osm-149753772-1",
+    "lat": 45.8122863,
+    "lon": 11.7724943
+   },
+   {
+    "id": "osm-975464790-1",
+    "lat": 45.795659,
+    "lon": 11.8074937
+   }
+  ],
+  "displayOmissions": {
+   "flight": [],
+   "water": []
+  },
+  "inputs": {
+   "files": 1,
+   "sha256": "c702c4458118b0d013255d3af5f6d90b0a447377fd1fc7cfacd3f5b8ad042ba9"
+  }
+ },
+ "roads": {
+  "bytes": 479580,
+  "packageSha256": "1b7caf92d8279a58770a58793400d54d62c521e92a1fd55d99ee4519fa9d8340",
+  "expected": {
+   "ways": 2839,
+   "areas": 1,
+   "restricted": 131,
+   "outside": 1017,
+   "clipped": 114,
+   "roads": 1696,
+   "vertices": 17627,
+   "metres": 344807,
+   "taggedWidths": 56,
+   "bridges": 35,
+   "tunnels": 3,
+   "main": 178,
+   "local": 925,
+   "service": 327,
+   "track": 119,
+   "path": 143,
+   "steps": 4
+  },
+  "checks": [
+   {
+    "id": "osm-20666589-1",
+    "lat": 45.830535,
+    "lon": 11.8382245
+   },
+   {
+    "id": "osm-239927811-1",
+    "lat": 45.8053189,
+    "lon": 11.7727902
+   },
+   {
+    "id": "osm-1565282856-1",
+    "lat": 45.8114036,
+    "lon": 11.7888253
+   }
+  ]
+ },
+ "roofs": {
+  "bytes": 714512,
+  "packageSha256": "a260feb78bf5d9a4eb734807f5787eb81b91eca588fc9511f37de39fbcea0ca4",
+  "expected": {
+   "roofs": 7837,
+   "courtyards": 0,
+   "faces": 53098,
+   "nodes": 37419,
+   "bytes": 714512
+  }
+ },
+ "ortho": {
+  "bytes": 32044144,
+  "packageSha256": "4746139c85ce78bf7236e939980624f5248371f36b0599be8fdaa081011b98aa",
+  "layers": [
+   {
+    "name": "west",
+    "coverage": [
+     -14100,
+     -6000,
+     2092.0,
+     13184.0
+    ],
+    "width": 2944,
+    "height": 3488,
+    "step": 5.5,
+    "offset": 0,
+    "bytes": 3470448
+   },
+   {
+    "name": "east",
+    "coverage": [
+     -292,
+     -6000,
+     15900.0,
+     13184.0
+    ],
+    "width": 2944,
+    "height": 3488,
+    "step": 5.5,
+    "offset": 3470448,
+    "bytes": 3491936
+   },
+   {
+    "name": "slope",
+    "coverage": [
+     -2430,
+     -800,
+     955.6,
+     2585.6
+    ],
+    "width": 2944,
+    "height": 2944,
+    "step": 1.15,
+    "offset": 6962384,
+    "bytes": 2246498
+   },
+   {
+    "name": "landing",
+    "coverage": [
+     -353.28,
+     -353.28,
+     353.28,
+     353.28
+    ],
+    "width": 1536,
+    "height": 1536,
+    "step": 0.46,
+    "offset": 9208882,
+    "bytes": 356366
+   },
+   {
+    "name": "launch",
+    "coverage": [
+     -1632.88,
+     1539.62,
+     -926.32,
+     2246.18
+    ],
+    "width": 1536,
+    "height": 1536,
+    "step": 0.46,
+    "offset": 9565248,
+    "bytes": 515978
+   },
+   {
+    "name": "ground-0-0",
+    "coverage": [
+     -12511.2,
+     -5376.0,
+     -9343.2,
+     -2208.0
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 10081226,
+    "bytes": 416946
+   },
+   {
+    "name": "ground-1-0",
+    "coverage": [
+     -9554.4,
+     -5376.0,
+     -6386.4,
+     -2208.0
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 10498172,
+    "bytes": 393836
+   },
+   {
+    "name": "ground-2-0",
+    "coverage": [
+     -6597.6,
+     -5376.0,
+     -3429.6,
+     -2208.0
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 10892008,
+    "bytes": 475906
+   },
+   {
+    "name": "ground-3-0",
+    "coverage": [
+     -3640.8,
+     -5376.0,
+     -472.8,
+     -2208.0
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 11367914,
+    "bytes": 497496
+   },
+   {
+    "name": "ground-4-0",
+    "coverage": [
+     -684.0,
+     -5376.0,
+     2484.0,
+     -2208.0
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 11865410,
+    "bytes": 380164
+   },
+   {
+    "name": "ground-5-0",
+    "coverage": [
+     2272.8,
+     -5376.0,
+     5440.8,
+     -2208.0
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 12245574,
+    "bytes": 366102
+   },
+   {
+    "name": "ground-6-0",
+    "coverage": [
+     5229.6,
+     -5376.0,
+     8397.6,
+     -2208.0
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 12611676,
+    "bytes": 320692
+   },
+   {
+    "name": "ground-7-0",
+    "coverage": [
+     8186.4,
+     -5376.0,
+     11354.4,
+     -2208.0
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 12932368,
+    "bytes": 295892
+   },
+   {
+    "name": "ground-8-0",
+    "coverage": [
+     11143.2,
+     -5376.0,
+     14311.2,
+     -2208.0
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 13228260,
+    "bytes": 274112
+   },
+   {
+    "name": "ground-0-1",
+    "coverage": [
+     -12511.2,
+     -2419.2,
+     -9343.2,
+     748.8
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 13502372,
+    "bytes": 427914
+   },
+   {
+    "name": "ground-1-1",
+    "coverage": [
+     -9554.4,
+     -2419.2,
+     -6386.4,
+     748.8
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 13930286,
+    "bytes": 427108
+   },
+   {
+    "name": "ground-2-1",
+    "coverage": [
+     -6597.6,
+     -2419.2,
+     -3429.6,
+     748.8
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 14357394,
+    "bytes": 435630
+   },
+   {
+    "name": "ground-3-1",
+    "coverage": [
+     -3640.8,
+     -2419.2,
+     -472.8,
+     748.8
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 14793024,
+    "bytes": 434502
+   },
+   {
+    "name": "ground-4-1",
+    "coverage": [
+     -684.0,
+     -2419.2,
+     2484.0,
+     748.8
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 15227526,
+    "bytes": 420980
+   },
+   {
+    "name": "ground-5-1",
+    "coverage": [
+     2272.8,
+     -2419.2,
+     5440.8,
+     748.8
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 15648506,
+    "bytes": 401100
+   },
+   {
+    "name": "ground-6-1",
+    "coverage": [
+     5229.6,
+     -2419.2,
+     8397.6,
+     748.8
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 16049606,
+    "bytes": 447762
+   },
+   {
+    "name": "ground-7-1",
+    "coverage": [
+     8186.4,
+     -2419.2,
+     11354.4,
+     748.8
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 16497368,
+    "bytes": 464898
+   },
+   {
+    "name": "ground-8-1",
+    "coverage": [
+     11143.2,
+     -2419.2,
+     14311.2,
+     748.8
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 16962266,
+    "bytes": 405744
+   },
+   {
+    "name": "ground-0-2",
+    "coverage": [
+     -12511.2,
+     537.6,
+     -9343.2,
+     3705.6
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 17368010,
+    "bytes": 444016
+   },
+   {
+    "name": "ground-1-2",
+    "coverage": [
+     -9554.4,
+     537.6,
+     -6386.4,
+     3705.6
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 17812026,
+    "bytes": 399864
+   },
+   {
+    "name": "ground-2-2",
+    "coverage": [
+     -6597.6,
+     537.6,
+     -3429.6,
+     3705.6
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 18211890,
+    "bytes": 407188
+   },
+   {
+    "name": "ground-3-2",
+    "coverage": [
+     -3640.8,
+     537.6,
+     -472.8,
+     3705.6
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 18619078,
+    "bytes": 410952
+   },
+   {
+    "name": "ground-4-2",
+    "coverage": [
+     -684.0,
+     537.6,
+     2484.0,
+     3705.6
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 19030030,
+    "bytes": 427472
+   },
+   {
+    "name": "ground-5-2",
+    "coverage": [
+     2272.8,
+     537.6,
+     5440.8,
+     3705.6
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 19457502,
+    "bytes": 387882
+   },
+   {
+    "name": "ground-6-2",
+    "coverage": [
+     5229.6,
+     537.6,
+     8397.6,
+     3705.6
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 19845384,
+    "bytes": 367862
+   },
+   {
+    "name": "ground-7-2",
+    "coverage": [
+     8186.4,
+     537.6,
+     11354.4,
+     3705.6
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 20213246,
+    "bytes": 387294
+   },
+   {
+    "name": "ground-8-2",
+    "coverage": [
+     11143.2,
+     537.6,
+     14311.2,
+     3705.6
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 20600540,
+    "bytes": 423534
+   },
+   {
+    "name": "ground-0-3",
+    "coverage": [
+     -12511.2,
+     3494.4,
+     -9343.2,
+     6662.4
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 21024074,
+    "bytes": 414778
+   },
+   {
+    "name": "ground-1-3",
+    "coverage": [
+     -9554.4,
+     3494.4,
+     -6386.4,
+     6662.4
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 21438852,
+    "bytes": 354542
+   },
+   {
+    "name": "ground-2-3",
+    "coverage": [
+     -6597.6,
+     3494.4,
+     -3429.6,
+     6662.4
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 21793394,
+    "bytes": 415760
+   },
+   {
+    "name": "ground-3-3",
+    "coverage": [
+     -3640.8,
+     3494.4,
+     -472.8,
+     6662.4
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 22209154,
+    "bytes": 419068
+   },
+   {
+    "name": "ground-4-3",
+    "coverage": [
+     -684.0,
+     3494.4,
+     2484.0,
+     6662.4
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 22628222,
+    "bytes": 428276
+   },
+   {
+    "name": "ground-5-3",
+    "coverage": [
+     2272.8,
+     3494.4,
+     5440.8,
+     6662.4
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 23056498,
+    "bytes": 431154
+   },
+   {
+    "name": "ground-6-3",
+    "coverage": [
+     5229.6,
+     3494.4,
+     8397.6,
+     6662.4
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 23487652,
+    "bytes": 414820
+   },
+   {
+    "name": "ground-7-3",
+    "coverage": [
+     8186.4,
+     3494.4,
+     11354.4,
+     6662.4
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 23902472,
+    "bytes": 389464
+   },
+   {
+    "name": "ground-8-3",
+    "coverage": [
+     11143.2,
+     3494.4,
+     14311.2,
+     6662.4
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 24291936,
+    "bytes": 382270
+   },
+   {
+    "name": "ground-0-4",
+    "coverage": [
+     -12511.2,
+     6451.2,
+     -9343.2,
+     9619.2
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 24674206,
+    "bytes": 394014
+   },
+   {
+    "name": "ground-1-4",
+    "coverage": [
+     -9554.4,
+     6451.2,
+     -6386.4,
+     9619.2
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 25068220,
+    "bytes": 243426
+   },
+   {
+    "name": "ground-2-4",
+    "coverage": [
+     -6597.6,
+     6451.2,
+     -3429.6,
+     9619.2
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 25311646,
+    "bytes": 428760
+   },
+   {
+    "name": "ground-3-4",
+    "coverage": [
+     -3640.8,
+     6451.2,
+     -472.8,
+     9619.2
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 25740406,
+    "bytes": 402032
+   },
+   {
+    "name": "ground-4-4",
+    "coverage": [
+     -684.0,
+     6451.2,
+     2484.0,
+     9619.2
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 26142438,
+    "bytes": 442046
+   },
+   {
+    "name": "ground-5-4",
+    "coverage": [
+     2272.8,
+     6451.2,
+     5440.8,
+     9619.2
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 26584484,
+    "bytes": 410760
+   },
+   {
+    "name": "ground-6-4",
+    "coverage": [
+     5229.6,
+     6451.2,
+     8397.6,
+     9619.2
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 26995244,
+    "bytes": 424986
+   },
+   {
+    "name": "ground-7-4",
+    "coverage": [
+     8186.4,
+     6451.2,
+     11354.4,
+     9619.2
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 27420230,
+    "bytes": 424540
+   },
+   {
+    "name": "ground-8-4",
+    "coverage": [
+     11143.2,
+     6451.2,
+     14311.2,
+     9619.2
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 27844770,
+    "bytes": 392332
+   },
+   {
+    "name": "ground-0-5",
+    "coverage": [
+     -12511.2,
+     9408.0,
+     -9343.2,
+     12576.0
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 28237102,
+    "bytes": 453140
+   },
+   {
+    "name": "ground-1-5",
+    "coverage": [
+     -9554.4,
+     9408.0,
+     -6386.4,
+     12576.0
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 28690242,
+    "bytes": 391740
+   },
+   {
+    "name": "ground-2-5",
+    "coverage": [
+     -6597.6,
+     9408.0,
+     -3429.6,
+     12576.0
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 29081982,
+    "bytes": 318376
+   },
+   {
+    "name": "ground-3-5",
+    "coverage": [
+     -3640.8,
+     9408.0,
+     -472.8,
+     12576.0
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 29400358,
+    "bytes": 446842
+   },
+   {
+    "name": "ground-4-5",
+    "coverage": [
+     -684.0,
+     9408.0,
+     2484.0,
+     12576.0
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 29847200,
+    "bytes": 496234
+   },
+   {
+    "name": "ground-5-5",
+    "coverage": [
+     2272.8,
+     9408.0,
+     5440.8,
+     12576.0
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 30343434,
+    "bytes": 399994
+   },
+   {
+    "name": "ground-6-5",
+    "coverage": [
+     5229.6,
+     9408.0,
+     8397.6,
+     12576.0
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 30743428,
+    "bytes": 445278
+   },
+   {
+    "name": "ground-7-5",
+    "coverage": [
+     8186.4,
+     9408.0,
+     11354.4,
+     12576.0
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 31188706,
+    "bytes": 436902
+   },
+   {
+    "name": "ground-8-5",
+    "coverage": [
+     11143.2,
+     9408.0,
+     14311.2,
+     12576.0
+    ],
+    "width": 1440,
+    "height": 1440,
+    "step": 2.2,
+    "tile": true,
+    "offset": 31625608,
+    "bytes": 418536
+   }
+  ],
+  "inputs": {
+   "files": 3981,
+   "sha256": "0ffcca454c0ccaf0f742dbf27232b0f0e21febb23454c946dd832bd21c545385"
+  }
+ },
+ "vegetation": {
+  "bytes": 3984753,
+  "packageSha256": "f5d6d11a6b80298665d6ba7886fce257da70006246d3dc57f732430d6a5a7d65",
+  "expected": {
+   "trees": 233051,
+   "parcels": 8570
+  },
+  "inputs": {
+   "files": 4,
+   "sha256": "88ad3ab5fd9abcd343d9f5c60ebd108408b52b3bd06fa402296340acd4cbe4d3"
+  }
+ }
+}

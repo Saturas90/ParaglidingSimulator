@@ -3,8 +3,13 @@ import baldo from "../../tools/buildings.json";
 import osm from "../../tools/fassa-osm.json";
 import { contains, inside, type Point, type Terrain } from "../sim/area";
 import { project } from "../sim/geo";
+import { pinned, regionOf, type Region } from "./regions";
 
 const fassa = { ...osm, ...osm.buildings };
+const surveyed = (region: Region) => ({
+  ...pinned(region, "buildings"),
+  source: region.sources.map,
+});
 
 function omissionIds(ids: string[]) {
   return z.custom<string[]>(
@@ -14,7 +19,9 @@ function omissionIds(ids: string[]) {
       ids.every((id, i) => items[i] === id),
   );
 }
-function schemas(manifest: typeof baldo | typeof fassa) {
+function schemas(
+  manifest: typeof baldo | typeof fassa | ReturnType<typeof surveyed>,
+) {
   const { area, origin, source, coverage, expected } = manifest;
   const [west, south, east, north] = coverage;
   const header = z.strictObject({
@@ -61,9 +68,9 @@ function schemas(manifest: typeof baldo | typeof fassa) {
     id: z
       .string()
       .regex(
-        area === fassa.area
-          ? /^osm-[1-9][0-9]{0,9}-1$/
-          : /^ven-[1-9][0-9]{0,8}-[1-9][0-9]{0,2}$/,
+        area === baldo.area
+          ? /^ven-[1-9][0-9]{0,8}-[1-9][0-9]{0,2}$/
+          : /^osm-[1-9][0-9]{0,9}-1$/,
       ),
     rings: z.unknown(),
   });
@@ -181,9 +188,16 @@ export function readBuildings(
   bytes: ArrayBuffer,
   world: Terrain,
 ): BuildingData {
-  requireValid(bytes.byteLength > 0 && bytes.byteLength <= 1024 * 1024);
-  const { header, feature, manifest } =
-    world.area.id === fassa.area ? fassaSchemas : baldoSchemas;
+  const region = regionOf(world.area.id);
+  requireValid(
+    bytes.byteLength > 0 &&
+      bytes.byteLength <= (region?.buildings.bytes ?? 1024 * 1024),
+  );
+  const { header, feature, manifest } = region
+    ? schemas(surveyed(region))
+    : world.area.id === fassa.area
+      ? fassaSchemas
+      : baldoSchemas;
   const { origin, coverage } = manifest;
   const [west, south, east, north] = coverage;
   const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);

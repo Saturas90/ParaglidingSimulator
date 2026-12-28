@@ -97,7 +97,8 @@ def generate(layer):
         rings = building["rings"]
         nodes, planes = roof(rings)
         prefix, feature, part = building["id"].split("-")
-        namespace = "osm" if layer.get("area") == "fassatal" else "ven"
+        # Only the first area takes its outlines from the regional survey.
+        namespace = "ven" if layer.get("area", "monte-baldo") == "monte-baldo" else "osm"
         if prefix != ("vol" if parts else namespace):
             raise ValueError("Unexpected roof namespace")
         # Records follow the source order. Eaves are implicit in the rings.

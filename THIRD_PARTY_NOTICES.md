@@ -1,5 +1,23 @@
 # ParaglidingSimulator · Credits
 
+Bassano orthophotos · Agenzia per le Erogazioni in Agricoltura (AGEA) · Ortofoto AgEA 2024 and Ortofoto AgEA 2023, metadata linked below for Fassatal · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The 2023 imagery supplements transparent parts of the 2024 imagery. The imagery was cropped, reprojected, bilinearly resampled, adjusted to reduce capture shadows and encoded as WebP with edge masks. Project code is excluded from this data license.
+
+Bassano relief · INGV TINITALY 1.1 tiles w50565_s10 and w50570_s10 · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The 10 m data were resampled and the landing field levelled for the game. The TINITALY citations below also apply. Project code is excluded from this data license.
+
+Nebelhorn relief, orthophotos and building heights · Bayerische Vermessungsverwaltung – [www.geodaten.bayern.de](https://geodaten.bayern.de/opengeodata/) · DGM1, DOP and LoD2 · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The terrain was averaged and resampled and the landing field levelled for the game. The imagery was cropped, reprojected, resampled, recoloured above 1,250 m where it shows spring snow, adjusted to reduce capture shadows and encoded as WebP with edge masks. Eaves heights were derived from the building model for display. Project code is excluded from this data license.
+
+Nebelhorn relief in Austria · BEV – Bundesamt für Eich- und Vermessungswesen · ALS DTM, reference date 15 September 2025 · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The data were resampled for the game. Project code is excluded from this data license.
+
+Nebelhorn orthophotos in Austria · Datenquelle: [basemap.at](https://basemap.at/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped, reprojected, resampled and recoloured like the Bavarian imagery. Project code is excluded from this data license.
+
+Nebelhorn summer colours · EOxCloudless [https://cloudless.eox.at](https://cloudless.eox.at) by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2017) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The mosaic was cropped, resampled, toned and blended with the orthophotos on the mountains. Project code is excluded from this data license.
+
+Bassano and Nebelhorn canopy heights · World Resources Institute and Meta · [High Resolution Canopy Height Maps v2](https://registry.opendata.aws/dataforgood-fb-forestsv2/), accessed 28 December 2026 · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source imagery for CHM © 2016 Vantor. The satellite-based estimates were resampled and filtered to derive vegetation for display. Project code is excluded from this data license.
+
+Bassano and Nebelhorn roads and buildings · © OpenStreetMap contributors · https://www.openstreetmap.org/copyright · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The data included in this document is from www.openstreetmap.org. The data is made available under ODbL. The derived databases were transformed and simplified for display. Complete editable UTF-8 JSON copies are available offline under **Sources & licenses** and in `roads.bin` and `buildings.bin` of `public/areas/bassano` and `public/areas/nebelhorn`. The generated roofs and, at the Nebelhorn, the building profiles are also available there as editable JSON with their source attributions. Provide the complete editable derived databases when distributing them as required by ODbL §4.6. Project code is excluded from this data license.
+
+The preview pictures on the start page are screenshots of the game and contain the imagery named here for their area.
+
 Fassatal orthophotos · Agenzia per le Erogazioni in Agricoltura (AGEA) · [Ortofoto AgEA 2024](https://geodati.gov.it/geoportal-catalog/rest/metadata/item/agea%3AOI%3AORTOIMMAGINI%3Am005%2B-%2B%2B-%2B2026-09-25%2B13%3A30%3A51/html) and [Ortofoto AgEA 2023](https://geodati.gov.it/geoportale/visualizzazione-metadati/scheda-metadati?metadataid=agea%3AOI%3AORTOIMMAGINI%3Am004+-++-+2026-09-25+13%3A18%3A27) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The 2023 imagery supplements transparent parts of the 2024 imagery. The imagery was cropped, reprojected, bilinearly resampled, adjusted to reduce capture shadows and encoded as WebP with edge masks. Game lighting changes its appearance. Project code is excluded from this data license.
 
 Fassatal relief · INGV TINITALY 1.1 tiles w51065_s10, w51070_s10, w51565_s10 and w51570_s10 · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The 10 m data were resampled and the landing field levelled for the game. The TINITALY citations below also apply. Project code is excluded from this data license.

@@ -15,7 +15,15 @@ import {
   rename,
 } from "node:fs/promises";
 import assert from "node:assert/strict";
-import { exercise, savedProgress, fassaFlight } from "./exercise.mjs";
+import {
+  chooseArea,
+  exercise,
+  savedProgress,
+  fassaFlight,
+  regionFlight,
+} from "./exercise.mjs";
+import bassano from "./bassano.json" with { type: "json" };
+import nebelhorn from "./nebelhorn.json" with { type: "json" };
 
 // Complementary test on a development host. CDP and a rejecting proxy
 // cannot establish a disconnected, clean Windows installation.
@@ -118,8 +126,8 @@ async function launch(folder) {
     page.on("response", (r) => console.log(r.status(), r.url()));
     page.on("requestfailed", (r) => errors.push(r.url()));
     await context.setOffline(true);
+    await chooseArea(page, "monte-baldo", "Monte Baldo");
     await page.locator('[data-action="flight"]').waitFor({ timeout: 15000 });
-    await page.getByRole("heading", { name: "Monte Baldo" }).waitFor();
     const lang = await page.locator("html").getAttribute("lang");
     assert.equal(lang, folder === "first" ? "de" : "en");
     console.log("First navigation", folder, page.url(), lang);
@@ -163,7 +171,11 @@ async function launch(folder) {
         "vegetation.bin",
       ].map((name) => "/areas/monte-baldo/" + name),
     );
-    if (folder === "first") await fassaFlight(page);
+    if (folder === "first") {
+      await fassaFlight(page);
+      await regionFlight(page, bassano, "Bassano", "Tappeti", "desktop");
+      await regionFlight(page, nebelhorn, "Nebelhorn", "Probst", "desktop");
+    }
     assert.deepEqual(errors, []);
   } finally {
     await page.close();

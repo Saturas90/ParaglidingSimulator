@@ -4,11 +4,12 @@ const { extname, join } = require("node:path");
 const scheme = "paragliding";
 const baseURL = `${scheme}://game/`;
 const asset =
-  /^(?:index\.html|assets\/[A-Za-z0-9_-]+\.(?:js|css)|areas\/[a-z0-9-]+\/(?:area\.json|[a-z0-9-]+\.bin))$/;
+  /^(?:index\.html|assets\/[A-Za-z0-9_-]+\.(?:js|css|webp)|areas\/[a-z0-9-]+\/(?:area\.json|[a-z0-9-]+\.bin))$/;
 const types = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".webp": "image/webp",
   ".json": "application/json",
   ".bin": "application/octet-stream",
 };

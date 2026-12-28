@@ -88,7 +88,7 @@ export class Planner {
   private readonly world;
   constructor({ world, state }: Flight) {
     this.world = world;
-    this.areaName = world.area.id === "fassatal" ? "Fassatal" : "Monte Baldo";
+    this.areaName = world.area.name;
     this.drafts = {
       free: preset("free", world.area),
       open: preset("open", world.area),
