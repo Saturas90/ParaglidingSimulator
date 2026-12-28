@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { area } from "../tools/areas";
 import { Flight, KeyboardFlight } from "../src/sim/session";
-import { areaWeather } from "../src/sim/air";
+import { bubbleWeather } from "../src/sim/air";
 import {
   centering,
   evaluateCentering,
@@ -12,11 +12,11 @@ import { hz } from "../src/sim/input";
 
 const baldo = await area("monte-baldo");
 const attempt = () =>
-  new Flight(baldo, "flight", areaWeather(baldo, centering.wind));
+  new Flight(baldo, "flight", bubbleWeather(baldo, centering.wind));
 
 it("preserves the original standard exercise and varies width, pulse and drift across levels", () => {
   const standard = trainerWeather(baldo, "standard");
-  expect(standard).toEqual(areaWeather(baldo, centering.wind));
+  expect(standard).toEqual(bubbleWeather(baldo, centering.wind));
   // Follow the centre of one released bubble through half a pulse cycle.
   // At this altitude range, neither the ground nor the upper fade masks it.
   function cut(weather: typeof standard, age: number) {

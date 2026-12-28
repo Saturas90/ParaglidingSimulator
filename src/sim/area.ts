@@ -47,6 +47,29 @@ export const schema = ref.extend({
   heightOffset: z.int().min(-1000).max(9000).optional(),
   thermals: z.array(point).min(1).max(256).optional(),
   valleyAxis: z.enum(["east", "north"]).optional(),
+  // Triggers of the sustained thermals with their lift in m/s at the best
+  // time of day, and the height the lift reaches by local clock time.
+  day: z
+    .object({
+      // Usual start of a flight in local clock time.
+      hour: z.number().min(8).max(20),
+      tops: z
+        .array(z.tuple([z.number().min(0).max(24), z.number()]))
+        .min(1)
+        .max(24)
+        .refine((tops) => tops.every(([h], i) => !i || h > tops[i - 1][0])),
+      triggers: z
+        .array(
+          z.object({
+            name: label.optional(),
+            at: point,
+            strength: z.number().min(0.5).max(6),
+          }),
+        )
+        .min(1)
+        .max(256),
+    })
+    .optional(),
   water: z.array(z.object({ polygon, level: z.number() })),
   task: ref.extend({ polygon }),
   scenarios: z.object({ flight: start, approach: start }),
@@ -240,7 +263,10 @@ export async function loadArea(
       }
   }
   const world = new Terrain(area, grids);
-  for (const p of area.thermals ?? [])
+  for (const p of [
+    ...(area.thermals ?? []),
+    ...(area.day?.triggers.map(({ at }) => at) ?? []),
+  ])
     if (!contains(grids.at(-1)!, ...p) || world.surface(...p).water)
       throw Error("Thermal source outside land");
   for (const s of Object.values(area.scenarios)) {

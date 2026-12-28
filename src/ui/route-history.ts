@@ -7,8 +7,10 @@ import {
   planIssue,
   planSchema,
   routePoints,
+  isScored,
   type RouteResult,
 } from "../sim/route";
+import { xcKinds, xcPoints } from "../sim/xc-score";
 
 const limit = 30;
 const result = z.strictObject({
@@ -20,6 +22,14 @@ const result = z.strictObject({
     .number()
     .min(0.5)
     .refine((t) => Number.isInteger(t * 2))
+    .nullable(),
+  score: z
+    .strictObject({
+      kind: z.enum(xcKinds),
+      metres: z.int().positive(),
+      points: z.number().positive(),
+    })
+    .refine(({ kind, metres, points }) => points === xcPoints(kind, metres))
     .nullable(),
 });
 const incoming = result.strip();
@@ -46,10 +56,13 @@ function stored(value: unknown) {
 }
 
 function valid(world: Terrain, attempt: RouteResult) {
-  const { plan, outcome, reached, entry, elapsed } = attempt;
+  const { plan, outcome, reached, entry, elapsed, score } = attempt;
   if (planIssue(world, plan)) return false;
+  // No wing covers more than 40 m of ground in a second.
+  if (score && (!isScored(plan) || score.metres > 40 * elapsed)) return false;
   const total = routePoints(plan).length;
-  if (reached > total || (outcome === "success") !== (reached === total))
+  if (plan.kind === "free" ? reached > 0 : reached > total) return false;
+  if ((outcome === "success") !== (total > 0 && reached === total))
     return false;
   if ((entry !== null) !== (plan.kind === "triangle" && reached > 0))
     return false;
@@ -63,6 +76,7 @@ function valid(world: Terrain, attempt: RouteResult) {
     case "timeout":
       return elapsed === end;
     case "outside":
+    case "ended":
       return elapsed > earliest && Math.round(elapsed * hz) / hz === elapsed;
     case "contact":
       return true;

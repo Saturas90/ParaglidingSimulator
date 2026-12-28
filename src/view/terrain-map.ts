@@ -1,5 +1,6 @@
 import { contains, type Terrain } from "../sim/area";
 import type { Frame } from "../sim/session";
+import { columnLift, depth } from "../sim/thermal-day";
 import { rimRatio, thermalVelocity } from "../sim/thermals";
 
 // Each view has its own moving window. Height and air are sampled on the
@@ -13,7 +14,10 @@ export function terrainMap(w: Terrain, relief = false) {
   overlay.width = overlay.height = map.width;
   const weather = overlay.getContext("2d")!;
   const pixels = weather.createImageData(map.width, map.height);
-  const lift = new Float32Array(heights.length);
+  const lift = new Float32Array(heights.length),
+    sink = new Float32Array(heights.length),
+    outline = new Uint8Array(heights.length);
+  let painted = { x: NaN, y: 0, zoom: 0, time: 0 };
   let ox = Infinity,
     oy = 0,
     zoom = 0;
@@ -69,13 +73,23 @@ export function terrainMap(w: Terrain, relief = false) {
   // Use the terrain raster to clip the horizontal slice to air. Sum the
   // same contributions as the wing before colouring overlapping bubbles.
   function paintThermals(s: Frame) {
-    lift.fill(0);
-    pixels.data.fill(0);
+    // Sustained thermals change slowly. Four slices a second are enough.
+    const time = Math.floor(s.tick / 30);
+    if (
+      painted.x === ox &&
+      painted.y === oy &&
+      painted.zoom === zoom &&
+      painted.time === time
+    )
+      return;
+    painted = { x: ox, y: oy, zoom, time };
+    for (const field of [lift, sink, outline, pixels.data]) field.fill(0);
     const p = { x: 0, y: 0, z: s.wing.z };
     for (const cell of s.cells) {
       const x = 144 + (cell.x - ox) / zoom,
         y = 144 - (cell.y - oy) / zoom;
-      const r = (cell.radius * rimRatio) / zoom;
+      const { shape } = cell;
+      const r = (shape?.reach ?? cell.radius * rimRatio) / zoom;
       const cut = [cell];
       for (
         let row = Math.max(0, Math.ceil(y - r));
@@ -91,14 +105,25 @@ export function terrainMap(w: Terrain, relief = false) {
           const i = row * map.width + col;
           if (heights[i] > p.z) continue;
           p.x = ox + (col - 144) * zoom;
-          lift[i] += thermalVelocity(cut, p);
+          if (!shape) lift[i] += thermalVelocity(cut, p);
+          else {
+            const up = columnLift(cell, shape, p.x, p.y);
+            lift[i] = Math.max(lift[i], up);
+            sink[i] = Math.min(sink[i], up);
+            const inside = 1 - depth(cell, shape, p.x, p.y);
+            if (inside > 0 && inside * cell.radius < 1.6 * zoom) outline[i] = 1;
+          }
         }
       }
     }
     for (let i = 0; i < lift.length; i++) {
-      const up = lift[i];
-      if (!up) continue;
+      const up = lift[i] + sink[i] / (1 + lift[i]);
       const k = 4 * i;
+      if (outline[i]) {
+        pixels.data.set([0, 255, 222, 235], k);
+        continue;
+      }
+      if (!up) continue;
       pixels.data[k] = up > 0 ? 16 : 255;
       pixels.data[k + 1] = up > 0 ? 230 : 132;
       pixels.data[k + 2] = up > 0 ? 192 : 32;

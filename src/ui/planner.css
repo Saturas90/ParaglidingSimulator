@@ -149,6 +149,46 @@
 .plan-note.temporary {
   color: #ffc079;
 }
+.planner .plan-right .plan-tabs button {
+  padding-inline: 6px;
+  white-space: nowrap;
+}
+.route-history .conditions {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.plan-score {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 14px;
+}
+.plan-score span,
+.panel p.score-sum {
+  color: #ffc97a;
+  font-weight: 600;
+}
+.score-rules summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.score-rules p {
+  margin-top: 6px;
+}
+.plan-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.panel canvas.score-map {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  border: 1px solid #ffffff3b;
+}
 .planner .primary {
   margin-top: auto;
   font-size: 17px;
@@ -204,6 +244,9 @@
   .planner .plan-tabs {
     width: 100%;
   }
+  .route-history .conditions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .planner .plan-tabs button,
   .planner button:not(.primary) {
     padding: 7px 6px;
@@ -219,6 +262,17 @@
   }
   .home:has([data-action="planner"]) .facts {
     margin-bottom: 20px;
+  }
+}
+@media (min-height: 681px) and (max-height: 800px) {
+  .home:has([data-action="planner"]) .actions {
+    gap: 5px;
+  }
+  .home:has([data-action="planner"]) .actions button {
+    padding-block: 8px;
+  }
+  .home:has([data-action="planner"]) .facts {
+    margin-bottom: 14px;
   }
 }
 @media (max-height: 680px) {

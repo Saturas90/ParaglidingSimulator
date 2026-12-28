@@ -3,7 +3,7 @@ import { clamp, unit, v, type Vec } from "./math";
 import type { State } from "./flight";
 export const profile = {
   id: "lago-a",
-  version: 8,
+  version: 9,
   massRange: [70, 105],
   span: 10.8,
   chord: 2.9,
@@ -29,6 +29,10 @@ export const profile = {
   brakedPitchSettling: 0.6,
   // A wing surging ahead against pulled brakes is stopped by their drag.
   surgeBrake: 40,
+  // Swing of the wing against the pilot and turn towards the lifted half
+  // for each m/s by which the lift of a thermal changes.
+  thermalPitch: 1.4,
+  thermalYaw: 0.03,
   // The same drag fore and aft limits how far a pitch swing can grow.
   foreDamping: 0.17,
   // Part of a change of brake drag that tilts the lines. The rest slows

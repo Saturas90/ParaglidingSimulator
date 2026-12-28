@@ -1,9 +1,37 @@
 # Thermals and valley wind
 
-Version 0.10.0 introduced this field with model `lago/9` with idealized game assumptions. The field is intended for play. At Monte Baldo, select **Thermals** under **Wind & ground handling** for an air start with 1.5 m/s wind, thermal strength 4 m/s and no gusts or valley wind. At 1× fly straight for about 21 seconds, then hold E for a right turn and watch the vario. The optional map overlay shows lift in teal and the sinking rim in orange at canopy height. Without it, use the vario to search. The **Valley wind** demo selects an air start with terrain wind enabled and a reference speed of 4 m/s towards north. The separate **Valley wind** slider sets a reference speed towards north or south. Local flow varies with position and time.
+These fields are game assumptions based on published descriptions of the two flying areas. They are not measurements or a forecast and must not be used to plan a real flight.
 
-Land sources along and beside the launch path release repeated bubbles. Their horizontal sections grow and fade as they rise, with a sinking rim around the lift core. Mean wind and an estimated valley contribution move them. The valley model fits a north–south corridor to low ground and changes flow with bends, width, distance, height and time. Terrain wind, gusts, thermals and valley wind can be combined. These simplified fields use assumed convection and valley flow.
+## Thermals through the day
 
-In one local air-start run with the thermal preset, the pilot held E from 21 seconds. At 12 seconds the sampled thermal was −0.6 m/s and vario −1.5 m/s. At 25 seconds they were +3.5 and +2.2 m/s. At 90 seconds altitude was 62.7 m above the start. This result applies to one input history. The automated weather test checks a related turn, lift and snapshot continuation. The local run is recorded in `.gate-logs/ISSUE-0007/v10-route.log`. German HUD samples are in `v10-german.log`.
+Since version 0.42.0 a thermal stands at its place for hours instead of releasing separate bubbles. Each area has 150 trigger points in the `day` block of its `area.json`. About twenty of them are named sites, the others come from the shape of the terrain: prominent, sunny shoulders outside water and flat ground. `npx tsx tools/triggers.ts` places them from `tools/thermals.json` and has to run again after each import of an area.
+
+- **Time of day.** The sun's course on 1 July is calculated for the area. A slope starts to work when the sun has warmed it, with a delay for heating and cooling. East slopes come first, south slopes around noon, west slopes in the afternoon and until the evening. The start time can be chosen from 9:00 to 19:00 and the clock goes on during the flight.
+- **Strength.** The strength of a trigger is the climb a pilot sees near the core at trim speed, from about 1 to 6 m/s. The air itself rises faster by the wing's own sink of 1.1 m/s. Each thermal also breathes slowly by a part of its strength.
+- **Height.** The top of the thermals rises through the day, in Fassatal from 2,600 m at 9:00 over about 3,400 m at 13:00 to 3,800 m from 16:00, at Monte Baldo from lower values up to 2,650 m. A cloud stands over a thermal that is strong enough. Lift fades in the last few hundred metres below the top.
+- **Shape.** The section of a thermal is a rounded polygon around a line. The line follows the terrain edge where the air leaves the ground, so that a thermal can be nearly round or a long band. Higher up the section grows and takes the shape of the cloud. Wind leans the column. A weak sinking rim surrounds the lift. Strong thermals have a sharper edge than weak ones.
+- **Changing weather.** The wind swings slowly, and thermals and clouds lean with it.
+
+The research behind the times and heights: reports from Col Rodella name a cloud base of 3,000 to 4,000 m and climbs of 2 to more than 6 m/s ([Cross Country](https://xcmag.com/?p=37808)). Descriptions of Monte Baldo name the east side for the morning and the west side for the afternoon, with the Peler wind until late morning and the Ora from midday. No published figures for its cloud base or climbs were found, so those of the game are assumptions. The delay of the slopes behind the sun follows articles of the German association DHV on sun angle and valley wind.
+
+### How the wing reacts
+
+The difference between lift and still air tilts the wing. Flying in, it falls back behind the pilot, flying out, it surges ahead. If only one half meets the lift, that half rises, and the wing rolls and turns away. The kick follows the change of lift, so that a weak thermal causes a gentle nod and a strong one a clear swing. The wing classes damp it differently. See [validation](validation.md) for the angles. The pilot has to answer with brakes and weight shift; without input the swing settles by itself.
+
+## Thermal flights and trainer
+
+**Free flight in thermals · XC points** starts in the air with these thermals. At Monte Baldo fly straight for about 23 seconds at 1×, in Fassatal for about 25 seconds, until the vario shows a climb, then hold E for a right turn. **Free cross-country** uses the same air for an open route or a triangle. The map shows lift in teal and the sinking rim in orange at canopy height if the option is on. In the planner, circles mark the triggers that work at the chosen start time.
+
+**Thermals** under **Wind & ground handling** uses the same model with adjustable strength, time of day, wind, gusts and valley wind. The **Valley wind** demo selects an air start with terrain wind enabled and a reference speed of 4 m/s towards north. The separate **Valley wind** slider sets a reference speed towards north or south, in Fassatal towards east or west. Local flow varies with position and time.
+
+The **Thermal trainer** keeps its earlier air, so that its results stay comparable: land sources along and beside the launch path release repeated bubbles. The trainer's cross-country course has three thermals that fade and return in a cycle.
+
+## Valley wind
+
+The valley model fits a corridor to low ground and changes flow with bends, width, distance, height and time. Terrain wind, gusts, thermals and valley wind can be combined.
+
+## Records of version 0.10.0
+
+Version 0.10.0 introduced the bubble field with model `lago/9`. In one local air-start run with the thermal preset, the pilot held E from 21 seconds. At 12 seconds the sampled thermal was −0.6 m/s and vario −1.5 m/s. At 25 seconds they were +3.5 and +2.2 m/s. At 90 seconds altitude was 62.7 m above the start. This result applies to one input history. The automated weather test checks a related turn, lift and snapshot continuation. The local run is recorded in `.gate-logs/ISSUE-0007/v10-route.log`. German HUD samples are in `v10-german.log`.
 
 In separate neutral-input Monte Baldo crossings with terrain wind enabled, valley reference speeds +4, 0 and −4 m/s yielded north coordinates 494.9, 52.7 and −373.5 m respectively at 400 seconds. These positions use the local coordinate system. See `.gate-logs/ISSUE-0007/v10-cross.log`. They illustrate these particular simulated conditions.

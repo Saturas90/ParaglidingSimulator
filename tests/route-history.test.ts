@@ -1,20 +1,32 @@
 import { expect, it } from "vitest";
 import { hz } from "../src/sim/input";
-import { preset, routeVersion, type RouteResult } from "../src/sim/route";
+import {
+  preset,
+  routeVersion,
+  type Plan,
+  type RouteResult,
+} from "../src/sim/route";
 import { RouteHistory } from "../src/ui/route-history";
 import { area } from "../tools/areas";
 
 const world = await area("monte-baldo");
 const scope = ["monte-baldo@2", "model/1", "wing@1", routeVersion];
+const plan = (kind: Plan["kind"]): Plan => ({
+  ...preset(kind, world.area),
+  minutes: 20,
+});
+const score = { kind: "free", metres: 4000, points: 6 } as const;
 const open: RouteResult = {
-  plan: preset("open"),
+  plan: plan("open"),
+  score,
   outcome: "success",
   reached: 3,
   entry: null,
   elapsed: 320,
 };
 const triangle: RouteResult = {
-  plan: preset("triangle"),
+  plan: plan("triangle"),
+  score: { kind: "fai", metres: 9930, points: 19.86 },
   outcome: "success",
   reached: 4,
   entry: 80.5,
@@ -50,11 +62,33 @@ it("keeps the last 30 plans and results in call order without IndexedDB", async 
 it("retains completed attempts at contact, timeout and area boundaries", async () => {
   const history = new RouteHistory(world, scope);
   const flights: RouteResult[] = [
-    { ...triangle, outcome: "contact", reached: 0, entry: null, elapsed: 0 },
-    { ...triangle, outcome: "contact", reached: 1, elapsed: 80.5012 },
+    {
+      ...triangle,
+      outcome: "contact",
+      reached: 0,
+      entry: null,
+      elapsed: 0,
+      score: null,
+    },
+    {
+      ...triangle,
+      outcome: "contact",
+      reached: 1,
+      elapsed: 80.5012,
+      score: null,
+    },
     { ...triangle, outcome: "timeout", reached: 3 },
     { ...open, outcome: "outside", reached: 2, elapsed: 30401 / hz },
     { ...open, plan: { ...open.plan, points: [[0, 0]] }, reached: 1 },
+    { ...open, outcome: "ended", reached: 1, elapsed: 200 + 1 / hz },
+    {
+      ...open,
+      plan: plan("free"),
+      outcome: "ended",
+      reached: 0,
+      elapsed: 900,
+    },
+    { ...open, plan: { ...open.plan, weather: "calm" }, score: null },
   ];
   for (const flight of flights) await history.record(flight);
   expect((await history.read()).recent).toEqual(flights);
@@ -78,6 +112,12 @@ it("ignores invalid plans and results inconsistent with the task and clock", asy
     { ...triangle, entry: 0 },
     { ...triangle, entry: 0.5000000000000001 },
     { ...triangle, entry: 1199 },
+    { ...open, plan: { ...open.plan, weather: "calm" } },
+    { ...open, score: { ...score, points: 8 } },
+    { ...open, score: { ...score, metres: 40000, points: 60 } },
+    { ...open, plan: { ...open.plan, hour: 25 } },
+    { ...open, plan: plan("free") },
+    { ...open, plan: plan("free"), outcome: "ended", reached: 1 },
   ];
   await history.record(open);
   for (const attempt of invalid) await history.record(attempt);

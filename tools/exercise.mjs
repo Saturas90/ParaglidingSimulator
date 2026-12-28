@@ -57,10 +57,17 @@ export async function fassaFlight(page) {
   );
   assert.equal(Object.keys(volumes.partRoofs).length, partRoofs.expected.roofs);
   await click("back");
-  await click("flight");
+  await click("soar");
   await page.locator("#hud").waitFor();
   await page.keyboard.press("t");
   await expectHud(/^(Thermal|Thermik)\s+\+[1-9]/);
+  await page.keyboard.press("p");
+  // Ending a free flight in the air shows its rating.
+  await click("endFlight");
+  await page.locator('[data-result="ended"] .score-map').waitFor();
+  assert.match(await page.locator(".score-sum").innerText(), /km × 1[.,]50 = /);
+  await click("menu");
+  await click("flight");
   await page.keyboard.press("p");
   await click("menu");
   await click("wind");
@@ -70,7 +77,9 @@ export async function fassaFlight(page) {
   await page.keyboard.press("p");
   await click("menu");
   await click("planner");
+  await page.locator('[data-kind="triangle"]').click();
   await page.locator('[data-sky="thermal"][aria-pressed="true"]').waitFor();
+  assert.match(await page.locator(".plan-score").innerText(), /FAI/);
   await click("flyRoute");
   await page.locator(".timer").waitFor();
   await page.keyboard.press("p");
@@ -82,6 +91,7 @@ export async function fassaFlight(page) {
 // Check the totals after the game has reopened with the same local profile.
 export async function savedProgress(page) {
   await page.locator('[data-action="planner"]').click();
+  await page.locator('[data-kind="open"]').click();
   // Panning back to the starting pixel must not place a waypoint.
   const map = await page.locator(".map-box canvas").boundingBox();
   const x = map.x + map.width * 0.4,
@@ -92,12 +102,15 @@ export async function savedProgress(page) {
   await page.mouse.move(x + 50, y);
   await page.mouse.move(x, y);
   await page.mouse.up();
+  assert(count > 0);
   assert.equal(await page.locator(".waypoint").count(), count);
   await page.locator('[data-action="logbook"]').click();
   await page
     .locator(".route-history [data-load]")
+    .first()
     .waitFor({ timeout: limit(10000) });
-  assert.equal(await page.locator(".route-history tbody tr").count(), 1);
+  // The free flight and the open route.
+  assert.equal(await page.locator(".route-history tbody tr").count(), 2);
   await page.locator('[data-action="menu"]').click();
   await page.locator('[data-action="training"]').click();
   await page.locator('[data-action="progress"]').click();
@@ -868,7 +881,19 @@ export async function exercise(page, build) {
           .dispatchEvent(click);
       };
       choose("menu");
+      // End a free flight with thermals from the pause menu.
+      choose("soar");
+      display(20000);
+      key("KeyP");
+      choose("endFlight");
+      await saved();
+      const free = document.querySelector('[data-result="ended"]')?.innerText;
+      if (!free) throw Error("Free flight not rated");
+      choose("menu");
+      // The hands-off flight over the open route needs calm air.
       choose("planner");
+      document.querySelector('[data-kind="open"]').click();
+      document.querySelector('[data-sky="calm"]').click();
       choose("flyRoute");
       display(400000);
       await saved();
@@ -929,9 +954,9 @@ export async function exercise(page, build) {
       key("KeyR");
       display(29000);
       for (const [direction, turn, glide] of [
-        ["KeyE", 39700, 116750],
-        ["KeyQ", 41600, 111750],
-        ["KeyQ", 40550, 121500],
+        ["KeyE", 39700, 117250],
+        ["KeyQ", 41600, 111000],
+        ["KeyQ", 41650, 121500],
       ]) {
         key(direction);
         display(turn);
@@ -943,6 +968,7 @@ export async function exercise(page, build) {
       const course = document.querySelector(".xc tbody").innerText;
       choose("training");
       return {
+        free,
         plan,
         course,
         runs,

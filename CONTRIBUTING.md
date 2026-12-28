@@ -52,6 +52,7 @@ uv run --python 3.12 --with shapely==2.1.2 --with py_straight_skeleton==0.1.0 py
 uv run --python 3.12 --with shapely==2.1.2 --with pyproj==3.7.2 --with pyshp==2.3.1 python tools/import_parts.py tools/parts.json raw public/areas/monte-baldo
 uv run --python 3.12 --with shapely==2.1.2 --with py_straight_skeleton==0.1.0 python tools/generate_roofs.py tools/part-roofs.json public/areas/monte-baldo/parts.bin public/areas/monte-baldo
 uv run --python 3.12 --with shapely==2.1.2 --with pyproj==3.7.2 --with pyshp==2.3.1 python tools/import_vegetation.py tools/vegetation.json raw public/areas/monte-baldo
+npx tsx tools/triggers.ts
 npm run areas
 ```
 
@@ -70,6 +71,7 @@ uv run --python 3.12 --with rasterio==1.5.2 --with scipy==1.18.1 --with affine==
 uv run --python 3.12 --with shapely==2.1.2 --with pyproj==3.7.2 python tools/import_fassa_osm.py tools/fassa-osm.json raw/fassa public/areas/fassatal
 uv run --python 3.12 --no-project --with Pillow==12.2.0 --with numpy==2.4.4 python tools/import_ortho.py tools/fassa-ortho.json raw/fassa public/areas/fassatal
 uv run --python 3.12 --with numpy==2.4.4 --with pyproj==3.7.2 --with rasterio==1.5.2 --with scipy==1.18.1 --with affine==3.0.1 --with shapely==2.1.2 --with py_straight_skeleton==0.1.0 python tools/import_fassa_lidar.py tools/fassa-lidar.json raw/fassa public/areas/fassatal public/areas/fassatal
+npx tsx tools/triggers.ts
 npm run areas
 ```
 

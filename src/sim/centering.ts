@@ -1,5 +1,5 @@
 import { hz } from "./input";
-import { areaWeather } from "./air";
+import { bubbleWeather } from "./air";
 import type { Terrain } from "./area";
 import type { Flight } from "./session";
 import { thermalSections } from "./thermals";
@@ -50,7 +50,7 @@ export type Level = keyof typeof levels;
 
 export function trainerWeather(world: Terrain, level: Level) {
   const { core, strength, swing, period, speed, from } = levels[level];
-  const weather = areaWeather(world, {
+  const weather = bubbleWeather(world, {
     ...centering.wind,
     speed,
     from,

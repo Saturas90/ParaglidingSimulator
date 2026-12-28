@@ -15,7 +15,6 @@ import { OrthoTiles } from "./ortho-tiles";
 import { center, contains, inside, type Terrain } from "../sim/area";
 import { type Vec } from "../sim/math";
 import { hz } from "../sim/input";
-import { dolomiteBase } from "../sim/cross-country";
 import type { Frame } from "../sim/session";
 export const xyz = (p: Vec) => new T.Vector3(p.x, p.z, -p.y);
 export function landscape(
@@ -26,7 +25,7 @@ export function landscape(
   // Lets the renderer build the slowest program while the scenery is made.
   compile?: (material: T.Material) => void,
 ) {
-  if (world.area.id === "fassatal") air.alpineBase.value = dolomiteBase;
+  if (world.area.id === "fassatal") air.alpineBase.value = 3800;
   const sky = summerSky(air);
   sky.renderOrder = 8;
   scene.add(sky);

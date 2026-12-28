@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { limit } from "./limits.mjs";
 
-// The isolated profile contains a single scope with one completed open route.
+// The isolated profile holds a free flight in Fassatal and, for Monte Baldo,
+// a free flight and one completed open route.
 function stored(replacement) {
   return new Promise((resolve, reject) => {
     const open = indexedDB.open("paragliding-simulator:routes");
@@ -16,9 +17,12 @@ function stored(replacement) {
       const cursor = tx.objectStore("attempts").openCursor();
       let recent;
       cursor.onsuccess = () => {
-        if (!cursor.result) return;
-        recent = cursor.result.value;
-        if (replacement) cursor.result.update(replacement);
+        const row = cursor.result;
+        if (!row) return;
+        if (!JSON.stringify(row.key).includes("monte-baldo"))
+          return row.continue();
+        recent = row.value;
+        if (replacement) row.update(replacement);
       };
       tx.oncomplete = () => resolve(recent);
       tx.onabort = () => reject(tx.error);
@@ -35,6 +39,8 @@ export async function routeStorage(page) {
     const track = (request) => requests.push(request);
     page.on("request", track);
     await click("planner");
+    await page.locator('[data-kind="open"]').click();
+    await page.locator('[data-sky="calm"]').click();
     await click("flyRoute");
     await page.evaluate(() => {
       const pause = new KeyboardEvent("keydown", { code: "KeyP" });
@@ -56,8 +62,12 @@ export async function routeStorage(page) {
 
   await click("menu");
   const recent = await page.evaluate(stored);
-  assert.equal(recent.length, 1);
-  const [flight] = recent;
+  assert.equal(recent.length, 2);
+  const [free, flight] = recent;
+  assert.equal(free.outcome, "ended");
+  assert.equal(free.plan.kind, "free");
+  assert.equal(free.score.kind, "free");
+  assert.equal(flight.score, null);
   assert.equal(flight.outcome, "success");
   assert.equal(flight.plan.kind, "open");
   assert.equal(flight.plan.points.length, 3);
@@ -67,8 +77,10 @@ export async function routeStorage(page) {
     "outcome",
     "plan",
     "reached",
+    "score",
   ]);
   assert.deepEqual(Object.keys(flight.plan).sort(), [
+    "hour",
     "kind",
     "minutes",
     "points",
@@ -77,7 +89,7 @@ export async function routeStorage(page) {
   ]);
 
   // An open task cannot have a triangle's entry time. Preserve the whole row.
-  const malformed = [flight, { ...flight, entry: 0.5 }];
+  const malformed = [...recent, { ...flight, entry: 0.5 }];
   await page.evaluate(stored, malformed);
   await sessionFlight(malformed);
 

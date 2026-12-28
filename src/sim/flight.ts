@@ -1,4 +1,10 @@
-import { atCanopy, sampleAir, calm, type Weather } from "./air";
+import {
+  atCanopy,
+  sampleAir,
+  sampleAtmosphere,
+  calm,
+  type Weather,
+} from "./air";
 import { contains, type Terrain } from "./area";
 import { dt, type Controls } from "./input";
 import {
@@ -75,7 +81,7 @@ export function initial(
       );
   return {
     format: 1,
-    model: "lago/12",
+    model: "lago/13",
     area: ref(world.area),
     task: ref(world.area.task),
     profile: ref(profile),
@@ -100,6 +106,8 @@ export function initial(
     yawRate: 0,
     canopy: { left: 0, right: 0, weight: 0 },
     flow: initialFlow(),
+    // Thermal lift at each half of the wing during the previous tick.
+    updraft: null as { left: number; right: number } | null,
     inflation: { left: ground ? 0 : 1, right: ground ? 0 : 1 },
     tension: ground ? 0 : 1,
     fill: 1,
@@ -439,6 +447,30 @@ function respond(s: State, input: Controls) {
     s.canopy[key] += (target[key] - s.canopy[key]) * profile.brakeResponse * dt;
 }
 
+// The wing meets a thermal before the pilot does. Rising air holds it back,
+// so it tips behind the pilot on the way in and surges ahead on the way out.
+// The swing follows the change of lift: gentle in weak air, sharp at the
+// edge of a strong thermal. A half that enters alone lags behind and turns
+// the wing towards the lift.
+function meetThermal(s: State, left: number, right: number) {
+  const last = s.updraft;
+  s.updraft = { left, right };
+  if (!last) return;
+  const inward = left - last.left,
+    other = right - last.right;
+  if (!inward && !other) return;
+  const attached =
+    ((1 - s.flow.separation) *
+      (1 - Math.abs(s.flow.sat)) *
+      (1 - s.flow.spiral)) /
+    Math.sqrt(wings[s.wingClass].damping);
+  const kick = (-profile.thermalPitch * attached * (inward + other)) / 2;
+  const ahead = forward(s.heading);
+  s.wing.velocity = add(s.wing.velocity, ahead, kick * (1 - f));
+  s.pilot.velocity = add(s.pilot.velocity, ahead, -kick * f);
+  s.yawRate += profile.thermalYaw * attached * (other - inward);
+}
+
 const leftPanel = foil(-0.65, Math.PI / 2);
 const rightPanel = foil(0.65, Math.PI / 2);
 
@@ -456,9 +488,17 @@ export function step(s: State, input: Controls, world: Terrain) {
   // of the air mass is already included in the relative velocity.
   let windBank = 0;
   if (atCanopy(s.weather) && !s.pilotHit && !s.wingHit) {
-    const up = (node: ReturnType<typeof foil>) =>
-      sampleAir(s.weather, before.materialPoint(node), s.tick * dt, world).z;
-    windBank = clamp(0.13 * (up(leftPanel) - up(rightPanel)), -0.38, 0.38);
+    const air = (node: ReturnType<typeof foil>) =>
+      sampleAtmosphere(
+        s.weather,
+        before.materialPoint(node),
+        s.tick * dt,
+        world,
+      );
+    const left = air(leftPanel),
+      right = air(rightPanel);
+    windBank = clamp(0.13 * (left.wind.z - right.wind.z), -0.38, 0.38);
+    if (!s.launch) meetThermal(s, left.thermal, right.thermal);
   }
   if (s.launch) {
     respond(s, input);

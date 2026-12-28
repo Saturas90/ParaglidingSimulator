@@ -3,7 +3,7 @@ import type { Navigation } from "./navigation";
 import * as T from "three";
 import { type Terrain } from "../sim/area";
 import { type Frame } from "../sim/session";
-import { clamp, dot, forward, rad, sub, v } from "../sim/math";
+import { clamp, dot, forward, rad, sub, v, type Vec } from "../sim/math";
 import { profile } from "../sim/canopy";
 import { xyz, landscape } from "./landscape";
 import { atmosphere, sunlight, type Daytime, type Quality } from "./atmosphere";
@@ -11,6 +11,8 @@ import { finishImage } from "./postprocess";
 import { warmUp } from "./warmup";
 import { glider } from "./glider";
 import { eyes, harness, straight } from "./pose";
+// A cloud over a thermal. Its size follows the activity below.
+export type Cloud = Vec & { activity: number; band?: Vec };
 export function createScene(
   canvas: HTMLCanvasElement,
   world: Terrain,
@@ -122,14 +124,22 @@ export function createScene(
       reset = true;
       recenter();
     },
-    draw(s: Frame, seconds: number, menu: boolean, nav?: Navigation) {
+    draw(
+      s: Frame,
+      seconds: number,
+      menu: boolean,
+      nav?: Navigation,
+      clouds: readonly Cloud[] = [],
+    ) {
       if (innerWidth === 0 || innerHeight === 0) return;
       const onboard = this.first && !menu;
       air.plumes.value.forEach((value, i) => {
-        const cloud = nav?.course?.clouds[i];
+        const cloud = clouds[i];
         if (cloud) value.set(cloud.x, -cloud.y, cloud.activity);
         else value.z = -1;
+        air.bands.value[i].set(cloud?.band?.x ?? 0, -(cloud?.band?.y ?? 0));
       });
+      air.cloudLevel.value = clouds[0]?.z ?? 0;
       const mesh = update(s, onboard, onboard ? nav : undefined);
       camera.setViewOffset(
         innerWidth,

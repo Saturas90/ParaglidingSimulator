@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { area } from "../tools/areas";
 import {
-  areaWeather,
+  bubbleWeather,
   calm,
   practiceWeather,
   sampleAir,
@@ -172,7 +172,7 @@ const summer = {
 
 it("channels reversible valley flow along the low ground and transports thermals with it", () => {
   const valley = (speed: number) =>
-    areaWeather(baldo, { ...summer, speed: 0, valley: speed });
+    bubbleWeather(baldo, { ...summer, speed: 0, valley: speed });
   const north = valley(4),
     south = valley(-4);
   const lake = v(-1500, 0, 100);
@@ -191,9 +191,9 @@ it("channels reversible valley flow along the low ground and transports thermals
   const still = parcel(valley(0));
   expect(parcel(north).y).toBeGreaterThan(still.y);
   expect(parcel(south).y).toBeLessThan(still.y);
-  expect(parcel(areaWeather(baldo, summer)).x).toBeGreaterThan(still.x);
+  expect(parcel(bubbleWeather(baldo, summer)).x).toBeGreaterThan(still.x);
 
-  const mixed = areaWeather(baldo, {
+  const mixed = bubbleWeather(baldo, {
     ...summer,
     terrain: true,
     gust: 1,
@@ -209,7 +209,7 @@ it("channels reversible valley flow along the low ground and transports thermals
 });
 
 it("climbs by circling in the detached Monte Baldo thermal and replays the drifting air mass", () => {
-  const f = new Flight(baldo, "flight", areaWeather(baldo, summer));
+  const f = new Flight(baldo, "flight", bubbleWeather(baldo, summer));
   const keys = new KeyboardFlight(f, 0);
   const start = f.current.p.z;
   const edge = keys.advanceTo(12000);

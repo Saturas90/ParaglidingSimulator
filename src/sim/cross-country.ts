@@ -1,60 +1,25 @@
 import { center, type Terrain } from "./area";
-import { practiceWeather, type Weather } from "./air";
+import { areaWeather, practiceWeather, type Weather } from "./air";
 import { hz } from "./input";
 import { add, forward, rad, v, type Vec } from "./math";
 import type { Flight } from "./session";
-import {
-  cloudBase,
-  cycle,
-  cycleAngle,
-  plume,
-  thermalSources,
-} from "./thermals";
+import { fullStrength } from "./thermal-day";
+import { cloudBase, cycle, cycleAngle, plume } from "./thermals";
 
-export const dolomiteBase = 3800;
-
-// Free routes use all the ridge triggers. The three visible marker clouds
-// highlight the launch and the shoulders on either side of Campitello.
-export function fassaSky(world: Terrain, changing = false) {
+// The sky of the free cross-country flights: every trigger of the area works
+// at its time of day. In changing weather the wind swings and the thermals
+// lean and breathe with it.
+export function daySky(world: Terrain, hour: number, changing = false) {
   const heading = world.area.scenarios.flight.heading * rad;
-  const weather = practiceWeather(heading, { speed: 0.55, from: 0, gust: 0 });
-  const sources = thermalSources(world, 4.8, weather.seed).map((s, i) => ({
-    ...s,
-    cyclic: true,
-    radius: s.radius * 1.5,
-    interval: s.interval * 2.25,
-    phase: i ? s.phase * 2.5 : -30,
-  }));
-  const convection = {
-    sources,
-    drift: weather.wind,
-    ceiling: dolomiteBase,
+  return areaWeather(world, {
+    speed: 0.55,
+    from: 0,
+    gust: 0,
+    thermals: fullStrength,
+    valley: 0,
+    hour,
     ...(changing ? { shift: add(v(), forward(heading + 2.25), 2.2) } : {}),
-  };
-  weather.convection = convection;
-  const markers = [
-    [400, 2090],
-    [-300, 1080],
-    [1770, 570],
-  ].map(([x, y]) =>
-    sources.reduce((best, s) =>
-      Math.hypot(s.base.x - x, s.base.y - y) <
-      Math.hypot(best.base.x - x, best.base.y - y)
-        ? s
-        : best,
-    ),
-  );
-  return {
-    weather,
-    clouds(time: number) {
-      return markers.map((source) => ({
-        ...plume(source, convection, dolomiteBase, time),
-        z: dolomiteBase,
-        activity: cycle(source, time),
-        growing: Math.sin(cycleAngle(source, time)) < 0,
-      }));
-    },
-  };
+  });
 }
 
 export const task = {
@@ -66,7 +31,7 @@ export const task = {
   seconds: 900,
 } as const;
 
-export function crossCountry(world: Terrain, changing = false) {
+export function crossCountry(world: Terrain) {
   if (world.area.id !== "monte-baldo" || world.area.version !== 2) return;
   const start = world.area.scenarios.flight;
   const heading = start.heading * rad;
@@ -82,16 +47,12 @@ export function crossCountry(world: Terrain, changing = false) {
     base.z = world.surface(base.x, base.y).height;
     return { base, interval, phase: -peak, radius, strength, cyclic: true };
   });
-  const convection = {
-    sources,
-    drift,
-    ...(changing ? { shift: add(v(), forward(heading + 2.25), 2.2) } : {}),
-  };
+  const convection = { sources, drift };
   const weather: Weather = { ...wind, convection };
   // Fix the task cylinders at launch-altitude cuts. The actual lift is
   // displaced with height and can disappear before a pilot gets there.
   const stations = sources.map((source) => {
-    const { x, y } = plume(source, convection, start.altitude, 0);
+    const { x, y } = plume(source, convection, start.altitude);
     return { x, y, z: world.surface(x, y).height, radius: task.radius };
   });
   const goal = {
@@ -105,7 +66,8 @@ export function crossCountry(world: Terrain, changing = false) {
     goal,
     clouds(time: number) {
       return sources.map((source) => ({
-        ...plume(source, convection, cloudBase, time),
+        ...plume(source, convection, cloudBase),
+        z: cloudBase,
         activity: cycle(source, time),
         growing: Math.sin(cycleAngle(source, time)) < 0,
       }));

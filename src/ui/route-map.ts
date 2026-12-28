@@ -1,19 +1,22 @@
 import { contains, type Terrain, type Point } from "../sim/area";
 import { clamp } from "../sim/math";
-import { maxPoints, routePoints, waypoint, type Plan } from "../sim/route";
+import { pointLimit, routePoints, waypoint, type Plan } from "../sim/route";
 import type { Flight } from "../sim/session";
+import { triggerPlan } from "../sim/thermal-day";
 import { terrainMap } from "../view/terrain-map";
 import type de from "./de.json";
 
 type Labels = typeof de.route;
 export class RouteMap {
   private readonly raster;
+  private readonly triggers;
   private x = 0;
   private y = 0;
   private span = 0;
   selected = -1;
   constructor(private readonly world: Terrain) {
     this.raster = terrainMap(world, true);
+    this.triggers = triggerPlan(world);
   }
   fit(plan: Plan) {
     const points = [
@@ -26,7 +29,7 @@ export class RouteMap {
     this.x = (Math.min(...xs) + Math.max(...xs)) / 2;
     this.y = (Math.min(...ys) + Math.max(...ys)) / 2;
     this.span = Math.max(
-      4500,
+      plan.kind === "free" ? 15000 : 4500,
       (Math.max(...xs) - Math.min(...xs)) * 1.18 + 900,
       (Math.max(...ys) - Math.min(...ys)) * 1.92 + 1500,
     );
@@ -91,6 +94,17 @@ export class RouteMap {
         ctx.fillStyle = "white";
         ctx.fillText(text, x, y);
       };
+      if (plan.weather !== "calm")
+        for (const { at, climb } of this.triggers(plan.hour)) {
+          if (climb < 0.4) continue;
+          ctx.beginPath();
+          ctx.arc(...px(at), 3 + 2 * climb, 0, Math.PI * 2);
+          ctx.fillStyle = "#16e6c08c";
+          ctx.fill();
+          ctx.strokeStyle = "#0d4a4a";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
       const fassa = this.world.area.id === "fassatal";
       if (fassa) {
         for (const [name, east, north] of [
@@ -265,7 +279,7 @@ export class RouteMap {
         const p = metres(position(e));
         if (!contains(grid, ...p)) return;
         if (this.selected >= 0) plan.points[this.selected] = p;
-        else if (plan.points.length < (plan.kind === "open" ? maxPoints : 3))
+        else if (plan.points.length < pointLimit[plan.kind])
           plan.points.push(p);
         this.selected = -1;
       }
