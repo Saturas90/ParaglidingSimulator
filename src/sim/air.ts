@@ -5,9 +5,14 @@ import {
   thermalSections,
   thermalSources,
   thermalVelocity,
-  changingWind,
   type Convection,
 } from "./thermals";
+import {
+  changingWind,
+  daySections,
+  thermalDay,
+  type ThermalDay,
+} from "./thermal-day";
 import { valleyProfile, valleyWind, type Valley } from "./valley";
 export type WindSettings = {
   speed: number;
@@ -21,11 +26,14 @@ export type Weather = {
   terrain?: boolean;
   gust?: { heading: number; peak: number };
   thermal?: { center: Vec; radius: number; speed: number };
+  // Released bubbles and cycling plumes of the thermal exercises.
   convection?: Convection;
+  // Sustained thermals that follow the time of day.
+  day?: ThermalDay;
   valley?: Valley;
 };
 export const atCanopy = (w: Weather) =>
-  !!(w.terrain || w.convection || w.valley);
+  !!(w.terrain || w.convection || w.day || w.valley);
 export const calm = (): Weather => ({ seed: 17, wind: v() });
 // "From" is clockwise from the launch axis in degrees. Once set, wind
 // stays in world coordinates even when the pilot or the wing turns.
@@ -41,30 +49,59 @@ export function practiceWeather(
     ...(settings.gust > 0 ? { gust: { heading, peak: settings.gust } } : {}),
   };
 }
-export function areaWeather(
-  world: Terrain,
-  settings: WindSettings & { thermals: number; valley: number },
-) {
+// A light steady breeze down the final. It gives the landing pattern its
+// downwind side and still lets a hands-off glide pass far over the field.
+export const landingWeather = (world: Terrain) =>
+  practiceWeather(world.area.scenarios.approach.heading * rad, {
+    speed: 2,
+    from: 0,
+    gust: 0,
+  });
+type AreaSettings = WindSettings & { thermals: number; valley: number };
+function valleyWeather(world: Terrain, settings: AreaSettings) {
   const weather = practiceWeather(
     world.area.scenarios.flight.heading * rad,
     settings,
   );
   if (settings.valley) weather.valley = valleyProfile(world, settings.valley);
-  if (settings.thermals > 0) {
-    // Transport uses the mean of the squared gust pulse. Instantaneous
-    // gusts and lee eddies still act on the wing at the current tick.
-    const drift = weather.gust
-      ? add(
-          weather.wind,
-          forward(weather.gust.heading),
-          -0.375 * weather.gust.peak,
-        )
-      : weather.wind;
+  // Transport uses the mean of the squared gust pulse. Instantaneous
+  // gusts and lee eddies still act on the wing at the current tick.
+  const drift = weather.gust
+    ? add(
+        weather.wind,
+        forward(weather.gust.heading),
+        -0.375 * weather.gust.peak,
+      )
+    : weather.wind;
+  return { weather, drift };
+}
+// Repeated bubbles for the centring exercise.
+export function bubbleWeather(world: Terrain, settings: AreaSettings) {
+  const { weather, drift } = valleyWeather(world, settings);
+  if (settings.thermals > 0)
     weather.convection = {
       sources: thermalSources(world, settings.thermals, weather.seed),
       drift,
     };
-  }
+  return weather;
+}
+export function areaWeather(
+  world: Terrain,
+  settings: AreaSettings & { hour?: number; shift?: Vec },
+) {
+  const { weather, drift } = valleyWeather(world, settings);
+  const { thermals: strength, shift } = settings;
+  const hour = settings.hour ?? world.area.day?.hour ?? 13;
+  const { valley, seed } = weather;
+  if (strength > 0)
+    weather.day = thermalDay(world, {
+      hour,
+      strength,
+      drift,
+      seed,
+      ...(shift ? { shift } : {}),
+      ...(valley ? { valley } : {}),
+    });
   return weather;
 }
 
@@ -83,8 +120,8 @@ export function sampleAtmosphere(
   time: number,
   terrain: Terrain,
 ) {
-  let wind = weather.convection?.shift
-    ? changingWind(weather.convection, time)
+  let wind = weather.day
+    ? changingWind(weather.wind, weather.day, time)
     : weather.wind;
   if (weather.gust) {
     const { heading, peak } = weather.gust;
@@ -111,7 +148,9 @@ export function sampleAtmosphere(
         p.z,
         time,
       )
-    : [];
+    : weather.day
+      ? daySections(weather.day, p, time)
+      : [];
   let thermal = 0;
   if (
     (cells.length || weather.thermal) &&

@@ -11,8 +11,8 @@ export type Navigation = {
   near: boolean;
   mass: number;
   course?: {
-    target: Checkpoint;
-    clouds: (Vec & { activity: number })[];
+    // A free flight has no fixed target, only the landing field.
+    target?: Checkpoint;
     label: string;
     time: string;
     chart: boolean;

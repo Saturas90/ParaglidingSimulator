@@ -66,6 +66,8 @@ export function navigationDisplay(
     if (overlay) {
       ctx.drawImage(overlay, tile.x - 360, tile.y - 360, 720, 720);
       for (const cell of s.cells) {
+        // The overlay already carries the outline of a sustained thermal.
+        if (cell.shape) continue;
         const c = project(cell),
           radius = cell.radius / m;
         if (
@@ -126,7 +128,7 @@ export function navigationDisplay(
     stroke("white", 4);
     ctx.setLineDash([]);
 
-    if (nav.course) {
+    if (nav.course?.target) {
       const zone = project(target);
       ctx.beginPath();
       ctx.arc(zone.x, zone.y, nav.course.target.radius / m, 0, Math.PI * 2);

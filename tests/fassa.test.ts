@@ -2,13 +2,12 @@ import { expect, it } from "vitest";
 import { area } from "../tools/areas";
 import { areaWeather, sampleAir } from "../src/sim/air";
 import { centering } from "../src/sim/centering";
-import { crossCountry, fassaSky } from "../src/sim/cross-country";
+import { crossCountry, daySky } from "../src/sim/cross-country";
 import { hz, neutral } from "../src/sim/input";
 import { v } from "../src/sim/math";
 import { planIssue, preset } from "../src/sim/route";
 import { score } from "../src/sim/score";
 import { Flight, KeyboardFlight, restore } from "../src/sim/session";
-import { thermalSections } from "../src/sim/thermals";
 
 const w = await area("fassatal");
 
@@ -58,21 +57,15 @@ it("offers lift along the launch heading and reverses the local east–west vall
 
 it("keeps the fixed Garda course separate and supports high free routes across the valley", async () => {
   expect(crossCountry(w)).toBeUndefined();
-  for (const k of ["open", "triangle"] as const)
-    expect(planIssue(w, preset(k, w.area.id))).toBeFalsy();
-  const sky = fassaSky(w, true);
-  const cells = thermalSections(
-    sky.weather.convection!,
-    undefined,
-    sky.weather.seed,
-    3200,
-    30,
-  );
-  expect(cells.some((c) => c.x < -8500 && c.lift > 2)).toBe(true);
-  expect(cells.some((c) => c.x > 7000 && c.lift > 2)).toBe(true);
-  expect(sky.clouds(30)[0].z).toBeGreaterThan(3343);
+  for (const k of ["free", "open", "triangle"] as const)
+    expect(planIssue(w, preset(k, w.area))).toBeFalsy();
+  const flight = new Flight(w, "flight", daySky(w, 13, true));
+  // The map shows lift on the Rosengarten and the Marmolada side.
+  flight.state.wing.p.z = 2700;
+  flight.advance(1 / hz, 1, neutral);
+  const { cells } = flight.current;
+  expect(cells.some((c) => c.x < -7000 && c.lift > 2)).toBe(true);
+  expect(cells.some((c) => c.x > 6000 && c.lift > 2)).toBe(true);
   const baldo = await area("monte-baldo");
-  expect(() =>
-    restore(baldo, new Flight(w, "flight", sky.weather).state),
-  ).toThrow("Incompatible");
+  expect(() => restore(baldo, flight.state)).toThrow("Incompatible");
 });

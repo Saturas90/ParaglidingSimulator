@@ -1,5 +1,6 @@
 import { contains, type Terrain } from "./area";
 import { add, clamp, forward, rad, v, type Vec } from "./math";
+import { columnLift, type Shape } from "./thermal-day";
 import { valleyWind, type Valley } from "./valley";
 
 export type Source = {
@@ -13,8 +14,6 @@ export type Source = {
 export type Convection = {
   sources: Source[];
   drift: Vec;
-  ceiling?: number;
-  shift?: Vec;
   pulse?: { amplitude: number; period: number };
 };
 export type Section = {
@@ -22,6 +21,8 @@ export type Section = {
   y: number;
   radius: number;
   lift: number;
+  // Outline of a sustained thermal. Released bubbles are round.
+  shape?: Shape;
 };
 export const rimRatio = 1.6;
 export const cloudBase = 2160;
@@ -35,24 +36,8 @@ export function cycle(source: Source, time: number) {
   return clamp(0.47 + 0.62 * Math.cos(cycleAngle(source, time)));
 }
 
-const frequency = (2 * Math.PI) / 300;
-export function changingWind(c: Convection, time: number) {
-  return c.shift ? add(c.drift, c.shift, Math.sin(time * frequency)) : c.drift;
-}
-
-export function plume(source: Source, c: Convection, z: number, time: number) {
-  const age = Math.max(0, z - source.base.z) / 4;
-  const p = add(source.base, c.drift, age);
-  // Integrate the changing wind over this parcel's entire rise. A change
-  // at pilot height must not instantly jump the cloud to a new position.
-  if (c.shift)
-    return add(
-      p,
-      c.shift,
-      (Math.cos((time - age) * frequency) - Math.cos(time * frequency)) /
-        frequency,
-    );
-  return p;
+export function plume(source: Source, c: Convection, z: number) {
+  return add(source.base, c.drift, Math.max(0, z - source.base.z) / 4);
 }
 
 // Land-based triggers along and to either side of the launch path.
@@ -113,12 +98,9 @@ export function thermalSections(
     if (source.cyclic) {
       const activity = cycle(source, time);
       const lift =
-        strength *
-        activity *
-        clamp(height / 60) *
-        clamp(((convection.ceiling ?? cloudBase) - z) / 250);
+        strength * activity * clamp(height / 60) * clamp((cloudBase - z) / 250);
       if (lift > 0) {
-        const { x, y } = plume(source, convection, z, time);
+        const { x, y } = plume(source, convection, z);
         sections.push({
           x,
           y,
@@ -169,8 +151,16 @@ export function thermalSections(
 }
 
 export function thermalVelocity(sections: readonly Section[], p: Vec) {
-  let vertical = 0;
+  let vertical = 0,
+    up = 0,
+    down = 0;
   for (const cell of sections) {
+    if (cell.shape) {
+      const lift = columnLift(cell, cell.shape, p.x, p.y);
+      if (lift > up) up = lift;
+      else if (lift < down) down = lift;
+      continue;
+    }
     const r = Math.hypot(p.x - cell.x, p.y - cell.y) / cell.radius;
     if (r < 1) vertical += cell.lift * (1 - r * r) ** 2;
     else if (r < rimRatio) {
@@ -178,5 +168,6 @@ export function thermalVelocity(sections: readonly Section[], p: Vec) {
       vertical -= cell.lift * 0.3 * (4 * f * (1 - f)) ** 2;
     }
   }
-  return vertical;
+  // Neighbouring sustained thermals merge instead of adding up.
+  return vertical + up + down / (1 + up);
 }

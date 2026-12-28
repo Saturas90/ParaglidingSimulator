@@ -10,6 +10,35 @@ The following historical evidence is for version 0.1.0 from 2026-12-22 and is no
 
 For reproduction use the README commands and `npm run test:browser`, `node tools/windows.mjs`, `npm run bench`, `python tools/test_import.py` and `python tools/test_import_buildings.py`. CONTRIBUTING lists importer dependencies and commands. The development dependency audit reports 5 high and 5 moderate findings in the electron-builder dependency tree even after compatible `npm audit fix`; resolution remains open.
 
+## Version 0.43.0 landing exercise
+
+The owner reported that the landing exercise was pointless because the start was exactly one glide away from the spot. It now starts beside the field instead: 160 m above the landing field in both areas, 128 m above the ground at Monte Baldo and 155 m in Fassatal, 328 m and 386 m from the spot. A steady wind of 2 m/s blows against the final. Flight physics are unchanged.
+
+In headless 120 Hz runs with class B, a hands-off glide passes the spot 118 m up at Monte Baldo and ends in the lake 923 m away. In Fassatal it passes 111 m up and ends 558 m away. A straight glide aimed at the spot with both brakes at 60% still arrives more than 80 m too high.
+
+A simple automatic pilot with ordinary control input circles down to the right of the field and flies downwind leg, base leg and final. It lands softly on the field with every wing class in both areas, 1 to 22 m from the spot after 97 to 135 s. It leaves the circle at 53 to 72 m above the field, turns onto base at 46 to 61 m and onto final at 28 to 44 m. `tests/landing.test.ts` repeats these flights. The heights in the help text are rounded from them and apply to this game only. At Monte Baldo the ground rises east of the field, so a circuit on that side can touch the slope.
+
+The former short approach remains as a test scenario and keeps the scenery clear of the final. Test flights by the owner are still open.
+
+## Version 0.42.0 thermals, wing reaction and cross-country points
+
+The `lago/13` model with profile version 9 adds sustained thermals and a wing reaction to the change of lift. Spiral, wingover, pitch and stall behaviour in still air is unchanged. The values are game assumptions and no test flight by the owner is claimed.
+
+Headless 120 Hz runs cross one round thermal of 100 m radius in still air, hands off. The climb is the one in the core at that moment. The angle is that of the line from pilot to wing, first back on flying in, then ahead on flying out.
+
+| Climb in the core | Class A | Class B | Class D |
+| --- | ---: | ---: | ---: |
+| 1 m/s | −2° / +3° | −3° / +4° | −4° / +5° |
+| 3 m/s | −5° / +7° | −6° / +11° | −7° / +13° |
+| 4.5 m/s | −7° / +12° | −9° / +18° | −11° / +23° |
+| 6 m/s | −8° / +17° | −11° / +25° | −13° / +32° |
+
+Met with one half of the wing only, a thermal of 1 m/s leans the wing by 6 to 8 degrees to the side and one of 6 m/s by 25 to 32 degrees, with a turn of about 65 to 73 degrees if the pilot does not react. No case collapsed.
+
+A simple automatic pilot with ordinary control input climbed from the Col Rodella start to about 3,090 m at 11:00, 3,380 m at 13:00, 3,600 m at 15:00 and 3,680 m at 17:00, and from the Monte Baldo start to about 2,200 m at 13:00 and 2,480 m at 15:00, with classes A and C. With class A it flew the preset Fassatal triangle at 13:00 in 36 minutes for 15.7 km and 31.4 points. The preset Monte Baldo triangle at 15:00 took 36 minutes for 9.9 km and 19.9 points.
+
+The rating follows the DHV-XC rules 2026/27, sections 6.2 and 6.3: 1.5 points per kilometre for free distance over up to three turnpoints, 1.75 for a flat triangle and 2.0 for an FAI triangle with a shortest leg of at least 28%. A triangle counts if start and end are less than 20% of its length apart, and the gap is deducted. The game uses flat map distances and has no airspace, landing or recording rules. `tests/xc-score.test.ts` compares it with an exhaustive search on short tracks. It is not an official evaluation.
+
 ## Flying on a phone
 
 Version 0.41.0 with the phone controls was exercised in Chromium with emulated touch input and phone screens from 640 x 300 to 412 x 915 CSS pixels, and with a layout test up to tablet sizes. A thumb pulls and releases each brake, both brakes work at once, a sideways thumb shifts the weight, and one thumb raises the wing and slides on to the run until takeoff. Headless launches at both areas with classes A, B and D lift off within 0.1 s of the launch with both keys held.

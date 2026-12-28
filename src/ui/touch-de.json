@@ -35,6 +35,9 @@
     ]
   },
   "texts": {
+    "fassa": {
+      "thermalTip": "Der erste Aufwind liegt vor dem Südoststart am Col Rodella. Fliege bei 1× etwa 25 Sekunden geradeaus, bis das Vario Steigen anzeigt, und schiebe dann einen Daumen nach rechts für einen Rechtskreis. Weitere Auslösestellen sind aus dem Gelände modelliert. Die Landewiese Ischia liegt bei Campitello."
+    },
     "pad": {
       "keyboard": "Touch verwenden",
       "unavailable": "Gamepad-Zugriff ist hier nicht verfügbar. Du kannst mit den Griffen auf dem Bildschirm fliegen.",
@@ -45,7 +48,8 @@
       "replace": "Auf die Karte tippen zum Versetzen von",
       "mapTip": "Tippen setzt einen Punkt. Ziehe einen Punkt oder die Karte zum Verschieben.",
       "nav": "Die Fahne zeigt den aktiven Kreis. Auf der Instrumentenkarte siehst du die Reihenfolge und die Restzeit. Unter ⋯ findest du Karte, Instrument und Thermikhilfe.",
-      "abort": "Neu starten und die Rückkehr zur Planung verwerfen laufende Versuche."
+      "freeNav": "Die Fahne zeigt zur Landewiese. Oben links stehen Uhrzeit, Flugzeit, Zeitlimit und Punkte. Über das Menü beendest du den Flug mit Wertung. Unter ⋯ findest du Karte, Instrument und Thermikhilfe.",
+      "abort": "Neu starten, Planung und Startmenü beenden den Flug. Ab 1 km gewerteter Strecke kommt er mit seinen Punkten in „Meine Strecken“, sonst wird er verworfen."
     },
     "xc": {
       "instrument": "Das Kamerasymbol wechselt ins Gurtzeug. Unter ⋯ vergrößert Instrument das Gerät. Der Pfeil zeigt relativ zur Schirmrichtung zur aktiven Station, nach T3 zur Landewiese. Im Kreis wird die Fahne grün. Die Karte zeigt die Aufgabenkreise ohne Thermikmarkierungen.",
@@ -61,7 +65,7 @@
       "C": "Steuerung wie B, schaukelt stärker. Strömungsabriss ab etwa 87 % Bremsweg.",
       "D": "Steuerung wie B, sehr lebendig. Strömungsabriss ab etwa 75 % Bremsweg."
     },
-    "thermalTip": "Am Monte Baldo bei 1× etwa 21 Sekunden geradeaus fliegen. Schiebe dann einen Daumen nach rechts für einen Rechtskreis und beobachte das Vario.",
+    "thermalTip": "Am Monte Baldo bei 1× etwa 23 Sekunden geradeaus fliegen, bis das Vario Steigen anzeigt. Schiebe dann einen Daumen nach rechts für einen Rechtskreis.",
     "windReference": "Der Pfeil zeigt den Grundwind relativ zum Startkurs. Neu starten wiederholt das Wetter.",
     "raiseHint": "Aufziehen halten",
     "backHint": "Aufziehen und ↓ halten",

@@ -9,6 +9,8 @@ import { type Terrain } from "./area";
 import { Clock, Keys, dt, hz, neutral, type Controls } from "./input";
 import { mix, type Vec } from "./math";
 import { atCanopy, sampleAtmosphere, type Weather } from "./air";
+import { daySections } from "./thermal-day";
+import type { Section } from "./thermals";
 import { isWing, suspension, type Wing } from "./canopy";
 import { readRotation } from "./rotation";
 import { readParachutal } from "./manoeuvres";
@@ -22,6 +24,7 @@ export function restore(w: Terrain, s: State) {
   if (!isWing(s.wingClass)) throw Error("Incompatible flight");
   return snapshot(s);
 }
+const mapRange = 9000;
 export function frame(s: State, w: Terrain, controls: Controls) {
   const { p, velocity } = s.pilot,
     {
@@ -43,6 +46,11 @@ export function frame(s: State, w: Terrain, controls: Controls) {
   const sin = Math.sin(heading),
     cos = Math.cos(heading);
   const hit = s.pilotHit;
+  // Maps show thermals far beyond the ones the wing can feel. Their shapes
+  // are only needed for a displayed frame, not at every tick.
+  const { weather, tick } = s,
+    at = s.wing.p;
+  let visible: readonly Section[] | undefined;
   const contact =
     hit &&
     Object.freeze({
@@ -59,8 +67,15 @@ export function frame(s: State, w: Terrain, controls: Controls) {
     gust: s.weather.gust?.peak ?? 0,
     terrainWind: !!s.weather.terrain,
     thermal,
-    convection: !!s.weather.convection,
-    cells: Object.freeze(cells.map((cell) => Object.freeze(cell))),
+    convection: !!(weather.convection || weather.day),
+    get cells() {
+      return (visible ??= Object.freeze(
+        (weather.day
+          ? daySections(weather.day, at, tick * dt, mapRange)
+          : cells
+        ).map((cell) => Object.freeze(cell)),
+      ));
+    },
     valley: valley && Object.freeze(valley),
     lee,
     roll: s.roll,

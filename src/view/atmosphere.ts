@@ -1,5 +1,4 @@
 import * as T from "three";
-import { cloudBase } from "../sim/thermals";
 
 export const qualities = ["low", "medium", "high", "ultra"] as const;
 export const times = ["morning", "noon", "evening"] as const;
@@ -23,6 +22,7 @@ function cloudTexture() {
   return texture;
 }
 
+export const cloudCount = 18;
 export function atmosphere() {
   return {
     quality: new T.Uniform(2),
@@ -34,9 +34,15 @@ export function atmosphere() {
     time: new T.Uniform(0),
     breeze: new T.Uniform(new T.Vector2()),
     alpineBase: new T.Uniform(0),
+    // Clouds that stand over thermals: position and size, half the length of
+    // the band they form, and the condensation level of the day.
     plumes: new T.Uniform(
-      Array.from({ length: 3 }, () => new T.Vector3(0, 0, -1)),
+      Array.from({ length: cloudCount }, () => new T.Vector3(0, 0, -1)),
     ),
+    bands: new T.Uniform(
+      Array.from({ length: cloudCount }, () => new T.Vector2()),
+    ),
+    cloudLevel: new T.Uniform(0),
     cloudField: new T.Uniform(cloudTexture()),
   };
 }
@@ -133,10 +139,12 @@ export const airShader = `
   uniform float quality;
   uniform float time;
   uniform vec2 breeze;
-  uniform vec3 plumes[3];
+  uniform vec3 plumes[${cloudCount}];
+  uniform vec2 bands[${cloudCount}];
+  uniform float cloudLevel;
   uniform highp sampler3D cloudField;
   uniform float alpineBase;
-  #define baseHeight (alpineBase > 0. ? alpineBase : (plumes[0].z < 0. ? 2580. : ${cloudBase}.))
+  #define baseHeight (cloudLevel > 0. ? cloudLevel : alpineBase > 0. ? alpineBase : 2580.)
   const float thickness=1300.;
   vec3 skyline() {
     return mix(vec3(.811,.884,.96),vec3(.997,.753,.554),warmth);
@@ -153,13 +161,17 @@ export const airShader = `
   // level cuts off the bottom while the top follows its turbulent updraft.
   float envelope(vec3 point){
     vec3 p=cloudPoint(point);
-    // The three task clouds replace the decorative layer in this exercise.
-    // Both the sky and ground shadows sample the same growing lobes.
+    // The clouds over the thermals replace the decorative layer. Both the
+    // sky and ground shadows sample the same growing lobes.
     if(plumes[0].z>=0.){
       float gap=40000.;
-      for(int i=0;i<3;i++){
+      for(int i=0;i<${cloudCount};i++){
         float life=plumes[i].z;
+        if(life<0.) break;
         vec2 delta=point.xz-plumes[i].xy;
+        // A band of lift carries an elongated cloud.
+        vec2 band=bands[i];
+        delta-=band*clamp(dot(delta,band)/max(1.,dot(band,band)),-1.,1.);
         float h=point.y-baseHeight;
         float tower=length(vec3(delta,(h-170.*life)*1.12))-410.*life;
         float shelf=length(vec3(delta+vec2(110.,-65.),h*1.85))-355.*life;

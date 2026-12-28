@@ -8,19 +8,20 @@ import { score } from "./sim/score";
 import { centering, evaluateCentering, trainerWeather } from "./sim/centering";
 import type { Trial } from "./ui/centering";
 import { Trainer } from "./ui/trainer";
-import { Attempt, crossCountry, fassaSky, task } from "./sim/cross-country";
+import { Attempt, crossCountry, daySky, task } from "./sim/cross-country";
 import { coursePanel, courseStatus } from "./ui/cross-country";
-import { RouteRun, waypoint } from "./sim/route";
-import { Planner, duration } from "./ui/planner";
+import { isScored, RouteRun, waypoint, type Plan } from "./sim/route";
+import { dayClouds, hourAt, thermalTop } from "./sim/thermal-day";
+import { clock, Planner, duration, rated } from "./ui/planner";
 import { calm } from "./sim/air";
 import { isWing, wings, type Wing } from "./sim/canopy";
 import { hz } from "./sim/input";
 import { graphicsOptions } from "./ui/graphics";
 import { Gamepads } from "./ui/gamepad";
 import { loadScenery } from "./view/scenery";
-import { createScene } from "./view/scene";
+import { cloudCount, type Daytime, type Quality } from "./view/atmosphere";
+import { createScene, type Cloud } from "./view/scene";
 import { Pace, touchDetail } from "./view/pace";
-import type { Daytime, Quality } from "./view/atmosphere";
 import { disturbance } from "./ui/disturbance";
 import { touchControls, touchDevice } from "./ui/touch";
 import { touchLabels, withoutKeys } from "./ui/touch-texts";
@@ -28,7 +29,7 @@ import { instruments } from "./ui/hud";
 import { Vario } from "./ui/vario";
 import { FlightSound } from "./ui/flight-sound";
 import { defaultPractice, setupPractice } from "./ui/practice";
-import { areaWeather } from "./sim/air";
+import { areaWeather, landingWeather } from "./sim/air";
 import notes from "../THIRD_PARTY_NOTICES.md?raw";
 import threeLicense from "../node_modules/three/LICENSE?raw";
 import zodLicense from "../node_modules/zod/LICENSE?raw";
@@ -117,22 +118,13 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
   function localize(chosen: typeof de) {
     const language = mobile ? withoutKeys(chosen, chosen === de) : chosen;
     if (!fassa) return language;
-    const {
-      valleyHelp,
-      thermalTip,
-      towardsEast,
-      towardsWest,
-      routeTip,
-      flight,
-    } = language.fassa;
+    const { valleyHelp, thermalTip, towardsEast, towardsWest } = language.fassa;
     return {
       ...language,
       valleyHelp,
       thermalTip,
-      flight,
       towardsNorth: towardsEast,
       towardsSouth: towardsWest,
-      route: { ...language.route, thermalTip: routeTip },
     };
   }
   let language = t;
@@ -160,16 +152,10 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         command: (name, ms) => command(name, ms),
       })
     : undefined;
-  const practice = defaultPractice();
+  const practice = defaultPractice(w.area.day?.hour);
   const training = new Trainer(flight.state);
   const route = crossCountry(w);
-  const free = fassa ? fassaSky(w) : route;
-  const planner = free ? new Planner(flight) : undefined;
-  const changing = fassa
-    ? fassaSky(w, true)
-    : route
-      ? crossCountry(w, true)
-      : undefined;
+  const planner = w.area.day ? new Planner(flight) : undefined;
   let run: RouteRun | undefined;
   let xc: Attempt | undefined;
   const endTick = centering.seconds * hz;
@@ -372,7 +358,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         " &nbsp; / &nbsp; " +
         (fassa ? t.fassa.region : t.solo) +
         "</div><h1></h1>" +
-        (free
+        (planner
           ? `<div class="areas" role="group" aria-label="${t.area}">
           <button data-area="monte-baldo" aria-pressed="${!fassa}">Monte Baldo</button>
           <button data-area="fassatal" aria-pressed="${fassa}">Fassatal</button>
@@ -396,13 +382,13 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         '</div><p class="wing-note">' +
         t.wings[wing] +
         '</p><div class="actions">' +
-        (fassa ? btn("flight", t.flight, true, "↗") : "") +
-        btn("launch", t.launch, !fassa, "↗") +
+        (planner ? btn("soar", t.thermalFlight, true, "↗") : "") +
+        btn("launch", t.launch, !planner, "↗") +
         btn("wind", t.windPractice, false, "↝") +
         btn("training", t.training.title, false, "◎") +
         (planner ? btn("planner", t.route.title, false, "↗") : "") +
-        (fassa ? "" : btn("flight", t.flight, false, "→")) +
-        btn("approach", fassa ? t.fassa.landing : t.approach, false, "⚑") +
+        btn("flight", t.flight, false, "→") +
+        btn("landing", fassa ? t.fassa.landing : t.landing, false, "⚑") +
         '<div class="pad-links"><button class="link" data-action="help"><span>' +
         (touch ? "?" : "⌨") +
         "</span>" +
@@ -437,10 +423,10 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
             : "route-result") +
         '"></div>';
       const panel = layer.querySelector<HTMLElement>(".panel")!;
-      if (mode === "planner") planner.edit(panel, flight, t, wing);
+      if (mode === "planner") planner.edit(panel, flight, t, wing, practice);
       else if (mode === "logbook")
         void planner.log(panel, t, wing, () => action("planner"));
-      else if (run) void planner.debrief(panel, run, t, wing);
+      else if (run) void planner.debrief(panel, run, flight, t, wing);
       return;
     }
     if (route && (mode === "course" || (mode === "result" && xc))) {
@@ -476,7 +462,12 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         btn("practice", t.practiceStart, true, "↗") +
         back +
         "</div>";
-      setupPractice(layer.querySelector<HTMLElement>(".setup")!, t, practice);
+      setupPractice(
+        layer.querySelector<HTMLElement>(".setup")!,
+        t,
+        practice,
+        w.area.day?.hour,
+      );
       return;
     }
     if (mode === "pause")
@@ -488,8 +479,13 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         (run
           ? row(
               t.route[run.plan.kind],
-              routeInfo(run).label + " · " + routeInfo(run).time,
-            )
+              [routeInfo(run).label, routeInfo(run).time]
+                .filter(Boolean)
+                .join(" · "),
+            ) +
+            (isScored(run.plan)
+              ? row(t.route.scoring, routeInfo(run).note)
+              : "")
           : "") +
         (xc
           ? row(
@@ -501,6 +497,9 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
           : "") +
         btn("resume", t.resume, true, "→") +
         volumeRows +
+        (run
+          ? btn("endFlight", isScored(run.plan) ? t.route.end : t.route.stop)
+          : "") +
         btn("restart", t.restart) +
         (run
           ? btn("planner", t.route.planner)
@@ -553,21 +552,35 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
           : "") +
         "<p>" +
         (run
-          ? t.route[run.plan.kind === "open" ? "openTip" : "triangleTip"] +
+          ? t.route[`${run.plan.kind}Tip`] +
             " " +
-            t.route.rules +
+            (isScored(run.plan)
+              ? t.route.searchTip + " " + t.route.scoreRules + " "
+              : "") +
+            (run.targets.length ? t.route.rules : "") +
             " " +
             t.route.abort
           : xc
             ? t.xc.rules + " " + t.xc.finish
             : trial
               ? t.training.goal + " " + t.training[`${training.level}Tip`]
-              : t.goal) +
-        "</p><p>" +
-        (run ? t.route.nav : xc ? t.xc.instrument : t.instrumentHelp) +
+              : flight.state.scenario === "landing"
+                ? t.landingHelp
+                : t.goal) +
         "</p><p>" +
         (run
-          ? t.route[`${run.plan.weather}Tip`]
+          ? run.targets.length
+            ? t.route.nav
+            : t.route.freeNav
+          : xc
+            ? t.xc.instrument
+            : t.instrumentHelp) +
+        "</p><p>" +
+        (run
+          ? t.route[`${run.plan.weather}Tip`] +
+            (run.targets.length || !isScored(run.plan)
+              ? ""
+              : " " + t.thermalTip)
           : xc
             ? t.xc.nav + " " + t.xc.hint
             : t.mapHelp) +
@@ -585,6 +598,8 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         (trial || xc || run
           ? t.training.technique
           : t.thermalHelp + " " + t.valleyHelp) +
+        " " +
+        t.entryHelp +
         "</p><p>" +
         t.varioHelp +
         "</p><p>" +
@@ -707,28 +722,55 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         "\n\n" +
         [notes, threeLicense, zodLicense].join("\n\n");
   }
-  function routeInfo(r: RouteRun) {
-    const i = Math.min(r.splits.length, r.targets.length - 1);
-    const id = waypoint(r.plan, i);
-    const label =
-      (i === r.targets.length - 1 ? t.route.finish + " " : "") +
-      id +
-      " · " +
-      (i + 1) +
-      "/" +
-      r.targets.length;
-    const time = duration(Math.ceil((r.limit - flight.state.tick) / hz));
-    const sky = r.plan.weather === "changing" ? changing : free;
-    const clouds =
-      r.plan.weather === "calm" ? [] : sky!.clouds(flight.state.tick / hz);
+  // Between the thumbs there is only room for the figures.
+  function routeInfo(r: RouteRun, brief = false) {
+    const total = r.targets.length;
+    const i = Math.min(r.splits.length, total - 1);
+    const { tick, weather } = flight.state;
+    const label = total
+      ? (i === total - 1 ? t.route.finish + " " : "") +
+        waypoint(r.plan, i) +
+        " · " +
+        (i + 1) +
+        "/" +
+        total
+      : brief && weather.day
+        ? ""
+        : t.route.free;
+    // A task runs against its limit, a free flight shows the time flown.
+    const time = total
+      ? duration(Math.ceil((r.limit - tick) / hz))
+      : `${duration(Math.floor(tick / hz))} / ${r.plan.minutes} min`;
+    const now = weather.day && hourAt(weather.day, tick / hz);
     return {
-      label,
+      label: [
+        label,
+        now !== undefined && clock(Math.floor(now * 60) / 60, t.clock),
+      ]
+        .filter(Boolean)
+        .join(" · "),
       time,
-      clouds,
+      note: !isScored(r.plan)
+        ? t.route.calm
+        : r.score
+          ? rated(r.score, t.route, brief)
+          : "0 " + t.route.score,
       target: r.target,
       chart: mapOpen,
       path: r.targets,
     };
+  }
+  // The sky shows a cloud over every thermal that is strong enough.
+  function clouds(): Cloud[] {
+    const { tick, weather } = flight.state;
+    const { day } = weather;
+    if (xc) return xc.route.clouds(tick / hz);
+    if (!day) return [];
+    const list = dayClouds(day, tick / hz, flight.current.p, cloudCount);
+    if (list.length) return list;
+    // Keep the sky empty before the first and after the last thermal.
+    const z = thermalTop(day.tops, hourAt(day, tick / hz));
+    return [{ x: 0, y: 0, z, activity: 0 }];
   }
   function ended() {
     if (run) {
@@ -741,11 +783,22 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     }
     return flight.state.finished || (!!trial && flight.state.tick >= endTick);
   }
+  function record({ plan, result }: RouteRun) {
+    // Ended before anything was flown.
+    if (!result || (isScored(plan) && !result.score)) return;
+    void planner!.history(flight.state.wingClass).record(result);
+  }
+  // Restarting or leaving ends the flight. From one rated kilometre on it
+  // keeps its points, shorter attempts are dropped.
+  function keep() {
+    if (!run || run.result || (run.score?.metres ?? 0) < 1000) return;
+    run.end(flight);
+    record(run);
+  }
   function finish() {
     if (mode === "result") return;
     mode = "result";
-    if (run?.result)
-      void planner!.history(flight.state.wingClass).record(run.result);
+    if (run) record(run);
     if (trial) {
       const result = evaluateCentering(flight);
       incomplete = !result;
@@ -790,6 +843,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         case "menu":
           mode = name;
           scene.reset();
+          keep();
           if (trial || xc || run) {
             trial = undefined;
             xc = undefined;
@@ -813,6 +867,10 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
           if (ended()) finish();
           else mode = "pause";
           break;
+        case "endFlight":
+          run?.end(flight);
+          if (run) finish();
+          break;
         case "resume":
           keyboard.resume(ms);
           mode = "active";
@@ -821,26 +879,36 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         case "plain":
         case "depart":
         case "flyRoute":
+        case "soar":
         case "restart":
         case "practice":
         case "launch":
         case "flight":
-        case "approach": {
+        case "landing": {
           if (name === "guided" || name === "plain") {
             if (!trial)
               priorView = { first: scene.first, assistant, mapOpen, mapNear };
             trial = name;
           }
+          keep();
           const cross = name === "depart" || (name === "restart" && !!xc);
-          if (name === "depart" || name === "flyRoute")
+          const planned: Plan | undefined =
+            name === "flyRoute"
+              ? planner!.plan
+              : name === "soar"
+                ? planner!.freeFlight
+                : name === "restart"
+                  ? run?.plan
+                  : undefined;
+          if (name === "depart" || name === "flyRoute" || name === "soar")
             priorView = { first: scene.first, assistant, mapOpen, mapNear };
-          if (name === "flyRoute") run = new RouteRun(w, planner!.plan);
-          else if (name === "restart" && run) run = new RouteRun(w, run.plan);
+          if (planned) run = new RouteRun(w, planned);
           const scenario: Scenario =
             name === "guided" ||
             name === "plain" ||
             name === "depart" ||
-            name === "flyRoute"
+            name === "flyRoute" ||
+            name === "soar"
               ? "flight"
               : name === "restart"
                 ? flight.state.scenario
@@ -854,7 +922,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
           const weather = run
             ? run.plan.weather === "calm"
               ? calm()
-              : (run.plan.weather === "thermal" ? free! : changing!).weather
+              : daySky(w, run.plan.hour, run.plan.weather === "changing")
             : cross
               ? route!.weather
               : trial
@@ -863,8 +931,8 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
                   ? flight.state.weather
                   : name === "practice"
                     ? areaWeather(w, practice)
-                    : fassa && name === "flight"
-                      ? areaWeather(w, centering.wind)
+                    : name === "landing"
+                      ? landingWeather(w)
                       : undefined;
           flight = new Flight(w, scenario, weather, undefined, wing);
           xc = cross ? new Attempt(route!, flight.current.p) : undefined;
@@ -875,10 +943,11 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
               (xc ? task.seconds * hz : trial ? endTick : undefined),
           );
           scene.reset();
-          if (trial || xc || run) {
+          // A free flight keeps the view of the pilot, a task opens the map.
+          if (trial || xc || run?.target) {
             assistant = trial === "guided";
-            mapOpen = !!xc || !!run;
-            if (xc || run) mapNear = false;
+            mapOpen = !trial;
+            if (mapOpen) mapNear = false;
             if (!scene.first) scene.toggle();
           }
           mode = "active";
@@ -1143,14 +1212,15 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         ? keyboard.sample(now, axes)
         : keyboard.advanceTo(now);
     if (active && !ended()) for (const { channel } of sounds) channel.update(s);
-    const thermalMap = !trial && !xc && !run && practice.thermalMap;
-    const course = run
-      ? routeInfo(run)
+    const thermalMap = !trial && !xc && practice.thermalMap;
+    const sky = clouds();
+    const info = run ? routeInfo(run, mobile) : undefined;
+    const course = info?.target
+      ? info
       : xc
         ? {
             ...courseStatus(xc, s.tick, t.xc),
             target: xc.target,
-            clouds: xc.route.clouds(s.tick / hz),
             chart: mapOpen,
           }
         : undefined;
@@ -1177,6 +1247,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
             mass: flight.state.load.pilot + flight.state.load.equipment,
           }
         : undefined,
+      sky,
     );
     if (active)
       touch?.draw(s, keyboard.rate, {
@@ -1184,12 +1255,15 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         assistant: trial !== "plain",
       });
     if (active && showHud) {
-      if (course) {
+      const status = info ?? course;
+      if (status) {
         const label = layer.querySelector(".timer span")!;
         const phase = layer.querySelector(".timer small")!;
-        const cloud = xc ? course.clouds[xc.passes.length] : undefined;
-        const text = run
-          ? t.route[run.plan.weather]
+        const cloud = xc
+          ? xc.route.clouds(s.tick / hz)[xc.passes.length]
+          : undefined;
+        const text = info
+          ? info.note
           : !cloud
             ? ""
             : cloud.activity === 0
@@ -1201,9 +1275,9 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
                   : t.xc.fading;
         if (phase.textContent !== text) phase.textContent = text;
         const timer = layer.querySelector(".timer b")!;
-        if (label.textContent !== course.label)
-          label.textContent = course.label;
-        if (timer.textContent !== course.time) timer.textContent = course.time;
+        if (label.textContent !== status.label)
+          label.textContent = status.label;
+        if (timer.textContent !== status.time) timer.textContent = status.time;
       }
       if (trial) {
         const timer = layer.querySelector(".timer b")!;
@@ -1214,9 +1288,11 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         t,
         keyboard.rate,
         scene.mark(
-          course && course.target !== route?.goal
-            ? { ...course.target, z: s.p.z }
-            : (course?.target ?? mark),
+          !course?.target
+            ? mark
+            : course.target === route?.goal
+              ? route.goal
+              : { ...course.target, z: s.p.z },
         ),
         flight.track,
         thermalMap,

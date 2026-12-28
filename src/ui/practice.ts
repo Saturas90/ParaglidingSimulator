@@ -1,5 +1,7 @@
 import type { WindSettings } from "../sim/air";
 import { centering } from "../sim/centering";
+import { firstHour } from "../sim/thermal-day";
+import { clock } from "./planner";
 import type de from "./de.json";
 
 type Language = typeof de;
@@ -14,9 +16,10 @@ type Practice = WindSettings & {
   terrain: boolean;
   thermals: number;
   valley: number;
+  hour: number;
   thermalMap: boolean;
 };
-const ranges = ["speed", "from", "gust", "thermals", "valley"] as const;
+const ranges = ["speed", "from", "gust", "thermals", "valley", "hour"] as const;
 type Range = (typeof ranges)[number];
 const demos = {
   ridge: { speed: 5, from: 0, gust: 0, terrain: true, thermals: 0, valley: 0 },
@@ -24,12 +27,13 @@ const demos = {
   thermal: centering.wind,
   valley: { speed: 0, from: 0, gust: 0, terrain: true, thermals: 0, valley: 4 },
 };
-export const defaultPractice = (): Practice => ({
+export const defaultPractice = (hour = 13): Practice => ({
   ...presets.headwind,
   start: "reverse",
   terrain: false,
   thermals: 0,
   valley: 0,
+  hour,
   thermalMap: true,
 });
 
@@ -44,6 +48,7 @@ export function setupPractice(
   panel: HTMLElement,
   t: Language,
   settings: Practice,
+  home = 13,
 ) {
   const range = (
     id: Range,
@@ -88,6 +93,7 @@ export function setupPractice(
     </div>
     <div class="wind-controls convection">
       <div>${range("thermals", t.thermals, 0, 6, 0.5)}
+           ${range("hour", t.route.hour, firstHour + 1, 20, 0.5)}
            ${range("valley", t.valley, -5, 5, 0.5)}</div>
     </div>
     </div>
@@ -114,14 +120,15 @@ export function setupPractice(
     const { start, speed, from, gust, thermals, valley } = settings;
     terrain.checked = settings.terrain;
     thermalMap.checked = settings.thermalMap;
-    thermalMap.disabled = !thermals;
+    thermalMap.disabled = value("hour").disabled = !thermals;
     const matches = (preset: (typeof demos)[keyof typeof demos]) =>
       start === "air" &&
       settings.terrain === preset.terrain &&
-      ranges.every(
-        (id) =>
-          (id === "from" ? Math.abs(settings[id]) : settings[id]) ===
-          preset[id],
+      ranges.every((id) =>
+        id === "hour"
+          ? !preset.thermals || settings.hour === home
+          : (id === "from" ? Math.abs(settings[id]) : settings[id]) ===
+            preset[id],
       );
     for (const button of panel.querySelectorAll<HTMLButtonElement>(
       "[data-demo]",
@@ -158,7 +165,9 @@ export function setupPractice(
               : t.offSetting
             : id === "thermals" && !thermals
               ? t.offSetting
-              : (id === "gust" ? "+" : "") + format(settings[id]);
+              : id === "hour"
+                ? clock(settings.hour, t.clock)
+                : (id === "gust" ? "+" : "") + format(settings[id]);
       value(id).setAttribute("aria-valuetext", label);
       panel.querySelector("#" + id + "-value")!.textContent = label;
     }
@@ -198,6 +207,7 @@ export function setupPractice(
     if (demo) {
       Object.assign(settings, demos[demo as keyof typeof demos]);
       settings.start = "air";
+      settings.hour = home;
     }
     if (wind || facing || demo) update();
   };

@@ -1,20 +1,34 @@
 import { expect, it } from "vitest";
 import { area } from "../tools/areas";
-import { crossCountry } from "../src/sim/cross-country";
+import { crossCountry, daySky } from "../src/sim/cross-country";
 import { sampleAtmosphere } from "../src/sim/air";
-import { legs, preset, planIssue, RouteRun } from "../src/sim/route";
+import { dayClouds } from "../src/sim/thermal-day";
+import {
+  legs,
+  preset,
+  planIssue,
+  RouteRun,
+  startHours,
+  type Plan,
+} from "../src/sim/route";
 import { Flight, KeyboardFlight } from "../src/sim/session";
 import { hz } from "../src/sim/input";
 import { v } from "../src/sim/math";
+import { xcScore } from "../src/sim/xc-score";
 
 const baldo = await area("monte-baldo");
+const calm = (kind: Plan["kind"]): Plan => ({
+  ...preset(kind, baldo.area),
+  weather: "calm",
+  minutes: 20,
+});
 it.each([
   {
     points: Array.from({ length: 9 }, (_, i): [number, number] => [i * 500, 0]),
   },
   { points: [[123.75, 100] as [number, number]] },
 ])("rejects open plans that cannot be recorded ($points)", ({ points }) => {
-  expect(() => new RouteRun(baldo, { ...preset("open"), points })).toThrow(
+  expect(() => new RouteRun(baldo, { ...calm("open"), points })).toThrow(
     "Invalid route",
   );
 });
@@ -61,14 +75,21 @@ it.each([
 ] as const)("rejects an invalid triangle (%s)", (issue, points) => {
   expect(
     planIssue(baldo, {
-      ...preset("triangle"),
+      ...calm("triangle"),
       points: points.map((p) => [...p]),
     }),
   ).toBe(issue);
 });
 
 it("closes a triangle by returning to A and excludes the approach from scored distance and time", () => {
-  const plan = preset("triangle");
+  const plan: Plan = {
+    ...calm("triangle"),
+    points: [
+      [2130, -264],
+      [1010, -126],
+      [1450, -1120],
+    ],
+  };
   const run = new RouteRun(baldo, plan);
   const flight = new Flight(baldo, "flight");
   const keys = new KeyboardFlight(flight, 0, run.limit);
@@ -99,7 +120,7 @@ it("closes a triangle by returning to A and excludes the approach from scored di
 it.each([0, 0.5])(
   "requires ordered targets and accepts the last on the deadline only (delay %s)",
   (delay) => {
-    const run = new RouteRun(baldo, preset("open"));
+    const run = new RouteRun(baldo, calm("open"));
     const flight = new Flight(baldo, "flight");
     for (const [index, second] of [
       [1, 10],
@@ -133,11 +154,11 @@ it.each(["contact", "outside"] as const)(
   (reason) => {
     const flight = new Flight(baldo, "flight");
     const attempt = new RouteRun(baldo, {
-      ...preset("open"),
+      ...calm("open"),
       points: [[0, 0]],
     });
     const earlier = new RouteRun(baldo, {
-      ...preset("open"),
+      ...calm("open"),
       points: [[500, 0]],
     });
     flight.track.push(
@@ -173,14 +194,104 @@ it.each(["contact", "outside"] as const)(
   },
 );
 
-it("varies the wind, carries the plumes and repeats after a restart without depending on sample order", () => {
-  const c = crossCountry(baldo, true)!;
+it("swings the wind, carries thermals and clouds with it and repeats without depending on sample order", () => {
+  const { weather: fixed } = crossCountry(baldo)!;
+  expect(fixed.day).toBeUndefined();
+  const sky = daySky(baldo, 15, true);
   const read = (time: number) =>
-    sampleAtmosphere(c.weather, v(1800, -200, 1800), time, baldo);
+    sampleAtmosphere(sky, v(3300, -392, 2300), time, baldo);
   const start = read(0);
   expect(read(75).wind.y).not.toBeCloseTo(read(225).wind.y);
-  expect(c.clouds(75)[0].y).not.toBeCloseTo(c.clouds(225)[0].y);
+  const cloud = (time: number) =>
+    dayClouds(sky.day!, time, v(3200, -400, 2000), 1)[0];
+  expect(cloud(75).y).not.toBeCloseTo(cloud(225).y);
   expect(read(300).wind.x).toBeCloseTo(start.wind.x);
   expect(read(0)).toEqual(start);
-  expect(crossCountry(baldo, true)!.clouds(75)).toEqual(c.clouds(75));
+  const again = daySky(baldo, 15, true);
+  expect(dayClouds(again.day!, 75, v(3200, -400, 2000), 1)[0]).toEqual(
+    cloud(75),
+  );
+});
+
+function flown(plan: Plan, points: [number, number][]) {
+  const flight = new Flight(baldo, "flight");
+  const run = new RouteRun(baldo, plan);
+  for (const [i, [x, y]] of points.entries()) {
+    flight.state.tick = (i + 1) * 60 * hz;
+    flight.track.push({
+      tick: flight.state.tick,
+      position: v(x, y, 2000 + i),
+      wind: v(),
+      vario: 0,
+    });
+  }
+  return { flight, run };
+}
+
+it("scores a free thermal flight that the pilot ends in the air", () => {
+  const plan = preset("free", baldo.area);
+  expect(planIssue(baldo, plan)).toBeUndefined();
+  expect(planIssue(baldo, { ...plan, points: [[0, 0]] })).toBe("invalid");
+  const { flight, run } = flown(plan, [
+    [3000, 0],
+    [3000, -4000],
+    [-464, -2000],
+    [3000, 0],
+  ]);
+  run.update(flight);
+  expect(run.result).toBeUndefined();
+  expect(run.target).toBeUndefined();
+  run.end(flight);
+  expect(run.result).toMatchObject({
+    outcome: "ended",
+    elapsed: 240,
+    reached: 0,
+    entry: null,
+    score: { kind: "fai", metres: 12000, points: 24 },
+  });
+  expect(run.top).toBe(2003);
+});
+
+it("offers start times at which the slope below the start works", async () => {
+  const fassa = await area("fassatal");
+  // The start of Monte Baldo faces west, the one of Col Rodella southeast.
+  expect(startHours(fassa)).toEqual([11, 12, 13, 14, 15, 16, 17, 18]);
+  expect(startHours(baldo)).toEqual([13, 14, 15, 16, 17, 18]);
+  for (const world of [baldo, fassa])
+    for (const kind of ["free", "open", "triangle"] as const)
+      expect(startHours(world)).toContain(preset(kind, world.area).hour);
+});
+
+it("never ends with fewer points than shown in flight", () => {
+  const { flight, run } = flown(
+    preset("free", baldo.area),
+    Array.from({ length: 40 }, (_, i) => [3000 - 90 * i, -1000]),
+  );
+  run.update(flight);
+  const shown = { ...run.score!, points: 100 };
+  run.score = shown;
+  run.end(flight);
+  expect(run.result!.score!.points).toBe(100);
+});
+
+it("shows a running score and gives no points without thermals", () => {
+  const way = Array.from({ length: 20 }, (_, i): [number, number] => [
+    3000 - 100 * i,
+    -1000,
+  ]);
+  const thermal = flown(preset("free", baldo.area), way);
+  thermal.run.update(thermal.flight);
+  expect(thermal.run.result).toBeUndefined();
+  expect(thermal.run.score).toMatchObject({ kind: "free", metres: 1900 });
+  const still = flown({ ...calm("free"), minutes: 60 }, way);
+  still.run.end(still.flight);
+  expect(still.run.result).toMatchObject({ outcome: "ended", score: null });
+});
+
+it("offers preset triangles with FAI proportions in both areas", async () => {
+  for (const world of [baldo, await area("fassatal")]) {
+    const plan = preset("triangle", world.area);
+    expect(planIssue(world, plan)).toBeUndefined();
+    expect(xcScore([...plan.points, plan.points[0]])!.kind).toBe("fai");
+  }
 });

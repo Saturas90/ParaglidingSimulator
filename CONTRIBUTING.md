@@ -7,7 +7,7 @@ Use Node >=24.14.0, `npm ci`, `npm run dev`, and the checks listed in the README
 Run from the repository root to copy and modify the synthetic area:
 
 ```sh
-node -e "const fs=require('node:fs'); fs.cpSync('public/areas/test','public/areas/example',{recursive:true}); const p='public/areas/example/area.json'; const a=JSON.parse(fs.readFileSync(p,'utf8')); a.id='example'; a.name='Example valley'; a.scenarios.flight={at:[-500,-250],altitude:310,heading:70}; a.scenarios.approach={at:[20,-170],altitude:230,heading:0}; a.task.polygon=a.task.polygon.map(([x,y])=>[x+20,y]); a.grids[0].samples=a.grids[0].samples.map(h=>h+100); a.sources=[{title:'Modified synthetic plateau',license:'Project fixture',resolution:'1000 m'}]; fs.writeFileSync(p,JSON.stringify(a,null,2))"
+node -e "const fs=require('node:fs'); fs.cpSync('public/areas/test','public/areas/example',{recursive:true}); const p='public/areas/example/area.json'; const a=JSON.parse(fs.readFileSync(p,'utf8')); a.id='example'; a.name='Example valley'; a.scenarios.flight={at:[-500,-250],altitude:310,heading:70}; a.scenarios.approach={at:[20,-170],altitude:230,heading:0}; a.scenarios.landing={at:[280,220],altitude:360,heading:240}; a.task.polygon=a.task.polygon.map(([x,y])=>[x+20,y]); a.grids[0].samples=a.grids[0].samples.map(h=>h+100); a.sources=[{title:'Modified synthetic plateau',license:'Project fixture',resolution:'1000 m'}]; fs.writeFileSync(p,JSON.stringify(a,null,2))"
 npm run areas
 npm run dev
 ```
@@ -52,6 +52,7 @@ uv run --python 3.12 --with shapely==2.1.2 --with py_straight_skeleton==0.1.0 py
 uv run --python 3.12 --with shapely==2.1.2 --with pyproj==3.7.2 --with pyshp==2.3.1 python tools/import_parts.py tools/parts.json raw public/areas/monte-baldo
 uv run --python 3.12 --with shapely==2.1.2 --with py_straight_skeleton==0.1.0 python tools/generate_roofs.py tools/part-roofs.json public/areas/monte-baldo/parts.bin public/areas/monte-baldo
 uv run --python 3.12 --with shapely==2.1.2 --with pyproj==3.7.2 --with pyshp==2.3.1 python tools/import_vegetation.py tools/vegetation.json raw public/areas/monte-baldo
+npx tsx tools/triggers.ts
 npm run areas
 ```
 
@@ -70,6 +71,7 @@ uv run --python 3.12 --with rasterio==1.5.2 --with scipy==1.18.1 --with affine==
 uv run --python 3.12 --with shapely==2.1.2 --with pyproj==3.7.2 python tools/import_fassa_osm.py tools/fassa-osm.json raw/fassa public/areas/fassatal
 uv run --python 3.12 --no-project --with Pillow==12.2.0 --with numpy==2.4.4 python tools/import_ortho.py tools/fassa-ortho.json raw/fassa public/areas/fassatal
 uv run --python 3.12 --with numpy==2.4.4 --with pyproj==3.7.2 --with rasterio==1.5.2 --with scipy==1.18.1 --with affine==3.0.1 --with shapely==2.1.2 --with py_straight_skeleton==0.1.0 python tools/import_fassa_lidar.py tools/fassa-lidar.json raw/fassa public/areas/fassatal public/areas/fassatal
+npx tsx tools/triggers.ts
 npm run areas
 ```
 

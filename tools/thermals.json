@@ -1,0 +1,242 @@
+{
+  "fassatal": {
+    "hour": 13,
+    "tops": [
+      [9, 2800],
+      [10.5, 3100],
+      [12, 3350],
+      [14, 3600],
+      [16, 3800],
+      [18, 3800],
+      [20, 3500]
+    ],
+    "spacing": 1350,
+    "strongest": 4.6,
+    "sites": [
+      {
+        "name": "Col Rodella Südost",
+        "at": [400, 2090],
+        "strength": 4.6
+      },
+      {
+        "name": "Col Rodella Südwest",
+        "near": [-350, 1950],
+        "facing": 215,
+        "strength": 5
+      },
+      {
+        "name": "Grohmannspitze Süd",
+        "near": [-700, 4550],
+        "facing": 180,
+        "strength": 5.5
+      },
+      {
+        "name": "Plattkofel Süd",
+        "near": [-2500, 3650],
+        "facing": 200,
+        "strength": 4.5
+      },
+      {
+        "name": "Langkofel West",
+        "near": [-1700, 5400],
+        "facing": 270,
+        "strength": 5
+      },
+      {
+        "name": "Piz Ciavazes Süd",
+        "near": [3050, 3850],
+        "facing": 190,
+        "strength": 6
+      },
+      {
+        "name": "Sass Pordoi Südwest",
+        "near": [4250, 2450],
+        "facing": 225,
+        "strength": 6
+      },
+      {
+        "name": "Sass Pordoi Süd",
+        "near": [4700, 2200],
+        "facing": 170,
+        "strength": 5.4
+      },
+      {
+        "name": "Piz Boè Südost",
+        "near": [6500, 3200],
+        "facing": 140,
+        "strength": 5
+      },
+      {
+        "name": "Belvedere",
+        "near": [4000, -450],
+        "facing": 180,
+        "strength": 4.2
+      },
+      {
+        "name": "Padonkamm",
+        "near": [9500, -750],
+        "facing": 180,
+        "strength": 5.2
+      },
+      {
+        "name": "Marmolada Südwand",
+        "near": [7500, -5200],
+        "facing": 190,
+        "strength": 5.8
+      },
+      {
+        "name": "Gran Vernel West",
+        "near": [5900, -3800],
+        "facing": 270,
+        "strength": 5
+      },
+      {
+        "name": "Colac Süd",
+        "near": [2500, -4200],
+        "facing": 190,
+        "strength": 4.4
+      },
+      {
+        "name": "Ciampac Südwest",
+        "near": [900, -4100],
+        "facing": 225,
+        "strength": 3.6
+      },
+      {
+        "name": "Buffaure Südwest",
+        "near": [-3000, -4200],
+        "facing": 215,
+        "strength": 3.4
+      },
+      {
+        "name": "Rosengarten Ost",
+        "near": [-9300, -2300],
+        "facing": 100,
+        "strength": 5
+      },
+      {
+        "name": "Rosengarten West",
+        "near": [-10400, -2300],
+        "facing": 265,
+        "strength": 5.6
+      },
+      {
+        "name": "Kesselkogel Südost",
+        "near": [-7900, -500],
+        "facing": 130,
+        "strength": 4.8
+      },
+      {
+        "name": "Rotwand West",
+        "near": [-9800, -4700],
+        "facing": 260,
+        "strength": 5
+      },
+      {
+        "name": "Larsec Süd",
+        "near": [-6800, -2400],
+        "facing": 160,
+        "strength": 4.6
+      }
+    ]
+  },
+  "monte-baldo": {
+    "hour": 15,
+    "tops": [
+      [9, 1950],
+      [10.5, 2250],
+      [12, 2450],
+      [14, 2550],
+      [16, 2650],
+      [18, 2600],
+      [20, 2300]
+    ],
+    "spacing": 1500,
+    "strongest": 3.6,
+    "sites": [
+      {
+        "name": "Tratto Spino West",
+        "at": [3172, -392],
+        "strength": 3.8
+      },
+      {
+        "name": "Tratto Spino Ost",
+        "near": [3950, -600],
+        "facing": 90,
+        "strength": 4.4
+      },
+      {
+        "name": "Colma di Malcesine",
+        "near": [3300, 900],
+        "facing": 270,
+        "strength": 3
+      },
+      {
+        "name": "Cima delle Pozzette West",
+        "near": [2700, -3000],
+        "facing": 280,
+        "strength": 3.8
+      },
+      {
+        "name": "Cima delle Pozzette Ost",
+        "near": [3600, -3000],
+        "facing": 95,
+        "strength": 4.6
+      },
+      {
+        "name": "Cima del Longino Ost",
+        "near": [3250, -5000],
+        "facing": 95,
+        "strength": 4.8
+      },
+      {
+        "name": "Cima Valdritta West",
+        "near": [1500, -6200],
+        "facing": 285,
+        "strength": 4.2
+      },
+      {
+        "name": "Cima Valdritta Ost",
+        "near": [3100, -6300],
+        "facing": 100,
+        "strength": 5.2
+      },
+      {
+        "name": "Punta Telegrafo West",
+        "near": [500, -8500],
+        "facing": 285,
+        "strength": 4.2
+      },
+      {
+        "name": "Punta Telegrafo Ost",
+        "near": [2050, -8600],
+        "facing": 110,
+        "strength": 5
+      },
+      {
+        "name": "Costabella West",
+        "near": [-300, -11000],
+        "facing": 280,
+        "strength": 3.8
+      },
+      {
+        "name": "Costabella Ost",
+        "near": [600, -11100],
+        "facing": 110,
+        "strength": 4.4
+      },
+      {
+        "name": "Monte Altissimo Süd",
+        "near": [5300, 2600],
+        "facing": 190,
+        "strength": 4.4
+      },
+      {
+        "name": "Monte Altissimo West",
+        "near": [4900, 3100],
+        "facing": 270,
+        "strength": 4
+      }
+    ]
+  }
+}

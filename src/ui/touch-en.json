@@ -35,6 +35,9 @@
     ]
   },
   "texts": {
+    "fassa": {
+      "thermalTip": "The first lift is ahead of the southeast launch on Col Rodella. At 1× fly straight for about 25 seconds until the vario shows a climb, then move a thumb to the right for a right turn. Further triggers are modelled from the terrain. The Ischia landing field is in Campitello."
+    },
     "pad": {
       "keyboard": "Use touch",
       "unavailable": "Gamepad access is not available here. You can fly with the handles on the screen.",
@@ -45,7 +48,8 @@
       "replace": "Tap the map to move",
       "mapTip": "Tap to add a point. Drag a marker to move it or drag the map to pan.",
       "nav": "Follow the flag to the active circle. The instrument map shows the sequence and time left. Under ⋯ you find the map, the instrument and the thermal aid.",
-      "abort": "Restarting or returning to planning discards an unfinished attempt."
+      "freeNav": "The flag points to the landing field. The clock, flight time, time limit and points are at the top left. End the flight in the menu to have it rated. Under ⋯ you find the map, the instrument and the thermal aid.",
+      "abort": "Restarting, planning and the main menu end the flight. From 1 km of rated distance it is saved with its points, otherwise it is discarded."
     },
     "xc": {
       "instrument": "The camera symbol selects the harness view. Under ⋯, Instrument enlarges the device. The arrow points to the active station relative to your heading, then to the field after T3. The flag turns green inside the circle. The map shows task circles without thermal markers.",
@@ -61,7 +65,7 @@
       "C": "Controls as on B, swings more. Stalls from about 87% brake travel.",
       "D": "Controls as on B, very lively. Stalls from about 75% brake travel."
     },
-    "thermalTip": "At Monte Baldo at 1× fly straight for about 21 seconds. Then move a thumb to the right for a right turn and watch the vario.",
+    "thermalTip": "At Monte Baldo at 1× fly straight for about 23 seconds until the vario shows a climb. Then move a thumb to the right for a right turn.",
     "windReference": "The arrow shows where the base wind blows relative to the launch heading. Restarting repeats the weather.",
     "raiseHint": "Hold Raise",
     "backHint": "Hold Raise and ↓",

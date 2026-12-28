@@ -128,7 +128,7 @@ it("names no keys in the texts for a touch screen", () => {
     const { pad, ...shown } = withoutKeys(language, language === de);
     expect(pad.keyboard).not.toBe(language.pad.keyboard);
     const keys =
-      /(^|[\s(])(?<!Lago )([ABCDEGHIMNQRSTVWX1-3])( \/ [ADEQ])? (halten|wechselt|zeigt|vergrößert|schaltet|blendet|zieht|öffnet|shows|enlarges|selects|cycles|switches|toggles|releases|repeats)|\b(hold|press|halte|pull|let go of) [ADEQSW]\b|Umschalt|Leertaste|Shift( \+| gives)|Space/i;
+      /(^|[\s(])(?<!Lago )([ABCDEGHIMNQRSTVWX1-3])( \/ [ADEQ])? (halten|wechselt|zeigt|vergrößert|schaltet|blendet|zieht|öffnet|shows|enlarges|selects|cycles|switches|toggles|releases|repeats)|\b(hold|press|halte|halte dann|pull|let go of) [ADEQSW]\b|Umschalt|Leertaste|Shift( \+| gives)|Space/i;
     // The buttons of a reverse launch show these arrows as well.
     const { reverseHelp, backHint, ...forward } = shown;
     expect(reverseHelp + backHint).toMatch(/↓/);
