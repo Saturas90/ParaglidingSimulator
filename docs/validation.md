@@ -24,6 +24,10 @@ Limits: the far plain south of Bassano has no aerial imagery beyond about 6 km f
 
 The striped landing field flickered against the ground from a few hundred metres on some graphics hardware. It is now drawn after the ground with a larger depth offset in all areas.
 
+On 2026-12-28 typecheck, lint, all 511 Vitest tests, `npm run areas`, `npm run bench`, `python tools/test_import_region.py`, the web build and `npm run test:browser` passed on the owner's Windows 11 computer. The EXE was built from a clean copy of the commit with its own `npm ci`. `node tools/windows.mjs` exercised it offline in all four areas and saw no network activity. It does not replace a disconnected, clean Windows installation. The first EXE lacked the preview pictures, because the packaging list named only scripts and styles; this check found it. On that computer the start page appears after about 0.1 seconds and an area opens 7 to 13 seconds after the choice, from a local server.
+
+Known weakness, not new in this version: one earlier run of the EXE check failed while the computer was heavily loaded. The two flights of that run were missing after the page was reopened. The store of the flights was empty, while the trainer results were saved. `src/ui/route-history.ts` gives the store three seconds to open and otherwise keeps flights only for the current session, which the logbook then says. This explains the observation, but the delay itself was not measured. The repeated run saved all flights.
+
 ## Version 0.44.0 wind in the landing exercise
 
 The wind of the landing exercise is drawn from 0 to 30 km/h at every start, in steps of 1 km/h, or set by the pilot. It stays the same from start to touchdown and blows against the final. Flight physics and wing classes are unchanged.
