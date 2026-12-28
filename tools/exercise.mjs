@@ -142,6 +142,42 @@ export async function regionFlight(page, manifest, name, launch, build) {
   await click("menu");
 }
 
+// The back button of a phone ends the flight. Its points must not be lost.
+export async function backDuringFlight(page, area, name) {
+  await page.locator('[data-action="soar"]').click();
+  await page.locator("#hud").waitFor();
+  await page.evaluate(() => {
+    const pause = new KeyboardEvent("keydown", { code: "KeyP" });
+    Object.defineProperty(pause, "timeStamp", {
+      value: window.performance.now() + 200000,
+    });
+    window.dispatchEvent(pause);
+  });
+  await page.goBack();
+  await chooseArea(page, area, name);
+  await page.locator('[data-action="planner"]').click();
+  await page.locator('[data-action="logbook"]').click();
+  await page
+    .locator(".route-history [data-load]")
+    .waitFor({ timeout: limit(10000) });
+  assert.equal(await page.locator(".route-history tbody tr").count(), 1);
+}
+
+// Without the game file the start page explains the failure, both after a
+// click and for a direct link. The next choice loads the page afresh.
+export async function failedLoad(page, url) {
+  const game = "**/assets/game-*.js";
+  await page.route(game, (route) => route.abort());
+  const failure = page.locator(".notice").getByText("wähle noch einmal");
+  await page.goto(url);
+  await page.locator('[data-area="bassano"]').click();
+  await failure.waitFor({ timeout: limit(15000) });
+  await page.goto(url + "?area=bassano");
+  await failure.waitFor({ timeout: limit(15000) });
+  await page.unroute(game);
+  await chooseArea(page, "bassano", "Bassano");
+}
+
 // Check the totals after the game has reopened with the same local profile.
 export async function savedProgress(page) {
   await page.locator('[data-action="planner"]').click();

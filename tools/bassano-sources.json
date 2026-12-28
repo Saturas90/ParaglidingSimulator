@@ -38,8 +38,8 @@
    "imagery": "Source imagery for CHM © 2016 Vantor"
   },
   "imagery": {
-   "title": "Agenzia per le Erogazioni in Agricoltura (AGEA) – Ortofoto AgEA 2024 and 2023 RGB",
-   "version": "2024 / 2023",
+   "title": "Agenzia per le Erogazioni in Agricoltura (AGEA) – Ortofoto AgEA 2024 RGB",
+   "version": "2024",
    "url": "https://geoportale.agea.gov.it/",
    "license": "CC BY 4.0",
    "licenseText": "https://creativecommons.org/licenses/by/4.0/"

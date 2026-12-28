@@ -425,7 +425,8 @@
     "failed": "Das Spiel konnte nicht geladen werden. Prüfe die Verbindung und wähle noch einmal.",
     "change": "Fluggebiet wechseln",
     "choose": "Fluggebiet wählen",
-    "credits": "Vorschaubilder aus dem Spiel mit Luftbildern von"
+    "credits": "Vorschaubilder aus dem Spiel mit Luftbildern von",
+    "modified": "bearbeitet"
   },
   "areas": {
     "monte-baldo": {

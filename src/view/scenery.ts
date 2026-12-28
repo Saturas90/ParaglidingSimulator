@@ -16,8 +16,23 @@ export async function loadScenery(
   read: (file: string) => Promise<ArrayBuffer>,
   images: "decode" | "compact" | "verify" = "decode",
 ) {
-  const terrain = await loadArea(raw, read);
   const files = raw as Record<string, unknown>;
+  const region = regionOf(String(files.id));
+  // The areas of the common importer pin their terrain and roads as well.
+  async function checked(file: string) {
+    const bytes = await read(file);
+    if (!region) return bytes;
+    const copy = bytes.slice(0);
+    if (
+      (await sha256(copy)) !==
+      (file === "roads.bin"
+        ? region.roads.packageSha256
+        : region.terrain.files[file])
+    )
+      throw Error("Unexpected " + region.area + " " + file + " content");
+    return copy;
+  }
+  const terrain = await loadArea(raw, checked);
   function declared(key: string) {
     if (!(key in files)) return false;
     if (files[key] !== key + ".bin")
@@ -33,7 +48,6 @@ export async function loadScenery(
   ) {
     const bytes = await read(name + ".bin");
     const { id, name: title } = terrain.area;
-    const region = regionOf(id);
     if (!region && id !== pat.area) return bytes;
     const expected = !region
       ? name === "buildings"
@@ -51,7 +65,7 @@ export async function loadScenery(
     ? readBuildings(await buildingBytes("buildings"), terrain)
     : undefined;
   const roads = declared("roads")
-    ? readRoads(await read("roads.bin"), terrain)
+    ? readRoads(await checked("roads.bin"), terrain)
     : undefined;
   const hasProfiles = declared("profiles"),
     hasRoofs = declared("roofs");

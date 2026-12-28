@@ -26,9 +26,9 @@ function german() {
 export function chooser(
   root: HTMLElement,
   open: (area: string) => Promise<unknown>,
+  failed = false,
 ) {
   let t = german() ? de : en;
-  let failed = false;
   const card = ({ id, name, launch, altitude, megabytes }: AreaInfo) => {
     const texts: Record<string, { region: string; about: string }> = t.areas;
     const { region, about } = texts[id];
@@ -48,7 +48,7 @@ export function chooser(
       <div class="area-cards" role="group" aria-label="${t.area}">${areas.map(card).join("")}</div>
       <div class="notice" role="status">${failed ? t.chooser.failed : ""}</div>
       <div class="foot"><span>v${version}</span> · ${t.caution} · ${t.chooser.credits}
-      AGEA, Geobasisdaten PAT, Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, basemap.at, EOxCloudless 2017 – cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2017) · © OpenStreetMap contributors</div>
+      AGEA, Geobasisdaten PAT, Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, basemap.at, EOxCloudless 2017 – cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2017), CC BY 4.0, ${t.chooser.modified} · © OpenStreetMap contributors, ODbL</div>
       </div>`;
   }
   root.onclick = ({ target }) => {
@@ -71,8 +71,7 @@ export function chooser(
       root.querySelector(".notice")!.textContent = t.chooser.loading;
       open(area).then(
         () => (root.onclick = null),
-        (error) => {
-          console.error(error);
+        () => {
           failed = true;
           render();
           root.querySelector<HTMLElement>(`[data-area="${area}"]`)!.focus();

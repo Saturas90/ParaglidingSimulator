@@ -1,6 +1,6 @@
 # ParaglidingSimulator · Credits
 
-Bassano orthophotos · Agenzia per le Erogazioni in Agricoltura (AGEA) · Ortofoto AgEA 2024 and Ortofoto AgEA 2023, metadata linked below for Fassatal · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The 2023 imagery supplements transparent parts of the 2024 imagery. The imagery was cropped, reprojected, bilinearly resampled, adjusted to reduce capture shadows and encoded as WebP with edge masks. Project code is excluded from this data license.
+Bassano orthophotos · Agenzia per le Erogazioni in Agricoltura (AGEA) · Ortofoto AgEA 2024, metadata linked below for Fassatal · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The imagery was cropped, reprojected, bilinearly resampled, adjusted to reduce capture shadows and encoded as WebP with edge masks. Project code is excluded from this data license.
 
 Bassano relief · INGV TINITALY 1.1 tiles w50565_s10 and w50570_s10 · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The 10 m data were resampled and the landing field levelled for the game. The TINITALY citations below also apply. Project code is excluded from this data license.
 

@@ -425,7 +425,8 @@
     "failed": "Could not load the game. Check the connection and choose again.",
     "change": "Change flying area",
     "choose": "Choose a flying area",
-    "credits": "Previews taken from the game with aerial images by"
+    "credits": "Previews taken from the game with aerial images by",
+    "modified": "modified"
   },
   "areas": {
     "monte-baldo": {

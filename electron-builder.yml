@@ -5,7 +5,7 @@ files:
   - desktop/main.cjs
   - desktop/protocol.cjs
   - dist-desktop/index.html
-  - dist-desktop/assets/*.{js,css}
+  - dist-desktop/assets/*.{js,css,webp}
   - dist-desktop/areas/*/area.json
   - dist-desktop/areas/*/*.bin
   - THIRD_PARTY_NOTICES.md

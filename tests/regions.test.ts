@@ -123,14 +123,24 @@ describe.each(["bassano", "nebelhorn"])("the area %s", async (id) => {
     expect(scene.vegetation!.trees.length).toBe(
       region.vegetation.expected.trees,
     );
-    // One flipped bit has to be noticed before anything is drawn.
+    // One flipped bit has to be noticed before anything is drawn. In the
+    // roads it changes a digit, so the file stays readable.
     const read = (file: string) => readFile(`public/areas/${id}/${file}`);
-    const altered = async (file: string) => {
-      const bytes = new Uint8Array(await read(file));
-      if (file === "roads.bin") bytes[bytes.length - 3] ^= 1;
-      return bytes.buffer;
-    };
     const metadata = JSON.parse(String(await read("area.json")));
-    await expect(loadScenery(metadata, altered, "verify")).rejects.toThrow();
+    for (const changed of ["terrain-30.bin", "roads.bin"]) {
+      const altered = async (file: string) => {
+        const bytes = new Uint8Array(await read(file));
+        const at =
+          file === "roads.bin"
+            ? String(await read(file)).search(/(?<="width":)\d/)
+            : bytes.length >> 1;
+        expect(at).toBeGreaterThan(0);
+        if (file === changed) bytes[at] ^= 1;
+        return bytes.buffer;
+      };
+      await expect(loadScenery(metadata, altered, "verify")).rejects.toThrow(
+        `Unexpected ${id} ${changed} content`,
+      );
+    }
   }, 60_000);
 });

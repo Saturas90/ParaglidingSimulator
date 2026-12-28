@@ -4,8 +4,10 @@ import { preview } from "vite";
 import { mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
 import {
+  backDuringFlight,
   chooseArea,
   exercise,
+  failedLoad,
   savedProgress,
   fassaFlight,
   regionFlight,
@@ -92,6 +94,13 @@ try {
   await fassaFlight(page);
   await regionFlight(page, bassano, "Bassano", "Tappeti", "web");
   await regionFlight(page, nebelhorn, "Nebelhorn", "Probst", "web");
+  await backDuringFlight(page, "nebelhorn", "Nebelhorn");
+  // Its errors are intended, so this page is not monitored.
+  const offline = await browser.newPage();
+  if (software) await offline.addInitScript(halveResolution);
+  offline.setDefaultTimeout(limit(30000));
+  await failedLoad(offline, url);
+  await offline.close();
   // Corrupt only a copy of the test profile, with its own resource cache.
   const isolated = await browser.newPage({
     storageState: await context.storageState({ indexedDB: true }),

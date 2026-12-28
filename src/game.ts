@@ -107,6 +107,10 @@ async function load(name: string) {
   if (w.terrain.area.id !== name) throw Error("Area mismatch");
   return w;
 }
+// Resolves once the points of an interrupted flight are stored.
+let leave = () => Promise.resolve();
+export const left = () => leave();
+
 export function start(area: string) {
   if (
     !canvas.getContext("webgl2", {
@@ -812,8 +816,9 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
   function record({ plan, result }: RouteRun) {
     // Ended before anything was flown.
     if (!result || (isScored(plan) && !result.score)) return;
-    void planner!.history(flight.state.wingClass).record(result);
+    saved = planner!.history(flight.state.wingClass).record(result);
   }
+  let saved = Promise.resolve();
   // Restarting or leaving ends the flight. From one rated kilometre on it
   // keeps its points, shorter attempts are dropped.
   function keep() {
@@ -821,6 +826,10 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     run.end(flight);
     record(run);
   }
+  leave = () => {
+    keep();
+    return saved;
+  };
   function finish() {
     if (mode === "result") return;
     mode = "result";

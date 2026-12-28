@@ -24,6 +24,7 @@ export type Region = Pinned & {
     imagerySummer?: Source;
     profiles?: Source;
   };
+  terrain: { files: Record<string, string> };
   buildings: typeof bassano.buildings;
   roads: typeof bassano.roads;
   roofs: typeof bassano.roofs;

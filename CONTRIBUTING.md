@@ -77,7 +77,7 @@ npm run areas
 
 The complete editable derived OSM roads and buildings are UTF-8 JSON in `public/areas/fassatal/roads.bin` and `public/areas/fassatal/buildings.bin` and selectable offline under **Sources & licenses**. The OSM-derived profiles, roofs and parts with PAT and South Tyrol attribution are also selectable as editable JSON there. Provide the complete derived databases when distributing the game as required by ODbL §4.6. See [credits](THIRD_PARTY_NOTICES.md).
 
-Bassano and the Nebelhorn share one importer. `tools/fetch_region.py` downloads the inputs named in the source list into `raw/<area>/`, and `tools/import_region.py` builds the package. The parts `terrain`, `map`, `trees` and `photos` can be built separately. Without `--update` the importer stops if a result differs from the manifest `tools/<area>.json`. Allow several GB of free disk space and up to half an hour for the trees of Bassano.
+Bassano and the Nebelhorn share one importer. `tools/fetch_region.py` downloads the inputs named in the source list into `raw/<area>/`. Only the two TINITALY tiles of Bassano have to be unpacked by hand from the archives named under `terrain.tiles`. Then `tools/import_region.py` builds the package. The parts `terrain`, `map`, `trees` and `photos` can be built separately. Without `--update` the importer stops if a result differs from the manifest `tools/<area>.json`. Allow several GB of free disk space and up to half an hour for the trees of Bassano.
 
 ```sh
 uv run --python 3.12 --with numpy==2.4.4 --with rasterio==1.5.2 --with affine==3.0.1 --with Pillow==12.2.0 --with requests python tools/fetch_region.py tools/nebelhorn-sources.json raw/nebelhorn
