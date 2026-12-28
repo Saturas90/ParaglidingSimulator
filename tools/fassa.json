@@ -41,8 +41,7 @@
         "altitude": 1440
       },
       "landing": {
-        "at": [200, 330],
-        "heading": 230,
+        "at": [290, 300],
         "altitude": 1575
       }
     },

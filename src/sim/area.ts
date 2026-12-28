@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { clamp, mix, unit, v, type Vec } from "./math";
+import { add, clamp, mix, rad, unit, v, type Vec } from "./math";
 z.config({ jitless: true });
 const point = z.tuple([z.number(), z.number()]);
 export type Point = z.infer<typeof point>;
@@ -73,8 +73,12 @@ export const schema = ref.extend({
   water: z.array(z.object({ polygon, level: z.number() })),
   task: ref.extend({ polygon }),
   // "approach" is the short final along the field, which scenery keeps clear.
-  // "landing" starts the exercise high beside it.
-  scenarios: z.object({ flight: start, approach: start, landing: start }),
+  // "landing" starts the exercise high beside it in still air.
+  scenarios: z.object({
+    flight: start,
+    approach: start,
+    landing: start.omit({ heading: true }),
+  }),
   sources: z
     .array(z.object({ title: label, license: label, resolution: label }))
     .min(1),
@@ -96,6 +100,26 @@ export function center(poly: Point[]) {
     (a, [x, y]) => v(a.x + x / poly.length, a.y + y / poly.length),
     v(),
   );
+}
+export const fixedStart = ({
+  at,
+  altitude,
+  heading,
+}: z.infer<typeof start>) => ({
+  p: v(...at, altitude),
+  heading: heading * rad,
+});
+// Wind carries the wing along until it lands. Each metre per second moves the
+// start 50 m upwind, so the spot stays in reach. The nose points at the spot,
+// turned up to 10 degrees towards the final.
+export function landingStart({ scenarios, task }: Area, wind: Vec) {
+  const { at, altitude } = scenarios.landing;
+  const p = add(v(...at, altitude), wind, -50);
+  const spot = center(task.polygon);
+  const bearing = Math.atan2(spot.x - p.x, spot.y - p.y);
+  const turn = scenarios.approach.heading * rad - bearing;
+  const nearest = Math.atan2(Math.sin(turn), Math.cos(turn));
+  return { p, heading: bearing + clamp(nearest, -10 * rad, 10 * rad) };
 }
 export const contains = (g: Grid, x: number, y: number) =>
   x >= g.x &&

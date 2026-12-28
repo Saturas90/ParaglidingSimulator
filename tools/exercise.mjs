@@ -472,7 +472,18 @@ export async function exercise(page, build) {
   await key("r");
   await key("p");
   await click("menu");
+  // The exercise draws its wind unless the pilot sets it.
   await click("landing");
+  assert.equal(await page.locator("#landing-speed").isVisible(), false);
+  await click("land");
+  await key("p");
+  const drawn = await page.locator(".panel .row b").first().innerText();
+  assert(parseInt(drawn) >= 0 && parseInt(drawn) <= 30, drawn);
+  await click("landing");
+  await page.locator('[data-random="false"]').click();
+  await page.locator("#landing-speed").fill("7");
+  await snap("landing-wind");
+  await click("land");
   await snap("landing");
   // Hands off, the glide passes high over the field and ends in the lake.
   await key("t");
@@ -668,6 +679,8 @@ export async function exercise(page, build) {
           )
             throw Error("Wing class not selected");
           document.querySelector('[data-action="' + scenario + '"]').click();
+          if (scenario === "landing")
+            document.querySelector('[data-action="land"]').click();
           if (scenario === "wind") {
             if (demo) {
               document.querySelector('[data-demo="' + demo + '"]').click();
@@ -819,14 +832,15 @@ export async function exercise(page, build) {
         hold(105, "KeyD");
         await capture("spin", 615);
         select("landing");
-        // Lose height in one circle, then turn from the downwind leg to final.
-        display(33000);
+        // Lose height in a circle, then turn from the downwind leg to final. The
+        // times fit the 7 km/h of wind set above.
+        display(45550);
         key("KeyE");
-        display(35700);
+        display(29450);
         key("KeyE", "keyup");
-        display(3500);
+        display(7900);
         key("KeyE");
-        display(37700);
+        display(29350);
         key("KeyE", "keyup");
         key("KeyT");
         const samples = [];
