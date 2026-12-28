@@ -54,6 +54,14 @@
       ],
       "heading": 201.80141,
       "altitude": 92
+    },
+    "landing": {
+      "at": [
+        280,
+        170
+      ],
+      "heading": 240,
+      "altitude": 226
     }
   },
   "water": [

@@ -10,6 +10,16 @@ The following historical evidence is for version 0.1.0 from 2026-12-22 and is no
 
 For reproduction use the README commands and `npm run test:browser`, `node tools/windows.mjs`, `npm run bench`, `python tools/test_import.py` and `python tools/test_import_buildings.py`. CONTRIBUTING lists importer dependencies and commands. The development dependency audit reports 5 high and 5 moderate findings in the electron-builder dependency tree even after compatible `npm audit fix`; resolution remains open.
 
+## Version 0.43.0 landing exercise
+
+The owner reported that the landing exercise was pointless because the start was exactly one glide away from the spot. It now starts beside the field instead: 160 m above the landing field in both areas, 128 m above the ground at Monte Baldo and 155 m in Fassatal, 328 m and 386 m from the spot. A steady wind of 2 m/s blows against the final. Flight physics are unchanged.
+
+In headless 120 Hz runs with class B, a hands-off glide passes the spot 118 m up at Monte Baldo and ends in the lake 923 m away. In Fassatal it passes 111 m up and ends 558 m away. A straight glide aimed at the spot with both brakes at 60% still arrives more than 80 m too high.
+
+A simple automatic pilot with ordinary control input circles down to the right of the field and flies downwind leg, base leg and final. It lands softly on the field with every wing class in both areas, 1 to 22 m from the spot after 97 to 135 s. It leaves the circle at 53 to 72 m above the field, turns onto base at 46 to 61 m and onto final at 28 to 44 m. `tests/landing.test.ts` repeats these flights. The heights in the help text are rounded from them and apply to this game only. At Monte Baldo the ground rises east of the field, so a circuit on that side can touch the slope.
+
+The former short approach remains as a test scenario and keeps the scenery clear of the final. Test flights by the owner are still open.
+
 ## Version 0.42.0 thermals, wing reaction and cross-country points
 
 The `lago/13` model with profile version 9 adds sustained thermals and a wing reaction to the change of lift. Spiral, wingover, pitch and stall behaviour in still air is unchanged. The values are game assumptions and no test flight by the owner is claimed.

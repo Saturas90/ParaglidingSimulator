@@ -472,8 +472,10 @@ export async function exercise(page, build) {
   await key("r");
   await key("p");
   await click("menu");
-  await click("approach");
-  await snap("approach");
+  await click("landing");
+  await snap("landing");
+  // Hands off, the glide passes high over the field and ends in the lake.
+  await key("t");
   await key("t");
   await key("t");
   await page
@@ -653,7 +655,7 @@ export async function exercise(page, build) {
           else hold(98, "KeyD", "KeyE", "Digit1");
         }
         await capture("wingover", 262);
-        // The short approach has too little clearance for sustained turns.
+        // The landing exercise has too little clearance for sustained turns.
         // Switch scenarios using the same menu as the player.
         const select = (scenario, demo, wing = "B") => {
           key("KeyP");
@@ -816,7 +818,16 @@ export async function exercise(page, build) {
         display((415 * 1000) / 120);
         hold(105, "KeyD");
         await capture("spin", 615);
-        select("approach");
+        select("landing");
+        // Lose height in one circle, then turn from the downwind leg to final.
+        display(33000);
+        key("KeyE");
+        display(35700);
+        key("KeyE", "keyup");
+        display(3500);
+        key("KeyE");
+        display(37700);
+        key("KeyE", "keyup");
         key("KeyT");
         const samples = [];
         for (let i = 1; i <= 32; i++) {

@@ -26,7 +26,7 @@ import { instruments } from "./ui/hud";
 import { Vario } from "./ui/vario";
 import { FlightSound } from "./ui/flight-sound";
 import { defaultPractice, setupPractice } from "./ui/practice";
-import { areaWeather } from "./sim/air";
+import { areaWeather, landingWeather } from "./sim/air";
 import notes from "../THIRD_PARTY_NOTICES.md?raw";
 import threeLicense from "../node_modules/three/LICENSE?raw";
 import zodLicense from "../node_modules/zod/LICENSE?raw";
@@ -329,7 +329,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         btn("training", t.training.title, false, "◎") +
         (planner ? btn("planner", t.route.title, false, "↗") : "") +
         btn("flight", t.flight, false, "→") +
-        btn("approach", fassa ? t.fassa.landing : t.approach, false, "⚑") +
+        btn("landing", fassa ? t.fassa.landing : t.landing, false, "⚑") +
         '<div class="pad-links"><button class="link" data-action="help"><span>⌨</span>' +
         t.controls +
         "</button>" +
@@ -496,7 +496,9 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
             ? t.xc.rules + " " + t.xc.finish
             : trial
               ? t.training.goal + " " + t.training[`${training.level}Tip`]
-              : t.goal) +
+              : flight.state.scenario === "landing"
+                ? t.landingHelp
+                : t.goal) +
         "</p><p>" +
         (run
           ? run.targets.length
@@ -814,7 +816,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         case "practice":
         case "launch":
         case "flight":
-        case "approach": {
+        case "landing": {
           if (name === "guided" || name === "plain") {
             if (!trial)
               priorView = { first: scene.first, assistant, mapOpen, mapNear };
@@ -861,7 +863,9 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
                   ? flight.state.weather
                   : name === "practice"
                     ? areaWeather(w, practice)
-                    : undefined;
+                    : name === "landing"
+                      ? landingWeather(w)
+                      : undefined;
           flight = new Flight(w, scenario, weather, undefined, wing);
           xc = cross ? new Attempt(route!, flight.current.p) : undefined;
           keyboard = new KeyboardFlight(

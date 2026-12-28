@@ -72,7 +72,9 @@ export const schema = ref.extend({
     .optional(),
   water: z.array(z.object({ polygon, level: z.number() })),
   task: ref.extend({ polygon }),
-  scenarios: z.object({ flight: start, approach: start }),
+  // "approach" is the short final along the field, which scenery keeps clear.
+  // "landing" starts the exercise high beside it.
+  scenarios: z.object({ flight: start, approach: start, landing: start }),
   sources: z
     .array(z.object({ title: label, license: label, resolution: label }))
     .min(1),

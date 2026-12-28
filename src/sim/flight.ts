@@ -49,7 +49,7 @@ export type Contact = {
   bank: number;
   pitch: number;
 };
-export type Scenario = "flight" | "approach" | "launch" | "reverse";
+export type Scenario = "flight" | "approach" | "landing" | "launch" | "reverse";
 export function initial(
   world: Terrain,
   scenario: Scenario,

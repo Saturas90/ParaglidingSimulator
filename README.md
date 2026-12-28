@@ -51,6 +51,7 @@ Das Spiel startet auf Deutsch. Falls Englisch gewählt ist, schalte mit DE auf D
 - **Thermal trainer** gives you 90 seconds to gain height. Choose **Beginner**, **Standard** or **Expert**, then **With assistant** or **No assistant**. In the assisted trainer flight, the thermal assistant is open at the start.
 - For **Thermal cross-country**, choose **Thermal trainer**, **Cross-country** and **Start cross-country flight**. Gain 65 m at T1, T2 and T3 in order, then enter the goal circle over the field at 1,650 m MSL or higher. Reach the goal within the 15-minute limit.
 - **Free flight in thermals · XC points** starts in the air on a day with thermals. Climb, fly as far as you like and end the flight in the menu or by landing. The longest distance over up to three turnpoints earns 1.5 points per kilometre, a triangle 1.75 and an FAI triangle 2.0.
+- **Practice landing** starts about 160 m above the landing field in a light wind. A straight glide passes far over it. Lose height beside the field, then fly the downwind leg, base leg and final to the spot in the middle.
 - In **Free cross-country**, choose weather, start time and time limit. Fly freely or edit an **Open route** or **Triangle** on the terrain map and follow the circles in order. East slopes work in the morning, west slopes in the afternoon. See [thermals](docs/thermals.md).
 
 ### Flugmodi
@@ -58,6 +59,7 @@ Das Spiel startet auf Deutsch. Falls Englisch gewählt ist, schalte mit DE auf D
 - Im **Thermiktrainer** gewinnst du in 90 Sekunden Höhe. Wähle **Einstieg**, **Standard** oder **Profi** und dann **Mit Assistenz** oder **Ohne Assistenz**. Im Trainerflug mit Assistenz ist der Thermikassistent zu Beginn geöffnet.
 - Für den **Thermik-Streckenflug** wähle **Thermiktrainer**, **Streckenflug** und **Streckenflug starten**. Steige an T1, T2 und T3 der Reihe nach je 65 m und fliege auf mindestens 1.650 m MSL in den Zielkreis über der Wiese. Erreiche das Ziel innerhalb des Zeitlimits von 15 Minuten.
 - **Freiflug mit Thermik · XC-Punkte** startet in der Luft an einem Thermiktag. Steige, fliege so weit du möchtest und beende den Flug im Menü oder mit der Landung. Die längste Strecke über bis zu drei Wendepunkte bringt 1,5 Punkte je Kilometer, ein Dreieck 1,75 und ein FAI-Dreieck 2,0.
+- **Landung üben** beginnt etwa 160 m über der Landewiese bei leichtem Wind. Geradeaus fliegst du weit über sie hinweg. Baue neben der Wiese Höhe ab und fliege dann Gegenanflug, Queranflug und Endanflug zum Punkt in der Mitte.
 - Unter **Freier Streckenflug** wählst du Wetter, Startzeit und Zeitlimit. Fliege frei oder bearbeite eine **Offene Strecke** oder ein **Dreieck** auf der Geländekarte und fliege die Kreise der Reihe nach an. Morgens tragen die Osthänge, nachmittags die Westhänge. Siehe [Thermik](docs/thermals.md) (englisch).
 
 ### Controls / Steuerung

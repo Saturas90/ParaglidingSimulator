@@ -7,7 +7,7 @@ Use Node >=24.14.0, `npm ci`, `npm run dev`, and the checks listed in the README
 Run from the repository root to copy and modify the synthetic area:
 
 ```sh
-node -e "const fs=require('node:fs'); fs.cpSync('public/areas/test','public/areas/example',{recursive:true}); const p='public/areas/example/area.json'; const a=JSON.parse(fs.readFileSync(p,'utf8')); a.id='example'; a.name='Example valley'; a.scenarios.flight={at:[-500,-250],altitude:310,heading:70}; a.scenarios.approach={at:[20,-170],altitude:230,heading:0}; a.task.polygon=a.task.polygon.map(([x,y])=>[x+20,y]); a.grids[0].samples=a.grids[0].samples.map(h=>h+100); a.sources=[{title:'Modified synthetic plateau',license:'Project fixture',resolution:'1000 m'}]; fs.writeFileSync(p,JSON.stringify(a,null,2))"
+node -e "const fs=require('node:fs'); fs.cpSync('public/areas/test','public/areas/example',{recursive:true}); const p='public/areas/example/area.json'; const a=JSON.parse(fs.readFileSync(p,'utf8')); a.id='example'; a.name='Example valley'; a.scenarios.flight={at:[-500,-250],altitude:310,heading:70}; a.scenarios.approach={at:[20,-170],altitude:230,heading:0}; a.scenarios.landing={at:[280,220],altitude:360,heading:240}; a.task.polygon=a.task.polygon.map(([x,y])=>[x+20,y]); a.grids[0].samples=a.grids[0].samples.map(h=>h+100); a.sources=[{title:'Modified synthetic plateau',license:'Project fixture',resolution:'1000 m'}]; fs.writeFileSync(p,JSON.stringify(a,null,2))"
 npm run areas
 npm run dev
 ```

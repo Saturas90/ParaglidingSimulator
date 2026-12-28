@@ -49,6 +49,14 @@ export function practiceWeather(
     ...(settings.gust > 0 ? { gust: { heading, peak: settings.gust } } : {}),
   };
 }
+// A light steady breeze down the final. It gives the landing pattern its
+// downwind side and still lets a hands-off glide pass far over the field.
+export const landingWeather = (world: Terrain) =>
+  practiceWeather(world.area.scenarios.approach.heading * rad, {
+    speed: 2,
+    from: 0,
+    gust: 0,
+  });
 type AreaSettings = WindSettings & { thermals: number; valley: number };
 function valleyWeather(world: Terrain, settings: AreaSettings) {
   const weather = practiceWeather(

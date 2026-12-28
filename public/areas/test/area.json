@@ -47,6 +47,14 @@
       ],
       "altitude": 220,
       "heading": 0
+    },
+    "landing": {
+      "at": [
+        260,
+        220
+      ],
+      "altitude": 350,
+      "heading": 240
     }
   },
   "sources": [
