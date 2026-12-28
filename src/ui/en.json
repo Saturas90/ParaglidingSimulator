@@ -233,6 +233,7 @@
     "close": "Close",
     "quality": "Quality",
     "daylight": "Time of day",
+    "auto": "Automatic",
     "low": "Low",
     "medium": "Medium",
     "high": "High",

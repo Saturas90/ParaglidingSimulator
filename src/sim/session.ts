@@ -228,6 +228,10 @@ export class KeyboardFlight {
     this.advanceTo(ms);
     this.keys.disturbance = value;
   }
+  grip(ms: number, axes: Keys["grip"]) {
+    this.advanceTo(ms);
+    if (!this.paused) this.keys.grip = axes;
+  }
   pause(ms: number) {
     this.advanceTo(ms);
     this.keys.clear();

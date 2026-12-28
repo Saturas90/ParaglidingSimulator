@@ -86,6 +86,12 @@ Pause or loss of focus clears the inputs. Pause oder Fokusverlust setzt die Eing
 
 The game models thermals and terrain wind. A harness map and thermal assistant provide simplified information while you steer the flight yourself. More controls and instructions are available in the game and in the [full guide](#full-guide--ausführliche-anleitung).
 
+### On a phone / Auf dem Handy
+
+The browser version can be flown on a phone or tablet, upright or sideways. Each half of the screen holds one brake: a thumb moving down pulls it, moving up releases it, and moving sideways shifts your weight. On the Lago A the brake opens when you let go, on B to D it stays. For a ground launch hold **Raise** until the wing is above you, then slide the thumb on to **Run**. Swipe in the middle to look around. The **⋯** button holds the map, the instrument, the thermal aid, time acceleration and the collapse slider. Graphics quality **Automatic** adjusts the resolution to the speed of the device. Fassatal loads about 90 MB, Monte Baldo about 9 MB. On an iPhone or iPad, **Add to Home Screen** in Safari opens the game without the browser bars.
+
+Die Browserversion lässt sich auch auf Handy und Tablet fliegen, hochkant oder quer. Jede Bildschirmhälfte bedient eine Bremse: Der Daumen zieht sie nach unten, löst sie nach oben und verlagert seitlich das Gewicht. Beim Lago A öffnet die Bremse beim Loslassen, bei B bis D bleibt sie stehen. Halte beim Bodenstart **Aufziehen**, bis die Kappe über dir steht, und schiebe den Daumen dann zu **Laufen**. Wische in der Mitte, um dich umzusehen. Unter **⋯** findest du Karte, Instrument, Thermikhilfe, Zeitraffer und den Klapper-Regler. Die Grafikqualität **Automatisch** passt die Auflösung an die Geschwindigkeit des Geräts an. Das Fassatal lädt rund 90 MB, der Monte Baldo rund 9 MB. Auf iPhone und iPad öffnet **Zum Home-Bildschirm** in Safari das Spiel ohne Browserleisten.
+
 ## Windows build
 
 On Windows x64, run `npm run dist:win` in the cloned code folder after `npm ci`. This builds `release/ParaglidingSimulator.exe` and its SHA-256 file. Double-click the EXE to start it. The build is unsigned and SmartScreen may warn about it. Keep system protections enabled. Windows acceptance, including the offline first start, remains open.

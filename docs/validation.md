@@ -39,6 +39,14 @@ A simple automatic pilot with ordinary control input climbed from the Col Rodell
 
 The rating follows the DHV-XC rules 2026/27, sections 6.2 and 6.3: 1.5 points per kilometre for free distance over up to three turnpoints, 1.75 for a flat triangle and 2.0 for an FAI triangle with a shortest leg of at least 28%. A triangle counts if start and end are less than 20% of its length apart, and the gap is deducted. The game uses flat map distances and has no airspace, landing or recording rules. `tests/xc-score.test.ts` compares it with an exhaustive search on short tracks. It is not an official evaluation.
 
+## Flying on a phone
+
+Version 0.41.0 with the phone controls was exercised in Chromium with emulated touch input and phone screens from 640 x 300 to 412 x 915 CSS pixels, and with a layout test up to tablet sizes. A thumb pulls and releases each brake, both brakes work at once, a sideways thumb shifts the weight, and one thumb raises the wing and slides on to the run until takeoff. Headless launches at both areas with classes A, B and D lift off within 0.1 s of the launch with both keys held.
+
+With drawing switched off, the phone profile of Fassatal holds about 270 MB of textures instead of about 560 MB, and Monte Baldo about 190 MB. Together with buffers and scripts that is roughly 1 GB for Fassatal and 0.7 GB for Monte Baldo. These figures count allocations in Chromium and are not measurements on a phone. The largest aerial sheets are decoded at half their resolution there, finer ones stay complete.
+
+No real phone has been tested. Frame rate, heat, memory limits, sound after a call and the full screen on Apple devices remain open.
+
 ## Version 0.37.2 staying in and leaving a steep spiral
 
 The `lago/12` model with profile version 8 follows the owner's feedback on the spiral. The owner reported that any outside brake ended it almost at once in every class, that the higher classes should sometimes need the outside brake to come out, that an exit takes one to two turns, that leaving too quickly should make the wing climb and then surge, and that the wing should lie on its nose.

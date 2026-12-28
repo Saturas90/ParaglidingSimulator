@@ -13,7 +13,7 @@ import pat from "../../tools/fassa-lidar.json";
 export async function loadScenery(
   raw: unknown,
   read: (file: string) => Promise<ArrayBuffer>,
-  images: "decode" | "verify" = "decode",
+  images: "decode" | "compact" | "verify" = "decode",
 ) {
   const terrain = await loadArea(raw, read);
   const files = raw as Record<string, unknown>;
@@ -80,7 +80,8 @@ export async function loadScenery(
     const bytes = await read("ortho.bin");
     // Command-line area checks verify the same bytes without a browser decoder.
     if (images === "verify") await verifyOrtho(bytes, terrain);
-    else ortho = await readOrtho(bytes, terrain);
+    else
+      ortho = await readOrtho(bytes, terrain, undefined, images === "compact");
   }
   return {
     terrain,

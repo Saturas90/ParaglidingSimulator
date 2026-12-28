@@ -1,0 +1,90 @@
+{
+  "controls": {
+    "more": "More functions",
+    "stepLeft": "Step to the left",
+    "stepRight": "Step to the right",
+    "toward": "Walk towards the wing",
+    "raise": "Raise",
+    "turn": "Turn",
+    "run": "Run",
+    "lost": "The device has released the graphics memory, for example while another app was open.",
+    "reload": "Reload",
+    "size": "Fassatal loads about 90 MB, best on Wi-Fi.",
+    "homeScreen": "More room on an iPhone or iPad: in Safari choose Share, then “Add to Home Screen”, and open the game from there.",
+    "extras": {
+      "instrument": "Instrument",
+      "map": "Map",
+      "zoom": "Map scale",
+      "assistant": "Thermal aid",
+      "center": "Centre the view",
+      "speed": "Time",
+      "collapse": "Collapse",
+      "hud": "Readings on / off"
+    },
+    "rows": [
+      ["Pull left / right", "Thumb down"],
+      ["Release left / right", "Thumb up"],
+      ["Shift your weight", "Thumb sideways"],
+      ["Look around", "Swipe in the middle"],
+      ["Raise the wing", "Hold Raise"],
+      ["Launch run", "Hold Run"],
+      ["Step under the wing", "Hold ← / →"],
+      ["Change the camera", "Camera symbol"],
+      ["Map, instrument, time, collapse", "⋯"],
+      ["Pause", "Ⅱ"]
+    ]
+  },
+  "texts": {
+    "fassa": {
+      "thermalTip": "The first lift is ahead of the southeast launch on Col Rodella. At 1× fly straight for about 25 seconds until the vario shows a climb, then move a thumb to the right for a right turn. Further triggers are modelled from the terrain. The Ischia landing field is in Campitello."
+    },
+    "pad": {
+      "keyboard": "Use touch",
+      "unavailable": "Gamepad access is not available here. You can fly with the handles on the screen.",
+      "intro": "In the main menu and while paused you can calibrate a gamepad that is connected to the phone. LT/L2 and RT/R2 usually control the brakes and the left stick the weight. The gamepad replaces the handles on the screen. If it disconnects, the flight pauses and you can continue with the handles.",
+      "usbIntro": "Separate USB handles are meant for a PC."
+    },
+    "route": {
+      "replace": "Tap the map to move",
+      "mapTip": "Tap to add a point. Drag a marker to move it or drag the map to pan.",
+      "nav": "Follow the flag to the active circle. The instrument map shows the sequence and time left. Under ⋯ you find the map, the instrument and the thermal aid.",
+      "freeNav": "The flag points to the landing field. The clock, flight time, time limit and points are at the top left. End the flight in the menu to have it rated. Under ⋯ you find the map, the instrument and the thermal aid.",
+      "abort": "Restarting, planning and the main menu end the flight. From 1 km of rated distance it is saved with its points, otherwise it is discarded."
+    },
+    "xc": {
+      "instrument": "The camera symbol selects the harness view. Under ⋯, Instrument enlarges the device. The arrow points to the active station relative to your heading, then to the field after T3. The flag turns green inside the circle. The map shows task circles without thermal markers.",
+      "nav": "Follow the flag to the next circle. Under ⋯ you find the map with gain and time left, the thermal aid and time acceleration."
+    },
+    "training": {
+      "technique": "Fly straight at first. Once the vario shows lift, move a thumb sideways and circle. Shift your circle towards the strongest climb.",
+      "aid": "With the assistant, a gold arrow can suggest where to shift your circle after the first turn. Under ⋯, Instrument zooms in and Thermal aid switches pages. The thermal aid is disabled without the assistant. The thermal map stays off on both flights."
+    },
+    "wings": {
+      "A": "Easy: let go to open the brake. Forgiving, the brakes alone cannot stall it.",
+      "B": "A brake stays where you let go. Move the thumb up to open it. Full brake travel.",
+      "C": "Controls as on B, swings more. Stalls from about 87% brake travel.",
+      "D": "Controls as on B, very lively. Stalls from about 75% brake travel."
+    },
+    "thermalTip": "At Monte Baldo at 1× fly straight for about 23 seconds until the vario shows a climb. Then move a thumb to the right for a right turn.",
+    "windReference": "The arrow shows where the base wind blows relative to the launch heading. Restarting repeats the weather.",
+    "raiseHint": "Hold Raise",
+    "backHint": "Hold Raise and ↓",
+    "turnHint": "Let go · tap Turn",
+    "stepHint": "← / →   Step under the wing",
+    "runHint": "Slide on to Run and hold",
+    "releaseHint": "Move both brakes up",
+    "launchHelp": "For a forward launch in the game at 1×, hold Raise until the wing is above you, then slide the thumb on to Run and hold it until you lift off. Strong headwind can lift you off while raising. Step under the wing with ← and →. Adjust the brakes on the left and right above the buttons.",
+    "reverseHelp": "Raise pulls the wing up in place. Step back with ↓ or towards the wing with ↑. ← / → and the weight follow the pilot’s left and right. The handles operate the crossed brake lines. Let go of Raise before turning to stay still. Otherwise you walk after the turn. Strong headwind can lift you off at walking pace. After the turn, Run starts the launch run.",
+    "digital": "The brake follows your thumb, even if it lands beside the handle. Letting go holds the brake setting; on the Lago A the brake opens instead. Orange shows input, the white line shows wing response. Holding both brakes fully down can stall the Lago B, C and D. To land, pull both brakes down just above the ground. Pausing clears inputs.",
+    "speedHint": "For long flights, Time under ⋯ cycles through 1×, 4×, 16× and 64×.",
+    "slider": "Collapse under ⋯ shows a slider. Drag and hold it. The two values below it show how full the left and right halves of the wing are.",
+    "instrumentHelp": "The camera symbol selects the harness view. Under ⋯, Instrument takes a closer look at the device and returns you to your previous view. The left side shows climb or sink, altitude above sea level (MSL), height above ground (AGL), airspeed (AIR) and ground speed (GS). HDG is wing heading. The arrow points to the field centre relative to that heading. Bearing and distance appear below. The flag turns green over the field.",
+    "mapHelp": "Map under ⋯ switches to the north-up harness map, Map scale changes between near and overview. White shows wing heading and pink traces the last ten minutes. The dashed line points to the flag. The blue number gives the wind source and the arrow shows where it blows. ARR estimates height above the field centre on a direct glide at trim with constant horizontal wind. A negative value means a shortfall. A dash means no estimate. Terrain and vertical air along the route are excluded.",
+    "assistantHelp": "Thermal aid under ⋯ shows the thermal assistant even with the thermal map off. Wing heading is up. The white arrow shows your position. Larger green dots indicate stronger climb, red dots indicate sink. The trail drifts with the measured wind. After a circle with sustained, uneven lift, the gold ring marks the estimated core. The gold arrow on the right suggests where to shift the whole circle. Metres are measured from the blue centre of the turn. Gusts, ridge lift and manoeuvres can distort the estimate.",
+    "varioHelp": "The vario starts beeping at 0.2 m/s climb. The faster you climb, the higher and more frequent the beeps. Pause to adjust sound and volume.",
+    "flightSoundHelp": "Wind noise follows airspeed. The lines hum under tension and the canopy rustles as it inflates, unloads and reopens. Pause to toggle flight sounds independently of the vario.",
+    "parachutalHelp": "Try a parachutal stall in the game with the Lago B at 1× with plenty of height. Pull both brakes slowly to about 85%, let go and wait a few seconds. The display shows horizontal speed and sink relative to the air. Moving both thumbs up releases the brakes. Pulling deeper can lead to a full stall.",
+    "swings": "Pitch: pull both brakes as the wing swings back through the vertical and open them when it is furthest behind. It builds up over several swings, and much further if you already pull when the wing is furthest ahead. To stop it, pull both brakes firmly for about 0.3 s as the wing surges ahead over you, then open them. Roll: brake left and right in turn and move the thumb to the same side, as soon as the wing swings back. Pull only briefly each time, about 0.6 s on the Lago B, 0.5 s on the C and 0.4 s on the D. Holding it to the stop spins the wing. In large wingovers hold about 25 to 35% brake on the upper side or it folds. Positive angles mean the wing is to the right or ahead, negative angles mean left or behind.",
+    "rotations": "Try these with the Lago B at 1×, high above the ground. Steep spiral to the right: move the right thumb to the right, pull the brake to about 60% and hold it for one or two turns. About 80% with the outside brake open sinks at more than 16 m/s, 70% inside with 15% outside at about 10 to 12 m/s. With about 30% outside brake you sink less but stay in the spiral, with about 60% it runs out. To leave it, centre your weight and ease the inside brake off slowly over about one turn. Let go too quickly from a deep spiral, the wing climbs, and with some outside brake it then surges well ahead. Classes C and D stay in the spiral after the release, so add about 20% outside brake. SAT: from that spiral, pull the inside brake through to 100% after four to six seconds. Spin: pull one brake straight to 100% from level flight. In a SAT the HUD shows pilot and wing airspeed along the heading."
+  }
+}

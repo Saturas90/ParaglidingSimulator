@@ -1,0 +1,286 @@
+/* Only loaded rules under .touch apply, so the desktop display never changes. */
+.touch,
+.touch button {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.touch .panel,
+.touch .layer.home {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+/* The whole menu scrolls, not only the places that hold a button. */
+.touch .home,
+.touch .overlay {
+  pointer-events: auto;
+}
+.touch textarea,
+.touch pre {
+  -webkit-user-select: text;
+}
+.touch-controls {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.touch-controls > * {
+  position: absolute;
+  pointer-events: auto;
+}
+.brake {
+  touch-action: none;
+}
+.brake .track {
+  position: absolute;
+  pointer-events: none;
+}
+.brake .track::before,
+.brake i {
+  content: "";
+  position: absolute;
+  left: 23px;
+  top: 26px;
+  bottom: 26px;
+  width: 6px;
+  border-radius: 3px;
+  background: #061b2a9c;
+  box-shadow: 0 0 0 1px #ffffff52;
+}
+.brake i {
+  background: linear-gradient(#ffb750, #ff8a2c);
+  box-shadow: none;
+  transform: scaleY(var(--pull, 0));
+  transform-origin: top;
+}
+/* The canopy answers the handle with a delay. */
+.brake u,
+.brake b {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 52px;
+  height: 100%;
+  pointer-events: none;
+}
+.brake u {
+  top: 26px;
+  height: calc(100% - 52px);
+  transform: translateY(calc(var(--wing, 0) * 100%));
+}
+.brake u::before {
+  content: "";
+  position: absolute;
+  left: 15px;
+  top: -1px;
+  width: 22px;
+  height: 3px;
+  background: #fff;
+}
+.brake b {
+  height: 52px;
+  top: calc(var(--pull, 0) * (100% - 52px));
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid #ffffffd9;
+  background: #0d263bc7;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transform: translateX(calc(var(--weight, 0) * 14px));
+}
+.brake.held b {
+  background: #ff8a2c;
+  color: #152331;
+}
+.walk {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  touch-action: none;
+}
+.walk div {
+  display: flex;
+  gap: 6px;
+}
+.walk button {
+  touch-action: none;
+  min-width: 52px;
+  padding: 0 12px;
+  font-size: 15px;
+  background: #0b283cd9;
+}
+.walk [data-hold="KeyW"],
+.walk .run {
+  min-width: 92px;
+}
+.walk .facing,
+.walk.reverse .run {
+  display: none;
+}
+.walk.reverse .facing {
+  display: block;
+}
+.walk.reverse button {
+  padding: 0 7px;
+  font-size: 14px;
+  min-width: 44px;
+}
+@media (max-width: 389px) {
+  .walk.reverse,
+  .walk.reverse div {
+    gap: 4px;
+  }
+  .walk.reverse button {
+    padding: 0 4px;
+    font-size: 13px;
+    min-width: 38px;
+  }
+}
+.walk button:hover {
+  background: #0b283cd9;
+  transform: none;
+}
+.walk button.down {
+  color: #152331;
+  background: #ff9b37;
+  border-color: #ffba51;
+}
+.quick {
+  display: flex;
+  gap: 8px;
+}
+.quick button {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  background: #0b283cb3;
+  font-size: 19px;
+  line-height: 1;
+}
+.quick svg {
+  width: 21px;
+}
+.more {
+  top: 68px;
+  right: 12px;
+  z-index: 1;
+  width: min(330px, calc(100vw - 24px));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 16px;
+  border: 1px solid #ffffff36;
+  background: #092137f2;
+}
+.more button {
+  min-height: 44px;
+  padding: 4px 10px;
+  font-size: 14px;
+}
+.touch .timer {
+  left: var(--timer-x);
+  top: var(--timer-y);
+  max-width: var(--timer-w);
+  padding: 5px 9px;
+  font-size: 12px;
+  border-radius: 9px;
+}
+/* Above the brake areas, which reach under it on a narrow screen. */
+.touch .disturbance {
+  z-index: 1;
+  left: var(--slider-x);
+  top: var(--slider-y);
+  width: var(--slider-w);
+  bottom: auto;
+}
+.touch .disturbance b {
+  visibility: hidden;
+}
+.touch .disturbance input {
+  height: 34px;
+  margin: 0;
+}
+.touch .disturbance input::-webkit-slider-thumb {
+  width: 26px;
+  height: 26px;
+}
+.touch .disturbance input::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+}
+.touch .area-size {
+  margin: -4px 0 10px;
+  font-size: 13px;
+  color: #c6d9e3;
+}
+/* The large viewport units include the browser bars that hide the rest. */
+.touch .panel {
+  max-height: 92dvh;
+}
+.touch .graphics-open {
+  min-height: 40px;
+}
+.touch input[type="range"] {
+  min-height: 30px;
+}
+/* A phone held sideways shows the flights beside the area and the wing. */
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Leave the corner to the language and graphics buttons. */
+  .touch .overlay {
+    justify-content: flex-start;
+    padding-left: 24px;
+  }
+  .touch .overlay .panel {
+    max-width: calc(96vw - 94px);
+    margin-top: 0;
+    max-height: 94dvh;
+  }
+  .touch .home {
+    padding: 10px 24px;
+    gap: 6px;
+  }
+  .touch .home .top {
+    top: 10px;
+  }
+  .touch .home .selection {
+    display: grid;
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+    column-gap: 28px;
+    align-items: start;
+    width: 100%;
+    max-width: 860px;
+  }
+  .touch .home .selection > * {
+    grid-column: 1;
+    width: auto;
+  }
+  .touch .home h1 {
+    font-size: 34px;
+    margin: 2px 0 8px;
+  }
+  .touch .home .kicker {
+    font-size: 10px;
+  }
+  .touch .home .wing-note {
+    margin-bottom: 0;
+  }
+  .touch .home .actions {
+    grid-column: 2;
+    grid-row: 1 / span 9;
+    grid-template-columns: 1fr 1fr;
+    align-self: center;
+  }
+  .touch .home .actions button {
+    min-height: 50px;
+    font-size: 15px;
+  }
+  .touch .home .pad-links {
+    grid-column: 1 / -1;
+  }
+}

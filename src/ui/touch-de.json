@@ -1,0 +1,90 @@
+{
+  "controls": {
+    "more": "Weitere Funktionen",
+    "stepLeft": "Schritt nach links",
+    "stepRight": "Schritt nach rechts",
+    "toward": "Zur Kappe gehen",
+    "raise": "Aufziehen",
+    "turn": "Ausdrehen",
+    "run": "Laufen",
+    "lost": "Das Gerät hat den Grafikspeicher freigegeben, zum Beispiel beim Wechsel in eine andere App.",
+    "reload": "Neu laden",
+    "size": "Fassatal lädt rund 90 MB, am besten im WLAN.",
+    "homeScreen": "Mehr Platz auf dem iPhone oder iPad: In Safari über Teilen „Zum Home-Bildschirm“ wählen und das Spiel von dort öffnen.",
+    "extras": {
+      "instrument": "Instrument",
+      "map": "Karte",
+      "zoom": "Kartenmaßstab",
+      "assistant": "Thermikhilfe",
+      "center": "Blick zentrieren",
+      "speed": "Zeitraffer",
+      "collapse": "Klapper",
+      "hud": "Anzeigen ein / aus"
+    },
+    "rows": [
+      ["Links / rechts ziehen", "Daumen nach unten"],
+      ["Links / rechts lösen", "Daumen nach oben"],
+      ["Gewicht verlagern", "Daumen seitlich"],
+      ["Umsehen", "In der Mitte wischen"],
+      ["Schirm aufziehen", "Aufziehen halten"],
+      ["Startlauf", "Laufen halten"],
+      ["Unter die Kappe laufen", "← / → halten"],
+      ["Kamera wechseln", "Kamerasymbol"],
+      ["Karte, Instrument, Zeitraffer, Klapper", "⋯"],
+      ["Pause", "Ⅱ"]
+    ]
+  },
+  "texts": {
+    "fassa": {
+      "thermalTip": "Der erste Aufwind liegt vor dem Südoststart am Col Rodella. Fliege bei 1× etwa 25 Sekunden geradeaus, bis das Vario Steigen anzeigt, und schiebe dann einen Daumen nach rechts für einen Rechtskreis. Weitere Auslösestellen sind aus dem Gelände modelliert. Die Landewiese Ischia liegt bei Campitello."
+    },
+    "pad": {
+      "keyboard": "Touch verwenden",
+      "unavailable": "Gamepad-Zugriff ist hier nicht verfügbar. Du kannst mit den Griffen auf dem Bildschirm fliegen.",
+      "intro": "Im Hauptmenü und in der Pause kannst du ein Gamepad kalibrieren, das mit dem Handy verbunden ist. Üblich sind LT/L2 und RT/R2 für die Bremsen und der linke Stick für das Gewicht. Das Gamepad ersetzt die Griffe auf dem Bildschirm. Bei einer Trennung pausiert der Flug und du kannst mit den Griffen weiterfliegen.",
+      "usbIntro": "Getrennte USB-Griffe sind für den PC gedacht."
+    },
+    "route": {
+      "replace": "Auf die Karte tippen zum Versetzen von",
+      "mapTip": "Tippen setzt einen Punkt. Ziehe einen Punkt oder die Karte zum Verschieben.",
+      "nav": "Die Fahne zeigt den aktiven Kreis. Auf der Instrumentenkarte siehst du die Reihenfolge und die Restzeit. Unter ⋯ findest du Karte, Instrument und Thermikhilfe.",
+      "freeNav": "Die Fahne zeigt zur Landewiese. Oben links stehen Uhrzeit, Flugzeit, Zeitlimit und Punkte. Über das Menü beendest du den Flug mit Wertung. Unter ⋯ findest du Karte, Instrument und Thermikhilfe.",
+      "abort": "Neu starten, Planung und Startmenü beenden den Flug. Ab 1 km gewerteter Strecke kommt er mit seinen Punkten in „Meine Strecken“, sonst wird er verworfen."
+    },
+    "xc": {
+      "instrument": "Das Kamerasymbol wechselt ins Gurtzeug. Unter ⋯ vergrößert Instrument das Gerät. Der Pfeil zeigt relativ zur Schirmrichtung zur aktiven Station, nach T3 zur Landewiese. Im Kreis wird die Fahne grün. Die Karte zeigt die Aufgabenkreise ohne Thermikmarkierungen.",
+      "nav": "Die Fahne führt zum nächsten Kreis. Unter ⋯ findest du die Karte mit Höhengewinn und Restzeit, die Thermikhilfe und den Zeitraffer."
+    },
+    "training": {
+      "technique": "Fliege zunächst geradeaus. Wenn das Vario Steigen anzeigt, schiebe einen Daumen zur Seite und kreise ein. Verlagere deinen Kreis dorthin, wo du am stärksten steigst.",
+      "aid": "Mit Assistenz kann dir nach dem ersten Kreis ein goldener Pfeil die Richtung zum Versetzen zeigen. Unter ⋯ vergrößert Instrument das Gerät, Thermikhilfe wechselt die Seite. Ohne Assistenz ist die Thermikhilfe gesperrt. Die Thermikkarte bleibt in beiden Flügen aus."
+    },
+    "wings": {
+      "A": "Einfach: Loslassen öffnet die Bremse. Gutmütig, reißt mit den Bremsen nicht ab.",
+      "B": "Die Bremse bleibt beim Loslassen stehen. Zum Öffnen den Daumen nach oben schieben. Voller Bremsweg.",
+      "C": "Steuerung wie B, schaukelt stärker. Strömungsabriss ab etwa 87 % Bremsweg.",
+      "D": "Steuerung wie B, sehr lebendig. Strömungsabriss ab etwa 75 % Bremsweg."
+    },
+    "thermalTip": "Am Monte Baldo bei 1× etwa 23 Sekunden geradeaus fliegen, bis das Vario Steigen anzeigt. Schiebe dann einen Daumen nach rechts für einen Rechtskreis.",
+    "windReference": "Der Pfeil zeigt den Grundwind relativ zum Startkurs. Neu starten wiederholt das Wetter.",
+    "raiseHint": "Aufziehen halten",
+    "backHint": "Aufziehen und ↓ halten",
+    "turnHint": "Loslassen · Ausdrehen tippen",
+    "stepHint": "← / →   Unter die Kappe laufen",
+    "runHint": "Zu Laufen schieben und halten",
+    "releaseHint": "Beide Bremsen nach oben",
+    "launchHelp": "Vorwärtsstart im Spiel bei 1×. Aufziehen halten, bis die Kappe über dir steht, dann den Daumen zu Laufen schieben und bis zum Abheben halten. Bei starkem Gegenwind kannst du schon beim Aufziehen abheben. Mit ← und → läufst du unter die Kappe. Die Bremsen dosierst du links und rechts über den Knöpfen.",
+    "reverseHelp": "Aufziehen zieht im Stand auf. ↓ geht zurück, ↑ zur Kappe. ← / → und das Gewicht gelten aus Pilotensicht. Die Bremsgriffe bedienen die gekreuzten Bremsleinen. Zum Stehenbleiben Aufziehen vor dem Ausdrehen loslassen. Sonst gehst du danach vorwärts. Bei starkem Gegenwind kann das schon zum Abheben reichen. Nach dem Ausdrehen startet Laufen den Startlauf.",
+    "digital": "Unter der Hand folgt die Bremse deinem Daumen, auch wenn du neben dem Griff ansetzt. Loslassen hält den Bremswert, beim Lago A öffnet die Bremse stattdessen. Orange zeigt den Bremszug, der weiße Strich die Reaktion der Kappe. Vollzug auf beiden Seiten kann beim Lago B, C und D zum Strömungsabriss führen. Zum Landen kurz über dem Boden beide Bremsen nach unten ziehen. Eine Pause setzt die Eingaben zurück.",
+    "speedHint": "Für den langen Flug schaltet Zeitraffer unter ⋯ zwischen 1×, 4×, 16× und 64× um.",
+    "slider": "Klapper unter ⋯ blendet einen Regler ein. Ziehe und halte ihn. Die beiden Werte darunter zeigen die Füllung der linken und rechten Schirmhälfte.",
+    "instrumentHelp": "Das Kamerasymbol wechselt ins Gurtzeug. Unter ⋯ zeigt Instrument das Gerät aus der Nähe und bringt dich zurück. Links siehst du Steigen oder Sinken, Höhe über Meer (MSL) und Grund (AGL) sowie die Geschwindigkeit durch die Luft (AIR) und über Grund (GS). HDG ist die Schirmrichtung. Der Pfeil zeigt relativ dazu zur Wiesenmitte. Darunter stehen Peilung und Entfernung. Über der Wiese wird die Fahne grün.",
+    "mapHelp": "Karte unter ⋯ wechselt zur genordeten Karte im Gurtzeug, Kartenmaßstab zwischen nah und Übersicht. Weiß zeigt deine Schirmrichtung, Pink die letzten zehn Flugminuten. Die gestrichelte Linie führt zur Fahne. Die blaue Zahl gibt an, woher der Wind kommt, der Pfeil zeigt, wohin er weht. ARR schätzt die Höhe über der Wiesenmitte im direkten Trimmgleitflug bei gleichbleibendem Horizontalwind. Minus bedeutet fehlende Höhe, ein Strich keine Schätzung. Gelände und Vertikalwind auf der Strecke sind nicht eingerechnet.",
+    "assistantHelp": "Thermikhilfe unter ⋯ zeigt den Thermikassistenten, auch ohne Thermikkarte. Oben ist deine Schirmrichtung. Der weiße Pfeil zeigt deine Position. Große grüne Punkte bedeuten stärkeres Steigen, rote Punkte Sinken. Die Spur wandert mit dem gemessenen Wind. Nach einem Kreis mit anhaltendem, unterschiedlich starkem Steigen markiert der goldene Ring den geschätzten Kern. Der goldene Pfeil rechts zeigt, wohin du den ganzen Kreis verschieben kannst. Die Meterangabe gilt ab dem blauen Kreismittelpunkt. Böen, Hangaufwind und Flugmanöver können die Schätzung verfälschen.",
+    "varioHelp": "Ab 0,2 m/s Steigen piept das Vario. Je stärker du steigst, desto höher und schneller klingen die Töne. In der Pause kannst du Ton und Lautstärke einstellen.",
+    "flightSoundHelp": "Windrauschen folgt der Fahrt durch die Luft. Die Leinen summen unter Zug, das Tuch raschelt beim Aufziehen, Entlasten und Wiederöffnen. Die Fluggeräusche schaltest du in der Pause unabhängig vom Vario um.",
+    "parachutalHelp": "Sackflug im Spiel mit dem Lago B bei 1× und viel Höhe ausprobieren. Beide Bremsen langsam auf etwa 85 % ziehen, loslassen und einige Sekunden warten. Die Anzeige zeigt Fahrt und Sinken relativ zur Luft. Beide Daumen nach oben öffnen die Bremsen. Weiteres Durchziehen kann zum Fullstall führen.",
+    "swings": "Nicken: beide Bremsen ziehen, wenn der Schirm nach hinten durch die Senkrechte schwingt, und öffnen, wenn er am weitesten hinten ist. Es baut sich über mehrere Schwünge auf, deutlich stärker, wenn du schon am vordersten Punkt ziehst. Zum Stoppen beide Bremsen etwa 0,3 s kräftig ziehen, wenn der Schirm über dir nach vorne schießt, dann öffnen. Rollen: abwechselnd links und rechts bremsen und den Daumen dabei zur selben Seite schieben, sobald der Schirm zurückschwingt. Die Bremse jeweils nur kurz ziehen, beim Lago B etwa 0,6 s, beim C 0,5 s und beim D 0,4 s. Bis zum Anschlag gehalten trudelt der Schirm. In großen Wingovern auf der oberen Seite etwa 25 bis 35 % Bremse halten, sonst klappt sie ein. Positive Winkel bedeuten Kappe rechts oder vorne, negative links oder hinten.",
+    "rotations": "Mit dem Lago B bei 1× mit viel Höhe über Grund ausprobieren. Steilspirale nach rechts: den rechten Daumen nach rechts schieben, die Bremse auf etwa 60 % ziehen und ein bis zwei Umdrehungen halten. Bei etwa 80 % und offener Außenbremse sinkst du mit mehr als 16 m/s, mit 70 % innen und 15 % außen mit rund 10 bis 12 m/s. Mit rund 30 % Außenbremse sinkst du weniger, bleibst aber in der Spirale, mit etwa 60 % läuft sie aus. Zum Ausleiten das Gewicht zurücknehmen und die Innenbremse über rund eine Umdrehung langsam lösen. Löst du aus einer tiefen Spirale zu schnell, steigt der Schirm, und mit etwas Außenbremse schießt er danach deutlich vor. C und D bleiben nach dem Lösen in der Spirale, dann etwa 20 % Außenbremse dazunehmen. SAT: aus dieser Spirale nach vier bis sechs Sekunden die Innenbremse auf 100 % durchziehen. Trudeln: eine Bremse aus dem Geradeausflug direkt auf 100 % ziehen. In der SAT-Anzeige bedeutet + vorwärts und − rückwärts relativ zur Luft."
+  }
+}
