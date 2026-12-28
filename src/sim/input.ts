@@ -23,12 +23,16 @@ export class Keys {
   values = neutral();
   disturbance: number | null = null;
   turnRequested = false;
+  // A handle in the hand sets its channel. Letting go leaves the value to
+  // the same rules as a released key.
+  grip: Partial<Pick<Controls, "left" | "right" | "weight">> = {};
   // Simple steering: a brake follows its key and eases once released.
   constructor(readonly springs = false) {}
   clear() {
     this.held.clear();
     this.disturbance = null;
     this.turnRequested = false;
+    this.grip = {};
     this.values = neutral();
   }
   read() {
@@ -53,9 +57,10 @@ export class Keys {
       run = has("ArrowUp"),
       sidestep = has("ArrowRight") - has("ArrowLeft");
     return (this.values = {
-      left: brake(left, "KeyA", "Digit1"),
-      right: brake(right, "KeyD", "Digit3"),
-      weight: approach(weight, has("KeyE") - has("KeyQ"), 2),
+      left: this.grip.left ?? brake(left, "KeyA", "Digit1"),
+      right: this.grip.right ?? brake(right, "KeyD", "Digit3"),
+      weight:
+        this.grip.weight ?? approach(weight, has("KeyE") - has("KeyQ"), 2),
       collapse: this.disturbance ?? approach(collapse, target, target ? 1 : 4),
       ...(risers || run || sidestep ? { risers, run, sidestep } : {}),
       ...(has("ArrowDown") ? { back: 1 } : {}),

@@ -9,8 +9,13 @@ import {
 
 // Session-local display choices survive restart, language and camera changes.
 // Neither the scenario nor a saved flight carries a graphics preference.
-export function graphicsOptions(change: (q: Quality, period: Daytime) => void) {
-  let quality: Quality = "high",
+// Touch devices differ too much in speed and start with the measured choice.
+type Choice = Quality | "auto";
+export function graphicsOptions(
+  change: (q: Choice, period: Daytime) => void,
+  touch = false,
+) {
+  let quality: Choice = touch ? "auto" : "high",
     period: Daytime = "noon";
   return (parent: HTMLElement, labels: typeof de.graphics) => {
     const button = document.createElement("button");
@@ -56,7 +61,7 @@ export function graphicsOptions(change: (q: Quality, period: Daytime) => void) {
       button.focus();
     };
     panel.append(heading, dismiss);
-    function choice<K extends Quality | Daytime>(
+    function choice<K extends Choice | Daytime>(
       name: string,
       keys: readonly K[],
       selected: K,
@@ -74,9 +79,14 @@ export function graphicsOptions(change: (q: Quality, period: Daytime) => void) {
       label.append(select);
       panel.append(label);
     }
-    choice(labels.quality, qualities, quality, (key) => {
-      quality = key;
-    });
+    choice<Choice>(
+      labels.quality,
+      touch ? ["auto", ...qualities] : qualities,
+      quality,
+      (key) => {
+        quality = key;
+      },
+    );
     choice(labels.daylight, times, period, (key) => {
       period = key;
     });

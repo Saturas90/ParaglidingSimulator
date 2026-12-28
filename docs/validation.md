@@ -10,6 +10,14 @@ The following historical evidence is for version 0.1.0 from 2026-12-22 and is no
 
 For reproduction use the README commands and `npm run test:browser`, `node tools/windows.mjs`, `npm run bench`, `python tools/test_import.py` and `python tools/test_import_buildings.py`. CONTRIBUTING lists importer dependencies and commands. The development dependency audit reports 5 high and 5 moderate findings in the electron-builder dependency tree even after compatible `npm audit fix`; resolution remains open.
 
+## Flying on a phone
+
+Version 0.41.0 with the phone controls was exercised in Chromium with emulated touch input and phone screens from 640 x 300 to 412 x 915 CSS pixels, and with a layout test up to tablet sizes. A thumb pulls and releases each brake, both brakes work at once, a sideways thumb shifts the weight, and one thumb raises the wing and slides on to the run until takeoff. Headless launches at both areas with classes A, B and D lift off within 0.1 s of the launch with both keys held.
+
+With drawing switched off, the phone profile of Fassatal holds about 270 MB of textures instead of about 560 MB, and Monte Baldo about 190 MB. Together with buffers and scripts that is roughly 1 GB for Fassatal and 0.7 GB for Monte Baldo. These figures count allocations in Chromium and are not measurements on a phone. The largest aerial sheets are decoded at half their resolution there, finer ones stay complete.
+
+No real phone has been tested. Frame rate, heat, memory limits, sound after a call and the full screen on Apple devices remain open.
+
 ## Version 0.37.2 staying in and leaving a steep spiral
 
 The `lago/12` model with profile version 8 follows the owner's feedback on the spiral. The owner reported that any outside brake ended it almost at once in every class, that the higher classes should sometimes need the outside brake to come out, that an exit takes one to two turns, that leaving too quickly should make the wing climb and then surge, and that the wing should lie on its nose.
