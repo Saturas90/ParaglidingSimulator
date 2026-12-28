@@ -476,9 +476,22 @@ export async function exercise(page, build) {
   await click("landing");
   assert.equal(await page.locator("#landing-speed").isVisible(), false);
   await click("land");
-  await key("p");
-  const drawn = await page.locator(".panel .row b").first().innerText();
-  assert(parseInt(drawn) >= 0 && parseInt(drawn) <= 30, drawn);
+  const windOfFlight = async () => {
+    await key("p");
+    const label = await page.locator(".panel .row b").first().innerText();
+    return parseInt(label);
+  };
+  const drawn = [await windOfFlight()];
+  // Equal draws in a row are possible, six of them are not.
+  while (new Set(drawn).size < 2 && drawn.length < 6) {
+    await click("restart");
+    drawn.push(await windOfFlight());
+  }
+  assert(new Set(drawn).size > 1, "Same wind at every start");
+  assert(
+    drawn.every((wind) => wind >= 0 && wind <= 30),
+    drawn.join(),
+  );
   await click("landing");
   await page.locator('[data-random="false"]').click();
   await page.locator("#landing-speed").fill("7");
@@ -494,6 +507,8 @@ export async function exercise(page, build) {
     .waitFor({ timeout: limit(24000) });
   await snap("result");
   await click("restart");
+  assert.equal(await windOfFlight(), 7);
+  await click("resume");
   await page.locator('[data-action="view"]').waitFor();
   await page.exposeFunction("lookAtCanopy", async () => {
     await page.mouse.move(640, 490);

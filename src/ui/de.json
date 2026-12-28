@@ -253,7 +253,7 @@
     "fixed": "Selbst einstellen",
     "strength": "Windstärke",
     "each": "bei jedem Start neu, 0 bis 30 km/h",
-    "surprise": "Die Windanzeige nennt dir nach dem Start die Stärke in m/s, 8 m/s sind knapp 30 km/h. Danach richtet sich deine Einteilung.",
+    "surprise": "Die Windanzeige nennt dir nach dem Start die Stärke in m/s, 8 m/s sind knapp 30 km/h. Ohne Wind fehlt sie. Danach richtet sich deine Einteilung.",
     "light": "Fliege Gegenanflug, Queranflug und Endanflug. Bei wenig Wind trägt der Endanflug weit, also drehe erst weit hinter der Wiese ein.",
     "medium": "Der Rückenwind macht den Gegenanflug schnell. Drehe früher ein, der Endanflug wird kurz.",
     "strong": "Drehe gleich nach dem Start gegen den Wind. Baue die Höhe auf der Windseite der Wiese in flachen S-Kurven ab und fliege nicht hinter sie. Mit gelösten Bremsen kommst du gegen 30 km/h Wind nur etwa 5 km/h voran.",

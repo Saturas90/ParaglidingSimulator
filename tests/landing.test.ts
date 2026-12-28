@@ -74,12 +74,14 @@ describe.each(["monte-baldo", "fassatal"])("landing at %s", async (name) => {
         if (at.range < nearest.range) nearest = at;
       }
       expect(nearest.height).toBeGreaterThan(60);
+      // Stronger wind blows a wing past that only points at the spot.
+      if (wind <= 20) expect(nearest.range).toBeLessThan(15);
     },
     20_000,
   );
 
   // The pilot watches for the first seconds before turning.
-  const winds = [0, 7, 15, 20, 30];
+  const winds = [0, 7, 14, 19, 25, 30];
   const flights = winds.flatMap((wind) =>
     (["A", "B", "C", "D"] as const).map((wing) => ({ wind, wing })),
   );
@@ -162,8 +164,9 @@ describe.each(["monte-baldo", "fassatal"])("landing at %s", async (name) => {
       expect(change).toBe(0);
       expect(result.result).toBe("landed");
       expect(result.offset).toBeLessThan(35);
-      // The heights the help text gives as a guide.
-      if (strong || wing !== "B") return;
+      // The heights the help text gives as a guide. More wind leaves less
+      // height once the wing has reached its place beside the field.
+      if (wind > 14 || wing !== "B") return;
       expect(Math.abs(legs.get("downwind")! - 70)).toBeLessThan(12);
       expect(Math.abs(legs.get("base")! - 50)).toBeLessThan(12);
       expect(Math.abs(legs.get("final")! - 35)).toBeLessThan(12);

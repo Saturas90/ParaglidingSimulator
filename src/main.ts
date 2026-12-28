@@ -195,7 +195,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     | "comparison"
     | "progress"
     | "gamepad" = "menu";
-  let from: "pause" | "menu" = "menu",
+  let from: "pause" | "result" | "menu" = "menu",
     last = performance.now();
   let dirty = true;
   let look: { quality: Quality | "auto"; period: Daytime } = {
@@ -888,7 +888,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         case "gamepad":
         case "wind":
         case "landing":
-          from = mode === "pause" ? "pause" : "menu";
+          from = mode === "pause" || mode === "result" ? mode : "menu";
           mode = name;
           break;
         case "back":
@@ -1198,6 +1198,8 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
   canvas.addEventListener("webglcontextlost", () => {
     blur();
     keep();
+    // Its points are saved, no key may continue the flight.
+    if (run?.result) mode = "result";
     if (!mobile) return fatal(t.unsupported);
     const { lost, reload } = touchLabels(language === de);
     fatal(lost);
@@ -1276,7 +1278,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
           mode === "wind" ||
           mode === "landing" ||
           mode === "gamepad") &&
-          from === "menu"),
+          from !== "pause"),
       mapOpen || assistant || course
         ? {
             course,

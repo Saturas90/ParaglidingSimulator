@@ -253,7 +253,7 @@
     "fixed": "Set it yourself",
     "strength": "Wind speed",
     "each": "new at every start, 0 to 30 km/h",
-    "surprise": "After the start the wind reading shows the strength in m/s, 8 m/s is just under 30 km/h. Plan your pattern accordingly.",
+    "surprise": "After the start the wind reading shows the strength in m/s, 8 m/s is just under 30 km/h. It is hidden when there is no wind. Plan your pattern accordingly.",
     "light": "Fly a downwind leg, base leg and final. In little wind the final carries you far, so turn in well behind the field.",
     "medium": "The tailwind makes the downwind leg fast. Turn in earlier, the final gets short.",
     "strong": "Turn into the wind right after the start. Lose height in shallow S-turns on the upwind side of the field and do not fly behind it. With the brakes released you only make about 5 km/h over the ground against 30 km/h of wind.",
