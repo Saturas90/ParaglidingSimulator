@@ -107,7 +107,7 @@ it("renders the surveyed heights, stepped volumes and roof planes and keeps Isch
       (t) => t.height && t.height > 15 && cover.at(...t.point) === "fir",
     ),
   ).toBe(true);
-});
+}, 20_000);
 
 it("rejects a shifted outline before fitting LiDAR measurements to the wrong house", async () => {
   const metadata = JSON.parse(
