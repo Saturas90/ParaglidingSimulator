@@ -56,6 +56,61 @@ it("switches the known sites of both areas on and off with the sun", () => {
   }
 });
 
+it("marks only triggers and clouds with a climb that a pilot can find", () => {
+  for (const world of [fassa, baldo]) {
+    const plan = triggerPlan(world);
+    for (const hour of [10, 11, 13, 18]) {
+      const day = daySky(world, hour).day!;
+      const marked = plan(hour);
+      const clouds = dayClouds(day, 0, v(), Infinity);
+      let working = 0;
+      for (const [i, column] of day.columns.entries()) {
+        // Strongest climb over the height at the start of the flight.
+        let climb = 0;
+        for (let z = column.base.z + 20; z < 3900; z += 40) {
+          const [x, y] =
+            column.lean[
+              Math.min(
+                column.lean.length - 1,
+                Math.round((z - column.base.z) / 200),
+              )
+            ];
+          const p = v(column.base.x + x, column.base.y + y, z);
+          const [cut] = daySections({ ...day, columns: [column] }, p, 0);
+          climb = Math.max(climb, (cut?.lift ?? 0) - 1.1);
+        }
+        if (climb > 0.5) working++;
+        // The planner names the mean of a slowly breathing thermal.
+        expect(Math.abs(marked[i].climb - climb)).toBeLessThan(1.2);
+        if (marked[i].climb >= 0.4) expect(climb).toBeGreaterThan(0.1);
+      }
+      expect(clouds.length).toBeGreaterThan(0.8 * working);
+      expect(clouds.length).toBeLessThan(1.2 * working + 2);
+      for (const { x, y, z } of clouds)
+        expect(z).toBeGreaterThan(world.surface(x, y).height);
+    }
+  }
+});
+
+it("copes with a trigger above the top of the thermals", () => {
+  const low: ThermalDay = {
+    ...daySky(baldo, 15).day!,
+    tops: [[8, 1500]],
+  };
+  expect(
+    dayClouds(low, 0, v(3200, -400, 1700), 150).every((c) => c.z === 1500),
+  ).toBe(true);
+  const { day } = baldo.area;
+  baldo.area.day = { ...day!, tops: [[8, 1500]] };
+  try {
+    const sky = daySky(baldo, 15);
+    expect(dayClouds(sky.day!, 0, v(), 150).length).toBeGreaterThan(0);
+    expect(triggerPlan(baldo)(15)[0].climb).toBe(0);
+  } finally {
+    baldo.area.day = day;
+  }
+});
+
 it("keeps the thermal at Col Rodella standing for hours to well above 3000 m", () => {
   const { day, seed, wind } = daySky(fassa, 11);
   const p = v(400, 2110, 3000);
@@ -289,9 +344,10 @@ it("rolls and turns when only one half of the wing meets the thermal", () => {
   const right = crossing(5, "B", 70),
     left = crossing(5, "B", -70),
     weak = crossing(2.1, "B", 70);
-  expect(Math.sign(right.lean)).toBe(-Math.sign(left.lean));
-  expect(Math.sign(right.turn)).toBe(-Math.sign(left.turn));
-  expect(Math.abs(right.lean)).toBeGreaterThan(10);
-  expect(Math.abs(left.lean)).toBeGreaterThan(10);
+  // Lift on the right leans and turns the wing to the left.
+  expect(right.lean).toBeLessThan(-10);
+  expect(right.turn).toBeLessThan(-0.3);
+  expect(left.lean).toBeGreaterThan(10);
+  expect(left.turn).toBeGreaterThan(0.3);
   expect(Math.abs(weak.lean)).toBeLessThan(Math.abs(right.lean) / 2);
 });

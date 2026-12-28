@@ -6,9 +6,9 @@ These fields are game assumptions based on published descriptions of the two fly
 
 Since version 0.42.0 a thermal stands at its place for hours instead of releasing separate bubbles. Each area has 150 trigger points in the `day` block of its `area.json`. About twenty of them are named sites, the others come from the shape of the terrain: prominent, sunny shoulders outside water and flat ground. `npx tsx tools/triggers.ts` places them from `tools/thermals.json` and has to run again after each import of an area.
 
-- **Time of day.** The sun's course on 1 July is calculated for the area. A slope starts to work when the sun has warmed it, with a delay for heating and cooling. East slopes come first, south slopes around noon, west slopes in the afternoon and until the evening. The start time can be chosen from 9:00 to 19:00 and the clock goes on during the flight.
-- **Strength.** The strength of a trigger is the climb a pilot sees near the core at trim speed, from about 1 to 6 m/s. The air itself rises faster by the wing's own sink of 1.1 m/s. Each thermal also breathes slowly by a part of its strength.
-- **Height.** The top of the thermals rises through the day, in Fassatal from 2,600 m at 9:00 over about 3,400 m at 13:00 to 3,800 m from 16:00, at Monte Baldo from lower values up to 2,650 m. A cloud stands over a thermal that is strong enough. Lift fades in the last few hundred metres below the top.
+- **Time of day.** The sun's course on 15 July is calculated for the area. A slope starts to work when the sun has warmed it, with a delay for heating and cooling. East slopes come first, south slopes around noon, west slopes in the afternoon and until the evening. The clock goes on during the flight. A thermal flight can start once the slope below the start works, in Fassatal from 11:00, at Monte Baldo with its west-facing start from 13:00, and until 18:00.
+- **Strength.** The strength of a trigger is the best climb a pilot sees in the core at trim speed, from about 1 to 6 m/s. The air itself rises faster by the wing's own sink of 1.1 m/s. Each thermal breathes slowly, so that the mean climb of a 6 m/s thermal is about 5 m/s, and less in changing weather.
+- **Height.** The top of the thermals rises through the day, in Fassatal from 3,100 m at 10:30 over about 3,500 m at 13:00 to 3,800 m from 16:00, at Monte Baldo from 2,250 m at 10:30 to 2,650 m at 16:00. Lift fades in the last few hundred metres below the top. A cloud stands over a thermal with a usable climb. High triggers therefore start later in the day than low ones.
 - **Shape.** The section of a thermal is a rounded polygon around a line. The line follows the terrain edge where the air leaves the ground, so that a thermal can be nearly round or a long band. Higher up the section grows and takes the shape of the cloud. Wind leans the column. A weak sinking rim surrounds the lift. Strong thermals have a sharper edge than weak ones.
 - **Changing weather.** The wind swings slowly, and thermals and clouds lean with it.
 
@@ -20,11 +20,11 @@ The difference between lift and still air tilts the wing. Flying in, it falls ba
 
 ## Thermal flights and trainer
 
-**Free flight in thermals · XC points** starts in the air with these thermals. At Monte Baldo fly straight for about 23 seconds at 1×, in Fassatal for about 25 seconds, until the vario shows a climb, then hold E for a right turn. **Free cross-country** uses the same air for an open route or a triangle. The map shows lift in teal and the sinking rim in orange at canopy height if the option is on. In the planner, circles mark the triggers that work at the chosen start time.
+**Free flight in thermals · XC points** starts in the air with these thermals. At Monte Baldo fly straight for about 23 seconds at 1×, in Fassatal for about 25 seconds, until the vario shows a climb, then hold E for a right turn. **Free cross-country** uses the same air for an open route or a triangle. The map shows lift in teal and the sinking rim in orange at canopy height if the option is on. In the planner, circles mark the triggers with a usable climb at the chosen start time.
 
 **Thermals** under **Wind & ground handling** uses the same model with adjustable strength, time of day, wind, gusts and valley wind. The **Valley wind** demo selects an air start with terrain wind enabled and a reference speed of 4 m/s towards north. The separate **Valley wind** slider sets a reference speed towards north or south, in Fassatal towards east or west. Local flow varies with position and time.
 
-The **Thermal trainer** keeps its earlier air, so that its results stay comparable: land sources along and beside the launch path release repeated bubbles. The trainer's cross-country course has three thermals that fade and return in a cycle.
+The **Thermal trainer** keeps its earlier air: land sources along and beside the launch path release repeated bubbles. The trainer's cross-country course has three thermals that fade and return in a cycle. The wing reaction above also acts there, which changes the height after 90 seconds by about a metre. Results are stored per flight model, so the trainer and the logbook start empty with this version.
 
 ## Valley wind
 

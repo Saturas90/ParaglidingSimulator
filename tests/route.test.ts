@@ -3,7 +3,14 @@ import { area } from "../tools/areas";
 import { crossCountry, daySky } from "../src/sim/cross-country";
 import { sampleAtmosphere } from "../src/sim/air";
 import { dayClouds } from "../src/sim/thermal-day";
-import { legs, preset, planIssue, RouteRun, type Plan } from "../src/sim/route";
+import {
+  legs,
+  preset,
+  planIssue,
+  RouteRun,
+  startHours,
+  type Plan,
+} from "../src/sim/route";
 import { Flight, KeyboardFlight } from "../src/sim/session";
 import { hz } from "../src/sim/input";
 import { v } from "../src/sim/math";
@@ -243,6 +250,28 @@ it("scores a free thermal flight that the pilot ends in the air", () => {
     score: { kind: "fai", metres: 12000, points: 24 },
   });
   expect(run.top).toBe(2003);
+});
+
+it("offers start times at which the slope below the start works", async () => {
+  const fassa = await area("fassatal");
+  // The start of Monte Baldo faces west, the one of Col Rodella southeast.
+  expect(startHours(fassa)).toEqual([11, 12, 13, 14, 15, 16, 17, 18]);
+  expect(startHours(baldo)).toEqual([13, 14, 15, 16, 17, 18]);
+  for (const world of [baldo, fassa])
+    for (const kind of ["free", "open", "triangle"] as const)
+      expect(startHours(world)).toContain(preset(kind, world.area).hour);
+});
+
+it("never ends with fewer points than shown in flight", () => {
+  const { flight, run } = flown(
+    preset("free", baldo.area),
+    Array.from({ length: 40 }, (_, i) => [3000 - 90 * i, -1000]),
+  );
+  run.update(flight);
+  const shown = { ...run.score!, points: 100 };
+  run.score = shown;
+  run.end(flight);
+  expect(run.result!.score!.points).toBe(100);
 });
 
 it("shows a running score and gives no points without thermals", () => {

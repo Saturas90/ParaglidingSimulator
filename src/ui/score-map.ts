@@ -9,10 +9,12 @@ export function scoreMap(
   canvas: HTMLCanvasElement,
   world: Terrain,
   s: Frame,
-  { line, score }: RouteRun,
+  { line: track, last, score }: RouteRun,
 ) {
   const ctx = canvas.getContext("2d")!;
   const { width: w, height: h } = canvas;
+  // A flight that ends at once has no track yet.
+  const line = track.length ? track : [[last.x, last.y] as const];
   const [west, east] = range(line.map((p) => p[0])),
     [south, north] = range(line.map((p) => p[1]));
   const span = Math.max(

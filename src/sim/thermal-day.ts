@@ -99,19 +99,29 @@ export function activity(column: Pick<Column, "active">, hour: number) {
   );
 }
 
-// Triggers of an area with their climb at any time of day, for the planner.
+// Triggers of an area with their usual climb at any time of day, for the
+// planner. A trigger close below the top of the thermals gives none.
 export function triggerPlan(world: Terrain) {
-  const triggers = (world.area.day?.triggers ?? []).map((trigger) => ({
-    ...trigger,
+  const { triggers = [], tops } = world.area.day ?? {};
+  const columns = triggers.map((trigger) => ({
+    at: trigger.at,
+    base: world.surface(...trigger.at).height,
+    lift: (trigger.strength + ownSink) * (1 - steadySwing),
     active: slopeActivity(
       slopeAt(world, ...trigger.at).normal,
       world.area.origin,
     ),
   }));
   return (hour: number) =>
-    triggers.map((trigger) => ({
-      at: trigger.at,
-      climb: trigger.strength * activity(trigger, hour),
+    columns.map(({ at, base, lift, active }) => ({
+      at,
+      climb: tops
+        ? bestClimb(
+            lift * activity({ active }, hour),
+            base,
+            thermalTop(tops, hour),
+          )
+        : 0,
     }));
 }
 
@@ -217,7 +227,7 @@ export function thermalDay(
       // The rising air drifts with the mean wind and the valley breeze.
       const lean: [number, number][] = [[0, 0]];
       let at = base;
-      for (let z = base.z; z < highest; z += level) {
+      for (let z = base.z; z < highest || lean.length < 2; z += level) {
         let wind = drift;
         if (valley)
           wind = add(
@@ -278,12 +288,13 @@ function centreAt(column: Column, day: ThermalDay, z: number, time: number) {
   return { x, y };
 }
 
+const steadySwing = 0.11;
 // Strength in the core at this time, before the profile over height. The
 // source breathes slowly, it does not switch off while the sun is on it.
 function coreLift(column: Column, day: ThermalDay, time: number) {
   const active = activity(column, hourAt(day, time));
   if (!active) return 0;
-  const swing = day.shift ? 0.24 : 0.11;
+  const swing = day.shift ? 0.24 : steadySwing;
   return (
     column.strength *
     active *
@@ -295,6 +306,21 @@ function coreLift(column: Column, day: ThermalDay, time: number) {
 }
 // Weak thermals stop below the clouds of the strong ones.
 const topOf = (lift: number, top: number) => top - 420 * clamp(1 - lift / 3.5);
+
+// Share of the core lift at a height above the trigger. It builds up above
+// the ground and ends below the top.
+const profileAt = (height: number, room: number) =>
+  (0.35 + 0.65 * smooth(height / 160)) *
+  smooth(height / 25) *
+  smooth((room - height) / 340);
+// The best climb a pilot can find anywhere in a column, 0 without any.
+function bestClimb(core: number, base: number, top: number) {
+  const room = topOf(core, top) - base;
+  const share = Math.max(
+    ...[40, 80, 120, 160].map((height) => profileAt(height, room)),
+  );
+  return Math.max(0, core * share - ownSink);
+}
 
 // All columns that can be felt within the range of a point at altitude z.
 export function daySections(day: ThermalDay, p: Vec, time: number, range = 0) {
@@ -309,11 +335,7 @@ export function daySections(day: ThermalDay, p: Vec, time: number, range = 0) {
     if (height <= 0) continue;
     const core = coreLift(column, day, time);
     if (core < 0.05) continue;
-    const lift =
-      core *
-      (0.35 + 0.65 * smooth(height / 160)) *
-      smooth(height / 25) *
-      smooth((topOf(core, top) - p.z) / 340);
+    const lift = core * profileAt(height, topOf(core, top) - base.z);
     if (lift < 0.02) continue;
     const share = clamp(height / Math.max(400, top - base.z));
     const radius =
@@ -375,7 +397,7 @@ export function columnLift(cell: Cut, shape: Shape, x: number, y: number) {
   return f < 1 ? -0.28 * cell.lift * (4 * f * (1 - f)) ** 2 : 0;
 }
 
-// Clouds over the columns that reach the condensation level. The sky holds
+// Clouds over the columns with a climb that carries up to them. The sky holds
 // a limited number of them, so keep the near and the large ones and let the
 // last of them shrink away before another takes its place.
 export function dayClouds(
@@ -391,12 +413,12 @@ export function dayClouds(
       const { x, y } = centreAt(column, day, z, time);
       const [ax, ay] = edge[0],
         [bx, by] = edge[edge.length - 1];
-      const core = coreLift(column, day, time);
+      const climb = bestClimb(coreLift(column, day, time), column.base.z, z);
       return {
         x: x + (0.45 * (ax + bx)) / 2,
         y: y + (0.45 * (ay + by)) / 2,
         z,
-        activity: clamp((core - ownSink - 0.4) / 4.4) ** 0.6,
+        activity: clamp((climb - 0.4) / 4.4) ** 0.6,
         band: scale(v(bx - ax, by - ay), 0.225),
         rank: 0,
       };

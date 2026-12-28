@@ -4,7 +4,6 @@ import { RouteMap } from "./route-map";
 import { RouteHistory } from "./route-history";
 import type { Flight } from "../sim/session";
 import { score as landing } from "../sim/score";
-import { firstHour } from "../sim/thermal-day";
 import { xcRules, xcScore, type XcScore } from "../sim/xc-score";
 import { scoreMap } from "./score-map";
 import {
@@ -15,6 +14,7 @@ import {
   preset,
   routePoints,
   routeVersion,
+  startHours,
   waypoint,
   type Plan,
   type RouteResult,
@@ -24,8 +24,6 @@ import type de from "./de.json";
 
 type Labels = typeof de;
 const kinds = ["free", "open", "triangle"] as const;
-// Whole hours at which a flight can start.
-const hours = Array.from({ length: 11 }, (_, i) => firstHour + 1 + i);
 const skies = ["calm", "thermal", "changing"] as const;
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 const km = (m: number) =>
@@ -86,6 +84,7 @@ export class Planner {
   private readonly areaName;
   private kind: Plan["kind"] = "free";
   private readonly map;
+  private readonly hours;
   readonly history;
   private readonly world;
   constructor({ world, state }: Flight) {
@@ -97,6 +96,7 @@ export class Planner {
       triangle: preset("triangle", world.area),
     };
     this.map = new RouteMap(world);
+    this.hours = startHours(world);
     this.history = perWing(
       (wing) =>
         new RouteHistory(world, [
@@ -112,8 +112,9 @@ export class Planner {
     return this.drafts[this.kind];
   }
   // The thermal flight without waypoints, with the settings last chosen.
-  get freeFlight() {
-    return this.drafts.free;
+  get freeFlight(): Plan {
+    const { free } = this.drafts;
+    return isScored(free) ? free : { ...free, weather: "thermal" };
   }
   private credited(r: RouteResult) {
     return r.score?.metres ?? sum(legs(this.world, r.plan).slice(0, r.reached));
@@ -172,13 +173,13 @@ export class Planner {
     <p class="map-note">${mapNote}</p>
     <div class="plan-controls"><b>${t.weather}</b><div class="plan-tabs">${skies.map((s) => `<button data-sky="${s}" aria-pressed="${s === plan.weather}">${t[s]}</button>`).join("")}</div></div>
     <p>${t[`${plan.weather}Tip`]}</p>
-    <div class="plan-controls">${isScored(plan) ? `<label>${t.hour}<select id="route-hour">${hours.map((h) => `<option value="${h}" ${h === plan.hour ? "selected" : ""}>${clock(h, lang.clock)}</option>`).join("")}</select></label>` : ""}
+    <div class="plan-controls">${isScored(plan) ? `<label>${t.hour}<select id="route-hour">${this.hours.map((h) => `<option value="${h}" ${h === plan.hour ? "selected" : ""}>${clock(h, lang.clock)}</option>`).join("")}</select></label>` : ""}
     ${free ? "" : `<label>${t.radius}<select id="route-radius">${options([100, 150, 250, 400], plan.radius, "m")}</select></label>`}
     <label>${t.limit}<select id="route-limit">${options([10, 20, 30, 60, 120, 240], plan.minutes, "min")}</select></label></div>
     ${isScored(plan) ? `<label class="plan-check"><input type="checkbox" id="route-thermals" ${display.thermalMap ? "checked" : ""}/> ${lang.thermalMap}</label>` : ""}
     </div><div class="plan-right">
     <div class="plan-tabs">${kinds.map((k) => `<button data-kind="${k}" aria-pressed="${plan.kind === k}">${t[k]}</button>`).join("")}</div>
-    <p>${t[`${plan.kind}Tip`]}</p>
+    <p>${t[`${plan.kind}Tip`]}${free && isScored(plan) ? " " + t.searchTip : ""}</p>
     ${
       free
         ? ""
@@ -330,7 +331,9 @@ export class Planner {
         ? `<div class="conditions">${meter(t.score, decimal(score?.points ?? 0, 2))}${meter(score ? t.kinds[score.kind] : t.scoring, km(score?.metres ?? 0))}${meter(t.time, duration(r.elapsed))}</div>
     <canvas class="score-map" width="960" height="400" role="img" aria-label="${t.scoreMap}"></canvas>
     <p class="score-sum">${score ? `${decimal(score.metres / 1000, 3)} km × ${decimal(xcRules.factor[score.kind], 2)} = ${decimal(score.points, 2)} ${t.score}` : ""}${score?.gap ? ` · ${t.gap} ${km(score.gap)}` : ""}</p>`
-        : `<div class="conditions">${meter(t.reached, r.reached + " / " + run.targets.length)}${meter(t.distance, km(this.credited(r)))}${meter(t.time, duration(r.elapsed))}</div>`
+        : free
+          ? `<div class="conditions">${meter(t.time, duration(r.elapsed))}</div>`
+          : `<div class="conditions">${meter(t.reached, r.reached + " / " + run.targets.length)}${meter(t.distance, km(this.credited(r)))}${meter(t.time, duration(r.elapsed))}</div>`
     }
     ${
       free
@@ -347,7 +350,7 @@ export class Planner {
     <div class="row">${t.best}<b class="plan-best">—</b></div>`
     }
     <div class="row">${t.top}<b>${Number.isFinite(run.top) ? Math.round(run.top) + " m MSL" : "—"}</b></div>
-    ${isScored(r.plan) ? `<details class="score-rules"><summary>${t.scoring}</summary><p>${t.scoreRules}</p></details>` : `<p>${t.noScore} ${t.summary}</p>`}
+    ${isScored(r.plan) ? `<details class="score-rules"><summary>${t.scoring}</summary><p>${t.scoreRules}</p></details>` : `<p>${t.noScore}${free ? "" : " " + t.summary}</p>`}
     <div class="choices">${button("restart", lang.restart, true)}${button("planner", t.planner)}</div>
     <div class="training-links">${button("logbook", t.logbook)}${button("menu", lang.menu)}</div>
     <p class="plan-note">${lang.training.loading}</p>`;

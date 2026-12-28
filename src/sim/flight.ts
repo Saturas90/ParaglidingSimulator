@@ -450,8 +450,8 @@ function respond(s: State, input: Controls) {
 // The wing meets a thermal before the pilot does. Rising air holds it back,
 // so it tips behind the pilot on the way in and surges ahead on the way out.
 // The swing follows the change of lift: gentle in weak air, sharp at the
-// edge of a strong thermal. A half that enters alone lags behind and turns
-// the wing towards the lift.
+// edge of a strong thermal. A half that enters alone also lags behind. That
+// yaw softens the turn away from the lift that its extra lift causes.
 function meetThermal(s: State, left: number, right: number) {
   const last = s.updraft;
   s.updraft = { left, right };

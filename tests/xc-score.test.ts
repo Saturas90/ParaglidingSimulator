@@ -50,6 +50,21 @@ it("tells FAI from flat triangles by the shortest leg and deducts the gap", () =
   expect(flat.points).toBe(xcPoints("flat", flat.metres));
 });
 
+it("puts the FAI limit at 28 % for the shortest leg", () => {
+  // Isosceles triangles with 20 km around.
+  const closed = (short: number) => {
+    const long = (20000 - short) / 2;
+    const top: Point = [short / 2, Math.sqrt(long ** 2 - (short / 2) ** 2)];
+    return xcScore(fly(a, [short, 0], top, a))!;
+  };
+  expect(closed(5700)).toMatchObject({ kind: "fai", metres: 20000 });
+  // With 27.5 % only a slightly smaller triangle meets the limit.
+  const cut = closed(5500);
+  expect(cut.kind).toBe("fai");
+  expect(cut.metres).toBeLessThan(19800);
+  expect(cut.metres).toBeGreaterThan(19500);
+});
+
 it("counts a triangle only while start and end are less than 20 % apart", () => {
   // Leave the third leg early, with 5.9 or 6.1 km of the 30 km open.
   const open = (gap: number) =>

@@ -115,7 +115,7 @@ it("ignores invalid plans and results inconsistent with the task and clock", asy
     { ...open, plan: { ...open.plan, weather: "calm" } },
     { ...open, score: { ...score, points: 8 } },
     { ...open, score: { ...score, metres: 40000, points: 60 } },
-    { ...open, plan: { ...open.plan, hour: 25 } },
+    { ...open, plan: { ...open.plan, hour: 9 } },
     { ...open, plan: plan("free") },
     { ...open, plan: plan("free"), outcome: "ended", reached: 1 },
   ];

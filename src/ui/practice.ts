@@ -48,6 +48,7 @@ export function setupPractice(
   panel: HTMLElement,
   t: Language,
   settings: Practice,
+  home = 13,
 ) {
   const range = (
     id: Range,
@@ -123,10 +124,10 @@ export function setupPractice(
     const matches = (preset: (typeof demos)[keyof typeof demos]) =>
       start === "air" &&
       settings.terrain === preset.terrain &&
-      ranges.every(
-        (id) =>
-          id === "hour" ||
-          (id === "from" ? Math.abs(settings[id]) : settings[id]) ===
+      ranges.every((id) =>
+        id === "hour"
+          ? !preset.thermals || settings.hour === home
+          : (id === "from" ? Math.abs(settings[id]) : settings[id]) ===
             preset[id],
       );
     for (const button of panel.querySelectorAll<HTMLButtonElement>(
@@ -206,6 +207,7 @@ export function setupPractice(
     if (demo) {
       Object.assign(settings, demos[demo as keyof typeof demos]);
       settings.start = "air";
+      settings.hour = home;
     }
     if (wind || facing || demo) update();
   };

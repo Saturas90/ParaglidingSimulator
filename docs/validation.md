@@ -14,7 +14,7 @@ For reproduction use the README commands and `npm run test:browser`, `node tools
 
 The `lago/13` model with profile version 9 adds sustained thermals and a wing reaction to the change of lift. Spiral, wingover, pitch and stall behaviour in still air is unchanged. The values are game assumptions and no test flight by the owner is claimed.
 
-Headless 120 Hz runs cross one round thermal of 100 m radius in still air, hands off. The angle is that of the line from pilot to wing, first back on flying in, then ahead on flying out.
+Headless 120 Hz runs cross one round thermal of 100 m radius in still air, hands off. The climb is the one in the core at that moment. The angle is that of the line from pilot to wing, first back on flying in, then ahead on flying out.
 
 | Climb in the core | Class A | Class B | Class D |
 | --- | ---: | ---: | ---: |
@@ -25,7 +25,7 @@ Headless 120 Hz runs cross one round thermal of 100 m radius in still air, hands
 
 Met with one half of the wing only, a thermal of 1 m/s leans the wing by 6 to 8 degrees to the side and one of 6 m/s by 25 to 32 degrees, with a turn of about 65 to 73 degrees if the pilot does not react. No case collapsed.
 
-A simple automatic pilot with ordinary control input climbed from the Col Rodella start to about 2,940 m at 11:00, 3,340 m at 13:00, 3,600 m at 15:00 and 3,680 m at 17:00, and from the Monte Baldo start to about 2,040 m at 13:00 and 2,460 m at 15:00, with classes A and C. With class A it flew the preset Fassatal triangle at 13:00 in 36 minutes for 15.4 km and 30.7 points. The preset Monte Baldo triangle at 15:00 took 36 minutes for 9.9 km and 19.9 points.
+A simple automatic pilot with ordinary control input climbed from the Col Rodella start to about 3,090 m at 11:00, 3,380 m at 13:00, 3,600 m at 15:00 and 3,680 m at 17:00, and from the Monte Baldo start to about 2,200 m at 13:00 and 2,480 m at 15:00, with classes A and C. With class A it flew the preset Fassatal triangle at 13:00 in 36 minutes for 15.7 km and 31.4 points. The preset Monte Baldo triangle at 15:00 took 36 minutes for 9.9 km and 19.9 points.
 
 The rating follows the DHV-XC rules 2026/27, sections 6.2 and 6.3: 1.5 points per kilometre for free distance over up to three turnpoints, 1.75 for a flat triangle and 2.0 for an FAI triangle with a shortest leg of at least 28%. A triangle counts if start and end are less than 20% of its length apart, and the gap is deducted. The game uses flat map distances and has no airspace, landing or recording rules. `tests/xc-score.test.ts` compares it with an exhaustive search on short tracks. It is not an official evaluation.
 

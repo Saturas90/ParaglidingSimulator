@@ -4,17 +4,23 @@ import { distanceTo, type Checkpoint } from "./cross-country";
 import { hz } from "./input";
 import { v, type Vec } from "./math";
 import type { Flight } from "./session";
+import { triggerPlan } from "./thermal-day";
 import { xcScore, type XcScore } from "./xc-score";
 
 export const routeVersion = "baldo-route@2";
 export const maxPoints = 8;
 export const pointLimit = { free: 0, open: maxPoints, triangle: 3 };
+// Whole hours that a plan may start at. Outside them no thermals work.
+export const hours = Array.from({ length: 9 }, (_, i) => 10 + i);
 export const planSchema = z.strictObject({
   // A free flight has no waypoints. Only the flown distance counts.
   kind: z.enum(["free", "open", "triangle"]),
   weather: z.enum(["calm", "thermal", "changing"]),
   // Local clock time at the start.
-  hour: z.int().min(9).max(19),
+  hour: z
+    .int()
+    .min(hours[0])
+    .max(hours[hours.length - 1]),
   radius: z.literal([100, 150, 250, 400]),
   minutes: z.literal([10, 20, 30, 60, 120, 240]),
   points: z.array(z.tuple([z.int(), z.int()])).max(maxPoints),
@@ -77,6 +83,13 @@ export function preset(kind: Plan["kind"], { id, day }: Area): Plan {
     minutes: kind === "free" ? 240 : 60,
     points: routes[kind],
   };
+}
+
+// The first trigger of an area is the one ahead of the start. A flight that
+// begins before its slope gets the sun could only glide down.
+export function startHours(world: Terrain) {
+  const climb = triggerPlan(world);
+  return hours.filter((hour) => (climb(hour)[0]?.climb ?? 0) > 0.8);
 }
 
 export function routePoints(plan: Plan): Point[] {
@@ -172,7 +185,11 @@ export class RouteRun {
     if (!this.result) this.finish("ended", flight.state.tick);
   }
   private finish(outcome: RouteResult["outcome"], tick: number) {
-    if (isScored(this.plan)) this.score = xcScore(this.line, 240);
+    if (isScored(this.plan)) {
+      // Both searches thin out a long track, so either can find more.
+      const final = xcScore(this.line, 360);
+      if ((final?.points ?? 0) >= (this.score?.points ?? 0)) this.score = final;
+    }
     const { kind, metres, points } = this.score ?? {};
     this.result = {
       plan: this.plan,

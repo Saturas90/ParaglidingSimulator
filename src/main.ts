@@ -401,7 +401,12 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         btn("practice", t.practiceStart, true, "↗") +
         back +
         "</div>";
-      setupPractice(layer.querySelector<HTMLElement>(".setup")!, t, practice);
+      setupPractice(
+        layer.querySelector<HTMLElement>(".setup")!,
+        t,
+        practice,
+        w.area.day?.hour,
+      );
       return;
     }
     if (mode === "pause")
@@ -481,7 +486,9 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         (run
           ? t.route[`${run.plan.kind}Tip`] +
             " " +
-            (isScored(run.plan) ? t.route.scoreRules + " " : "") +
+            (isScored(run.plan)
+              ? t.route.searchTip + " " + t.route.scoreRules + " "
+              : "") +
             (run.targets.length ? t.route.rules : "") +
             " " +
             t.route.abort
@@ -491,7 +498,13 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
               ? t.training.goal + " " + t.training[`${training.level}Tip`]
               : t.goal) +
         "</p><p>" +
-        (run ? t.route.nav : xc ? t.xc.instrument : t.instrumentHelp) +
+        (run
+          ? run.targets.length
+            ? t.route.nav
+            : t.route.freeNav
+          : xc
+            ? t.xc.instrument
+            : t.instrumentHelp) +
         "</p><p>" +
         (run
           ? t.route[`${run.plan.weather}Tip`] +
@@ -656,9 +669,9 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
       : t.route.free;
     const { tick, weather } = flight.state;
     // A task runs against its limit, a free flight shows the time flown.
-    const time = duration(
-      total ? Math.ceil((r.limit - tick) / hz) : Math.floor(tick / hz),
-    );
+    const time = total
+      ? duration(Math.ceil((r.limit - tick) / hz))
+      : `${duration(Math.floor(tick / hz))} / ${r.plan.minutes} min`;
     const now = weather.day && hourAt(weather.day, tick / hz);
     return {
       label:
@@ -700,11 +713,22 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     }
     return flight.state.finished || (!!trial && flight.state.tick >= endTick);
   }
+  function record({ plan, result }: RouteRun) {
+    // Ended before anything was flown.
+    if (!result || (isScored(plan) && !result.score)) return;
+    void planner!.history(flight.state.wingClass).record(result);
+  }
+  // Restarting or leaving ends the flight. From one rated kilometre on it
+  // keeps its points, shorter attempts are dropped.
+  function keep() {
+    if (!run || run.result || (run.score?.metres ?? 0) < 1000) return;
+    run.end(flight);
+    record(run);
+  }
   function finish() {
     if (mode === "result") return;
     mode = "result";
-    if (run?.result)
-      void planner!.history(flight.state.wingClass).record(run.result);
+    if (run) record(run);
     if (trial) {
       const result = evaluateCentering(flight);
       incomplete = !result;
@@ -749,6 +773,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         case "menu":
           mode = name;
           scene.reset();
+          keep();
           if (trial || xc || run) {
             trial = undefined;
             xc = undefined;
@@ -795,6 +820,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
               priorView = { first: scene.first, assistant, mapOpen, mapNear };
             trial = name;
           }
+          keep();
           const cross = name === "depart" || (name === "restart" && !!xc);
           const planned: Plan | undefined =
             name === "flyRoute"
