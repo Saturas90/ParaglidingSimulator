@@ -34,7 +34,13 @@ export function touchLayout(W: number, H: number, launch: boolean) {
   const b = wide ? Math.min(440, W - 2 * 84) : W - 2 * m;
   const bar: Rect = { x: mid - b / 2, y: H - 8 - 48, w: b, h: 48 };
   const rest = launch ? actions.y : wide ? bar.y : chip.y;
-  const slider: Rect = { x: mid - 117, y: rest - 10 - 80, w: 234, h: 80 };
+  const fold = Math.min(234, W - 2 * (m + 52 + 6));
+  const slider: Rect = {
+    x: mid - fold / 2,
+    y: rest - 10 - 80,
+    w: fold,
+    h: 80,
+  };
   // The handle needs its own radius beyond both ends of the travel.
   const floor = launch ? actions.y - m : wide ? H - m : bar.y - m;
   const above = wide ? wind : launch ? ground : status;

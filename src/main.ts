@@ -223,6 +223,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     dirty = true;
   }
   const graphics = graphicsOptions((quality, period) => {
+    if (quality === "auto" && look.quality !== "auto") pace.restart();
     look = { quality, period };
     configure();
   }, mobile);
@@ -313,7 +314,12 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
       (mode === "menu" ? "home" : mode === "active" ? "" : "overlay");
     hud.hidden = mode !== "active" || !showHud;
     axis.show(!hud.hidden && (!touch || touch.collapse), t);
-    touch?.show(mode === "active", t, touchLabels(language === de));
+    touch?.show(
+      mode === "active",
+      flight.current,
+      t,
+      touchLabels(language === de),
+    );
     const lang =
       '<div class="top">' +
       btn("language", language === de ? "EN" : "DE") +
@@ -948,8 +954,10 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     } else if (name === "zoom") {
       if (mapOpen && !assistant && scene.first) mapNear = !mapNear;
     } else if (name === "speed") keyboard.input(ms, "KeyT", true);
-    else if (name === "collapse") render();
-    else action(name, ms);
+    else if (name === "collapse") {
+      axis.release(ms);
+      render();
+    } else action(name, ms);
   }
   const isShift = (code: string) =>
     code === "ShiftLeft" || code === "ShiftRight";
@@ -1108,8 +1116,9 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     const elapsed = Math.max(0, Math.min(0.25, (now - last) / 1000));
     last = now;
     const active = mode === "active";
-    if (active && look.quality === "auto") {
+    if (active && look.quality === "auto" && keyboard.rate === 1) {
       // The interval between pictures without the limit for the physics.
+      // Accelerated time costs steps of the simulation, not of the picture.
       if (drawn && pace.sample(now - drawn)) configure();
       drawn = now;
     } else if (drawn) {

@@ -98,6 +98,10 @@ it.each([
             bar: plan.bar,
           }),
     };
+    for (const name of ["left", "right", launch ? "actions" : "bar"])
+      expect(overlap(plan.slider, shown[name]), "slider over " + name).toBe(
+        false,
+      );
     const names = Object.keys(shown);
     for (const [i, a] of names.entries()) {
       const { x, y, w: wide, h: high } = shown[a];
@@ -124,7 +128,11 @@ it("names no keys in the texts for a touch screen", () => {
     const { pad, ...shown } = withoutKeys(language, language === de);
     expect(pad.keyboard).not.toBe(language.pad.keyboard);
     const keys =
-      /(^|[\s(])(?<!Lago )([ABCDEGHIMNQRSTVWX1-3])( \/ [ADEQ])? (halten|wechselt|zeigt|vergrößert|schaltet|blendet|zieht|öffnet|shows|enlarges|selects|cycles|switches|toggles|releases|repeats)|\b(hold|press|halte|pull|let go of) [ADEQSW]\b|Umschalt|Leertaste|Shift( \+| gives)|Space|↑|↓/i;
+      /(^|[\s(])(?<!Lago )([ABCDEGHIMNQRSTVWX1-3])( \/ [ADEQ])? (halten|wechselt|zeigt|vergrößert|schaltet|blendet|zieht|öffnet|shows|enlarges|selects|cycles|switches|toggles|releases|repeats)|\b(hold|press|halte|pull|let go of) [ADEQSW]\b|Umschalt|Leertaste|Shift( \+| gives)|Space/i;
+    // The buttons of a reverse launch show these arrows as well.
+    const { reverseHelp, backHint, ...forward } = shown;
+    expect(reverseHelp + backHint).toMatch(/↓/);
+    expect(strings(forward).filter((text) => /[↑↓]/.test(text))).toEqual([]);
     // Names of keys that only the desktop readings and rows show.
     const { space, both, fine, ...rest } = shown;
     expect([space, both, fine].every(Boolean)).toBe(true);

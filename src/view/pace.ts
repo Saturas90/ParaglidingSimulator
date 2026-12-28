@@ -28,6 +28,11 @@ export class Pace {
   private elapsed = 0;
   private smooth = 0;
   private settled = false;
+  /** Forget which steps were too slow. */
+  restart() {
+    this.best = 0;
+    this.reset();
+  }
   get detail() {
     return steps[this.step];
   }

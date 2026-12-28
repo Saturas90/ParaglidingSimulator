@@ -113,22 +113,31 @@
   background: #0b283cd9;
 }
 .walk [data-hold="KeyW"],
-.walk [data-hold="ArrowUp"] {
+.walk .run {
   min-width: 92px;
 }
-.walk [data-hold="ArrowDown"],
-.walk [data-tap],
-.walk.reverse [data-hold="ArrowUp"] {
+.walk .facing,
+.walk.reverse .run {
   display: none;
 }
-.walk.reverse [data-hold="ArrowDown"],
-.walk.reverse [data-tap] {
+.walk.reverse .facing {
   display: block;
 }
 .walk.reverse button {
-  padding: 0 9px;
+  padding: 0 7px;
   font-size: 14px;
-  min-width: 48px;
+  min-width: 44px;
+}
+@media (max-width: 389px) {
+  .walk.reverse,
+  .walk.reverse div {
+    gap: 4px;
+  }
+  .walk.reverse button {
+    padding: 0 4px;
+    font-size: 13px;
+    min-width: 38px;
+  }
 }
 .walk button:hover {
   background: #0b283cd9;
@@ -182,9 +191,12 @@
   font-size: 12px;
   border-radius: 9px;
 }
+/* Above the brake areas, which reach under it on a narrow screen. */
 .touch .disturbance {
-  left: calc(50% - 117px);
+  z-index: 1;
+  left: var(--slider-x);
   top: var(--slider-y);
+  width: var(--slider-w);
   bottom: auto;
 }
 .touch .disturbance b {

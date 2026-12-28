@@ -72,8 +72,8 @@ export function touchControls(root: HTMLElement, send: Actions) {
       )
       .join("") +
     `<div class="walk">
-      <div><button data-hold="ArrowLeft">←</button><button data-hold="ArrowRight">→</button></div>
-      <div><button data-hold="ArrowDown"></button><button data-hold="KeyW"></button><button data-tap="KeyX"></button><button data-hold="ArrowUp"></button></div>
+      <div><button data-hold="ArrowLeft">←</button><button class="facing" data-hold="ArrowDown">↓</button><button class="facing" data-hold="ArrowUp">↑</button><button data-hold="ArrowRight">→</button></div>
+      <div><button data-hold="KeyW"></button><button class="facing" data-tap="KeyX"></button><button class="run" data-hold="ArrowUp"></button></div>
     </div>
     <div class="quick">
       <button data-command="view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>
@@ -119,6 +119,11 @@ export function touchControls(root: HTMLElement, send: Actions) {
       ...(weight ? { weight } : {}),
     });
   }
+  // Safari would turn a pull that starts at the edge into a page change.
+  for (const area of [zones.left, zones.right, walk])
+    area.addEventListener("touchstart", (e) => e.preventDefault(), {
+      passive: false,
+    });
   for (const side of sides) {
     const zone = zones[side];
     zone.addEventListener("pointerdown", (e) => {
@@ -161,6 +166,8 @@ export function touchControls(root: HTMLElement, send: Actions) {
 
   // One thumb raises the wing and slides on to the run without lifting.
   const fingers = new Map<number, HTMLElement | null>();
+  // The run button takes the place of the turn button after the turn.
+  const spent = new Set<number>();
   function press(e: PointerEvent, target: HTMLElement | null) {
     const before = fingers.get(e.pointerId) ?? null;
     if (before === target) return;
@@ -175,7 +182,10 @@ export function touchControls(root: HTMLElement, send: Actions) {
       target!.classList.add("down");
       send.press(e.timeStamp, hold, true);
     }
-    if (tap) send.press(e.timeStamp, tap, true);
+    if (tap) {
+      spent.add(e.pointerId);
+      send.press(e.timeStamp, tap, true);
+    }
   }
   function under(e: PointerEvent) {
     const button = document
@@ -188,12 +198,13 @@ export function touchControls(root: HTMLElement, send: Actions) {
     press(e, under(e));
   });
   walk.addEventListener("pointermove", (e) => {
-    if (fingers.has(e.pointerId)) press(e, under(e));
+    if (fingers.has(e.pointerId) && !spent.has(e.pointerId)) press(e, under(e));
   });
   const lift = (e: PointerEvent) => {
     if (!fingers.has(e.pointerId)) return;
     press(e, null);
     fingers.delete(e.pointerId);
+    spent.delete(e.pointerId);
   };
   walk.addEventListener("pointerup", lift);
   walk.addEventListener("pointercancel", lift);
@@ -203,16 +214,37 @@ export function touchControls(root: HTMLElement, send: Actions) {
     more.hidden = !open;
     moreButton.setAttribute("aria-expanded", String(open));
   }
-  panel.addEventListener("click", (e) => {
-    const button = (e.target as Element).closest("button");
-    if (!button) return;
+  function activate(button: HTMLElement, ms: number) {
     if (button === moreButton) return expand(more.hidden === true);
     const name = button.dataset.command;
     if (!name) return;
     if (name === "collapse") collapse = !collapse;
     // Time and scale have several steps, so their buttons stay at hand.
     if (name !== "speed" && name !== "zoom") expand(false);
-    send.command(name, e.timeStamp);
+    send.command(name, ms);
+  }
+  const buttonAt = (target: EventTarget | null) =>
+    target instanceof Element
+      ? target.closest<HTMLElement>(".quick button, .more button")
+      : null;
+  // No click follows a tap while the other thumb still holds its brake.
+  panel.addEventListener(
+    "touchend",
+    (e) => {
+      for (const touch of e.changedTouches) {
+        const button = buttonAt(touch.target);
+        if (!button) continue;
+        // Without this the click could land in the menu that opens here.
+        e.preventDefault();
+        const end = document.elementFromPoint(touch.clientX, touch.clientY);
+        if (buttonAt(end) === button) activate(button, e.timeStamp);
+      }
+    },
+    { passive: false },
+  );
+  panel.addEventListener("click", (e) => {
+    const button = buttonAt(e.target);
+    if (button) activate(button, e.timeStamp);
   });
   // A long press on a phone would otherwise select text or open a menu.
   root.addEventListener("contextmenu", (e) => {
@@ -229,11 +261,18 @@ export function touchControls(root: HTMLElement, send: Actions) {
       height: h + "px",
     });
   }
-  let arranged = "";
+  let arranged = "",
+    size = "";
   function arrange(launch: boolean) {
-    const key = [innerWidth, innerHeight, launch].join();
-    if (key === arranged) return;
-    arranged = key;
+    const now = innerWidth + " " + innerHeight;
+    if (now + launch === arranged) return;
+    arranged = now + launch;
+    if (now !== size) {
+      size = now;
+      // A thumb keeps its old coordinates while the screen turns under it.
+      for (const side of sides) delete held[side];
+      send.grip(performance.now(), {});
+    }
     const plan = touchLayout(innerWidth, innerHeight, launch);
     for (const side of sides) {
       const track = plan[side];
@@ -259,7 +298,9 @@ export function touchControls(root: HTMLElement, send: Actions) {
     root.style.setProperty("--timer-x", timer.x + "px");
     root.style.setProperty("--timer-y", timer.y + "px");
     root.style.setProperty("--timer-w", timer.w + "px");
+    root.style.setProperty("--slider-x", plan.slider.x + "px");
     root.style.setProperty("--slider-y", plan.slider.y + "px");
+    root.style.setProperty("--slider-w", plan.slider.w + "px");
   }
 
   let wake: WakeLockSentinel | undefined;
@@ -285,11 +326,28 @@ export function touchControls(root: HTMLElement, send: Actions) {
       .catch(() => {});
   }
 
+  function stage(s: Frame) {
+    latest = s;
+    const standing = !!s.launch;
+    arrange(standing);
+    walk.classList.toggle("reverse", !!s.launch && s.launch.turn > 0);
+    if (walk.hidden !== standing) return;
+    walk.hidden = !standing;
+    if (standing) return;
+    // The buttons vanish at takeoff. Let go of what they still hold.
+    for (const [id, button] of fingers) {
+      const code = button?.dataset.hold;
+      if (code) send.press(performance.now(), code, false);
+      button?.classList.remove("down");
+      fingers.delete(id);
+    }
+  }
+
   return {
     get collapse() {
       return collapse;
     },
-    show(visible: boolean, t: typeof de, labels: TouchLabels) {
+    show(visible: boolean, s: Frame, t: typeof de, labels: TouchLabels) {
       const opened = visible && panel.hidden;
       panel.hidden = !visible;
       void stayAwake(visible);
@@ -297,10 +355,13 @@ export function touchControls(root: HTMLElement, send: Actions) {
         for (const side of sides) delete held[side];
         for (const button of fingers.values()) button?.classList.remove("down");
         fingers.clear();
+        spent.clear();
         latest = undefined;
         expand(false);
         return;
       }
+      // A flight can start before the first picture is ready.
+      stage(s);
       if (opened) fillScreen();
       const label = (selector: string, text: string) => {
         find(selector).setAttribute("aria-label", text);
@@ -311,10 +372,11 @@ export function touchControls(root: HTMLElement, send: Actions) {
       label("[data-more]", labels.more);
       label('[data-hold="ArrowLeft"]', labels.stepLeft);
       label('[data-hold="ArrowRight"]', labels.stepRight);
-      find('[data-hold="ArrowDown"]').textContent = labels.back;
+      label('[data-hold="ArrowDown"]', t.walkBack);
+      label('.facing[data-hold="ArrowUp"]', labels.toward);
       find('[data-hold="KeyW"]').textContent = labels.raise;
       find('[data-tap="KeyX"]').textContent = labels.turn;
-      find('[data-hold="ArrowUp"]').textContent = labels.run;
+      find(".run").textContent = labels.run;
       for (const name of extras)
         find(`[data-command="${name}"]`).textContent = labels.extras[name];
       find('[data-command="speed"]').dataset.label = labels.extras.speed;
@@ -322,22 +384,7 @@ export function touchControls(root: HTMLElement, send: Actions) {
       label(".brake.right", t.pad.right);
     },
     draw(s: Frame, rate: number, state: { zoom: boolean; assistant: boolean }) {
-      latest = s;
-      const standing = !!s.launch;
-      arrange(standing);
-      const reverse = !!s.launch && s.launch.turn > 0;
-      if (walk.hidden === standing) {
-        walk.hidden = !standing;
-        // The buttons vanish at takeoff. Let go of what they still hold.
-        if (walk.hidden)
-          for (const [id, button] of fingers) {
-            const code = button?.dataset.hold;
-            if (code) send.press(performance.now(), code, false);
-            button?.classList.remove("down");
-            fingers.delete(id);
-          }
-      }
-      walk.classList.toggle("reverse", reverse);
+      stage(s);
       for (const side of sides) {
         const { style } = zones[side];
         const pull = s.controls[side];
@@ -349,6 +396,8 @@ export function touchControls(root: HTMLElement, send: Actions) {
         if (handle.textContent !== text) handle.textContent = text;
         zones[side].classList.toggle("held", !!held[side]);
       }
+      const quicker = rate > 1 ? rate + "×" : "⋯";
+      if (moreButton.textContent !== quicker) moreButton.textContent = quicker;
       if (more.hidden) return;
       const speed = find('[data-command="speed"]');
       const text = speed.dataset.label + " " + rate + "×";
