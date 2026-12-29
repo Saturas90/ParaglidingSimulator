@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { LocalStore } from "../src/ui/local-store";
+import { LocalStore, stores } from "../src/ui/local-store";
 
 // The few parts of IndexedDB that the game uses, with delays and failures.
 // The browser exercise repeats the important cases with the real one.
@@ -50,7 +50,7 @@ function database() {
     open() {
       disk.opens++;
       const request = {
-        result: { transaction, close() {} },
+        result: { transaction, close() {}, onversionchange: null },
         onsuccess: null as null | (() => void),
       };
       setTimeout(() => request.onsuccess?.(), disk.openMs);
@@ -140,6 +140,44 @@ it("stores what is missing before the page goes away", async () => {
   const left = results.flush();
   await vi.advanceTimersByTimeAsync(50);
   await left;
+  expect(saved(disk)).toEqual([1]);
+});
+
+it("waits before the page goes away while the store is only slow", async () => {
+  const disk = database();
+  disk.openMs = 7000;
+  const results = log();
+  void results.record(1);
+  let left = false;
+  void results.flush().then(() => (left = true));
+  await vi.advanceTimersByTimeAsync(6900);
+  expect(left).toBe(false);
+  await vi.advanceTimersByTimeAsync(300);
+  expect(left).toBe(true);
+  expect(saved(disk)).toEqual([1]);
+});
+
+it("does not hold the page back when there is no store at all", async () => {
+  vi.stubGlobal("indexedDB", undefined);
+  const results = log();
+  void results.record(1);
+  let left = false;
+  void results.flush().then(() => (left = true));
+  await vi.advanceTimersByTimeAsync(10);
+  expect(left).toBe(true);
+});
+
+it("tells the open page once a late result is stored", async () => {
+  const disk = database();
+  disk.abortCommits = 1;
+  const told = vi.fn();
+  stores.addEventListener("saved", told, { once: true });
+  const results = log();
+  void results.record(1);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(told).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(told).toHaveBeenCalledOnce();
   expect(saved(disk)).toEqual([1]);
 });
 

@@ -10,6 +10,10 @@ type Kind<Data, Entry> = {
 
 const waitMs = 3000;
 const retryMs = [2000, 4000, 8000, 15000];
+const tooSlow = Error("The database takes too long to answer");
+
+/** Tells the open page that results have been stored after all. */
+export const stores = new EventTarget();
 
 /**
  * Personal results under one key. A busy computer can take many seconds to
@@ -24,6 +28,7 @@ export class LocalStore<Data, Entry> {
   private timer?: ReturnType<typeof setTimeout>;
   private failures = 0;
   private failed = -1;
+  private slow = false;
 
   constructor(
     private readonly kind: Kind<Data, Entry>,
@@ -40,10 +45,20 @@ export class LocalStore<Data, Entry> {
     return this.enqueue();
   }
 
-  /** Before the page goes away, one more attempt for what is still missing. */
+  /**
+   * Before the page goes away: one more attempt for what is still missing, and
+   * further ones as long as the database is only slow.
+   */
   async flush() {
     await this.pending;
-    if (this.unsaved.length) await this.read();
+    if (this.unsaved.length)
+      do await this.read();
+      while (this.unsaved.length && this.slow);
+  }
+
+  private async retry() {
+    const { temporary } = await this.read();
+    if (!temporary) stores.dispatchEvent(new Event("saved"));
   }
 
   private enqueue(entry?: Entry) {
@@ -61,13 +76,14 @@ export class LocalStore<Data, Entry> {
           this.unsaved = [];
           this.failures = 0;
           return { data, temporary: false };
-        } catch {
+        } catch (error) {
+          this.slow = error === tooSlow;
           this.failed = performance.now();
           this.failures++;
         }
       if (this.unsaved.length) {
         const wait = retryMs[Math.min(this.failures, retryMs.length) - 1];
-        this.timer = setTimeout(() => void this.read(), wait);
+        this.timer = setTimeout(() => void this.retry(), wait);
       }
       // Until then only the results of this session are known.
       return { data: structuredClone(this.session), temporary: true };
@@ -81,15 +97,23 @@ export class LocalStore<Data, Entry> {
     this.opening ??= new Promise((resolve, reject) => {
       const request = indexedDB.open(database, 1);
       request.onupgradeneeded = () => request.result.createObjectStore(store);
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const db = request.result;
+        // A connection that came too late may wait here for its next use.
+        db.onversionchange = () => db.close();
+        resolve(db);
+      };
+      request.onerror = () => {
+        this.opening = undefined;
+        reject(request.error);
+      };
     });
     let timer: ReturnType<typeof setTimeout> | undefined;
     let slow = false;
     const patience = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
         slow = true;
-        reject();
+        reject(tooSlow);
       }, waitMs);
     });
     try {
@@ -116,12 +140,14 @@ export class LocalStore<Data, Entry> {
         // Distinguish a missing key from an invalid stored undefined value.
         const read = objects.getAll(this.key, 1);
         // Another writer may hold the store. Cancel before issuing any write,
-        // so that a later attempt cannot store an entry twice.
+        // so that a later attempt cannot store an entry twice. The reading
+        // starts over each time and therefore gets more time after a failure.
+        const patience = waitMs * Math.min(1 + this.failures, 3);
         const timer = setTimeout(() => {
           read.onsuccess = null;
-          reject();
+          reject(tooSlow);
           if (read.readyState === "pending") tx.abort();
-        }, waitMs);
+        }, patience);
         let data: Data;
         tx.onabort = () => {
           clearTimeout(timer);

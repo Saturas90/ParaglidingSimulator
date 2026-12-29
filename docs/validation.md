@@ -14,7 +14,9 @@ For reproduction use the README commands and `npm run test:browser`, `node tools
 
 Until 0.45.0 a single answer of the browser's database that took longer than three seconds limited the logbook or a trainer level to the session. Every later result was then lost on reload, even when the database answered again. A second tab that held the database for six seconds reproduced this: of two flights, one flown during and one after the hold, none was left after a reload. This was the case both for a slow opening and for a blocked store.
 
-With 0.45.1 both flights are kept in both cases. `tests/local-store.test.ts` covers a slow opening, a result of another tab stored meanwhile, aborted commits, the last attempt before leaving and malformed data. The browser exercise repeats malformed data, an aborted commit and a store held by a second tab with the real database.
+With 0.45.1 both flights are kept in both cases. `tests/local-store.test.ts` covers a slow opening, a result of another tab stored meanwhile, aborted commits, leaving with a slow and with a missing database, and malformed data. The browser exercise repeats malformed data, an aborted commit and a store held by a second tab with the real database.
+
+The independent review found that the back button during an active flight could store the flight twice when the database answered late. A real browser confirmed two entries with an answer after four seconds. Leaving now stops the flight first, and each flight is recorded only once. The browser exercise leaves an active flight with such a late answer and expects one entry.
 
 ## Version 0.45.0 Bassano, Nebelhorn and the choice of area
 

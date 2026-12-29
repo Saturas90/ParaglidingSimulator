@@ -1,4 +1,4 @@
-/* global requestAnimationFrame, window, document, CanvasRenderingContext2D, KeyboardEvent */
+/* global requestAnimationFrame, window, document, CanvasRenderingContext2D, KeyboardEvent, IDBFactory */
 import { writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import lidar from "./fassa-lidar.json" with { type: "json" };
@@ -142,17 +142,33 @@ export async function regionFlight(page, manifest, name, launch, build) {
   await click("menu");
 }
 
-// The back button of a phone ends the flight. Its points must not be lost.
+// The back button of a phone ends the flight. Its points must not be lost, nor
+// counted twice, even if the database answers late like on a busy computer.
 export async function backDuringFlight(page, area, name) {
   await page.locator('[data-action="soar"]').click();
   await page.locator("#hud").waitFor();
   await page.evaluate(() => {
+    const open = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (...args) {
+      IDBFactory.prototype.open = open;
+      const request = open.apply(this, args);
+      let done;
+      request.addEventListener("success", () => setTimeout(() => done(), 4000));
+      Object.defineProperty(request, "onsuccess", {
+        set(fn) {
+          done = fn;
+        },
+      });
+      return request;
+    };
     const pause = new KeyboardEvent("keydown", { code: "KeyP" });
     Object.defineProperty(pause, "timeStamp", {
       value: window.performance.now() + 200000,
     });
     window.dispatchEvent(pause);
   });
+  // Leave while the flight goes on.
+  await page.locator('[data-action="resume"]').click();
   await page.goBack();
   await chooseArea(page, area, name);
   await page.locator('[data-action="planner"]').click();

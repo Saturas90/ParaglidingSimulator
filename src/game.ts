@@ -16,6 +16,7 @@ import { calm } from "./sim/air";
 import { isWing, wings, type Wing } from "./sim/canopy";
 import { hz } from "./sim/input";
 import { desktop, leaveArea } from "./ui/address";
+import { stores } from "./ui/local-store";
 import { graphicsOptions } from "./ui/graphics";
 import { Gamepads } from "./ui/gamepad";
 import { loadScenery } from "./view/scenery";
@@ -76,7 +77,9 @@ function fatal(label: string) {
   layer.querySelector("p")!.textContent = label;
   const choose = document.createElement("button");
   choose.textContent = t.chooser.choose;
-  choose.onclick = leaveArea;
+  choose.addEventListener("click", () => void left().finally(leaveArea), {
+    once: true,
+  });
   layer.querySelector(".panel")!.append(choose);
 }
 async function load(name: string) {
@@ -307,6 +310,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     if (channel.volume) void channel.enable().then(showSound);
   }
   function render() {
+    if (leaving) return;
     dirty = true;
     previewPad = undefined;
     document.documentElement.lang = language === de ? "de" : "en";
@@ -813,9 +817,13 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     }
     return flight.state.finished || (!!trial && flight.state.tick >= endTick);
   }
-  function record({ plan, result }: RouteRun) {
+  const recorded = new WeakSet<RouteRun>();
+  function record(ended: RouteRun) {
+    const { plan, result } = ended;
     // Ended before anything was flown.
     if (!result || (isScored(plan) && !result.score)) return;
+    if (recorded.has(ended)) return;
+    recorded.add(ended);
     void planner!.history(flight.state.wingClass).record(result);
   }
   // Restarting or leaving ends the flight. From one rated kilometre on it
@@ -825,13 +833,27 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     run.end(flight);
     record(run);
   }
-  leave = async () => {
+  // Leaving stops the game for good. It waits a while for the results, but a
+  // store that does not answer must not hold the player forever.
+  let leaving: Promise<void> | undefined;
+  leave = () => (leaving ??= goodbye());
+  async function goodbye() {
+    blur();
     keep();
-    // A store that does not answer must not hold the player for good.
+    layer.inert = true;
+    const note = setTimeout(() => {
+      layer.className = "layer overlay";
+      layer.innerHTML = '<div class="panel"><p role="status"></p></div>';
+      layer.querySelector("p")!.textContent = t.chooser.saving;
+    }, 400);
     const patience = new Promise((resolve) => setTimeout(resolve, 8000));
     const stored = Promise.all([planner?.flush(), training.flush()]);
     await Promise.race([stored, patience]);
-  };
+    clearTimeout(note);
+  }
+  stores.addEventListener("saved", () => {
+    if (mode === "logbook" || mode === "progress") render();
+  });
   function finish() {
     if (mode === "result") return;
     mode = "result";
@@ -843,6 +865,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     }
   }
   function action(name: string, ms = performance.now()) {
+    if (leaving) return;
     const sound = sounds.find((s) => s.action === name);
     if (sound) return toggleSound(sound.channel);
     if (name === "language") {
@@ -1021,10 +1044,8 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
       layer.querySelector<HTMLElement>(`[data-wing="${wing}"]`)?.focus();
     }
     const id = button?.dataset.action;
-    if (id === "areas") {
-      button!.disabled = true;
-      void left().finally(leaveArea);
-    } else if (id) action(id, e.timeStamp);
+    if (id === "areas") void left().finally(leaveArea);
+    else if (id) action(id, e.timeStamp);
   });
   const commands: Record<string, string> = {
     KeyC: "view",

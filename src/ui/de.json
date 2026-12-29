@@ -57,7 +57,7 @@
     "result": "Ergebnis",
     "recent": "Letzte 30 beendete Versuche · neueste zuerst",
     "saved": "Nur Plan und Ergebnis bleiben lokal in diesem Profil. Flugspur und Eingaben werden nicht gespeichert.",
-    "temporary": "Der lokale Speicher antwortet gerade nicht. Zu sehen sind nur die Flüge dieser Sitzung. Das Spiel versucht weiter, sie zu speichern.",
+    "temporary": "Der lokale Speicher ist gerade nicht verfügbar. Zu sehen sind nur die Flüge dieser Sitzung. Das Spiel versucht weiter, sie zu speichern.",
     "summary": "Gewertet wird die Entfernung zwischen den Kreismitten der erreichten Punkte. Beim Dreieck zählt der Rundkurs ab A.",
     "time": "Flugzeit",
     "distance": "Gewertet",
@@ -169,7 +169,7 @@
     "empty": "Für diese Stufe gibt es noch keine Wertung. Schließe einen Flug ab, um deinen Fortschritt zu sehen.",
     "history": "Die letzten fünf Höhenverläufe je Variante und Stufe bleiben bis zum Neuladen oder Schließen verfügbar.",
     "local": "Nur Höhengewinn und Kernzeit werden lokal im aktuellen Profil ausgewertet und gespeichert.",
-    "temporary": "Der lokale Speicher antwortet gerade nicht. Zu sehen ist nur die aktuelle Sitzung. Das Spiel versucht weiter, sie zu speichern.",
+    "temporary": "Der lokale Speicher ist gerade nicht verfügbar. Zu sehen ist nur die aktuelle Sitzung. Das Spiel versucht weiter, sie zu speichern.",
     "loading": "Fortschritt wird geladen …",
     "compare": "Flüge vergleichen"
   },
@@ -426,7 +426,8 @@
     "change": "Fluggebiet wechseln",
     "choose": "Fluggebiet wählen",
     "credits": "Vorschaubilder aus dem Spiel mit Luftbildern von",
-    "modified": "bearbeitet"
+    "modified": "bearbeitet",
+    "saving": "Deine Ergebnisse werden noch gespeichert …"
   },
   "areas": {
     "monte-baldo": {
