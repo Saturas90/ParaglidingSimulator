@@ -107,8 +107,8 @@ async function load(name: string) {
   if (w.terrain.area.id !== name) throw Error("Area mismatch");
   return w;
 }
-// Resolves once the points of an interrupted flight are stored.
-let leave = () => Promise.resolve();
+// Resolves once the results are stored, also those of an interrupted flight.
+let leave = async () => {};
 export const left = () => leave();
 
 export function start(area: string) {
@@ -816,9 +816,8 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
   function record({ plan, result }: RouteRun) {
     // Ended before anything was flown.
     if (!result || (isScored(plan) && !result.score)) return;
-    saved = planner!.history(flight.state.wingClass).record(result);
+    void planner!.history(flight.state.wingClass).record(result);
   }
-  let saved = Promise.resolve();
   // Restarting or leaving ends the flight. From one rated kilometre on it
   // keeps its points, shorter attempts are dropped.
   function keep() {
@@ -826,9 +825,12 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     run.end(flight);
     record(run);
   }
-  leave = () => {
+  leave = async () => {
     keep();
-    return saved;
+    // A store that does not answer must not hold the player for good.
+    const patience = new Promise((resolve) => setTimeout(resolve, 8000));
+    const stored = Promise.all([planner?.flush(), training.flush()]);
+    await Promise.race([stored, patience]);
   };
   function finish() {
     if (mode === "result") return;
@@ -1019,8 +1021,10 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
       layer.querySelector<HTMLElement>(`[data-wing="${wing}"]`)?.focus();
     }
     const id = button?.dataset.action;
-    if (id === "areas") leaveArea();
-    else if (id) action(id, e.timeStamp);
+    if (id === "areas") {
+      button!.disabled = true;
+      void left().finally(leaveArea);
+    } else if (id) action(id, e.timeStamp);
   });
   const commands: Record<string, string> = {
     KeyC: "view",
@@ -1197,7 +1201,7 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
     const again = document.createElement("button");
     again.className = "primary";
     again.textContent = reload;
-    again.onclick = () => location.reload();
+    again.onclick = () => void left().finally(() => location.reload());
     layer.querySelector(".panel")!.append(again);
   });
   // The menu is usable while the driver still builds the shader programs.

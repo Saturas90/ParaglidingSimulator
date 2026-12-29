@@ -120,24 +120,32 @@ export class Trainer {
   level: Level = "standard";
   // Results of different wing classes are not comparable.
   private readonly records;
+  private readonly progress: TrainerProgress[] = [];
 
   constructor({
     area,
     model,
     profile,
   }: Pick<State, "area" | "model" | "profile">) {
-    this.records = perWing((wing) => ({
-      easy: new TrainingLog(),
-      standard: new TrainingLog(),
-      expert: new TrainingLog(),
-      progress: new TrainerProgress([
+    this.records = perWing((wing) => {
+      const progress = new TrainerProgress([
         area,
         model,
         profile,
         centering.id,
         "wing-" + wing,
-      ]),
-    }));
+      ]);
+      this.progress.push(progress);
+      return {
+        easy: new TrainingLog(),
+        standard: new TrainingLog(),
+        expert: new TrainingLog(),
+        progress,
+      };
+    });
+  }
+  async flush() {
+    await Promise.all(this.progress.map((progress) => progress.flush()));
   }
   add(mode: Trial, result: CenteringScore, wing: Wing) {
     const record = this.records(wing);

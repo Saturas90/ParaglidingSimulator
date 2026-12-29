@@ -11,6 +11,7 @@ import {
   type RouteResult,
 } from "../sim/route";
 import { xcKinds, xcPoints } from "../sim/xc-score";
+import { LocalStore } from "./local-store";
 
 const limit = 30;
 const result = z.strictObject({
@@ -88,106 +89,43 @@ function append(recent: RouteResult[], attempt: RouteResult) {
   if (recent.length > limit) recent.shift();
 }
 
-const store = "attempts";
-const waitMs = 3000;
-function openDatabase() {
-  return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open("paragliding-simulator:routes", 1);
-    // An open can be queued behind a blocked upgrade in another tab.
-    const timer = setTimeout(fail, waitMs);
-    function fail() {
-      clearTimeout(timer);
-      request.onupgradeneeded = () => request.transaction?.abort();
-      request.onsuccess = () => request.result.close();
-      reject();
-    }
-    request.onerror = request.onblocked = fail;
-    request.onupgradeneeded = () => request.result.createObjectStore(store);
-    request.onsuccess = () => {
-      clearTimeout(timer);
-      resolve(request.result);
-    };
-  });
-}
-
-async function persisted(world: Terrain, key: string[], attempt?: RouteResult) {
-  const db = await openDatabase();
-  try {
-    return await new Promise<RouteResult[]>((resolve, reject) => {
-      // Read and append in one transaction so concurrent tabs retain both flights.
-      const tx = db.transaction(store, attempt ? "readwrite" : "readonly");
-      const attempts = tx.objectStore(store);
-      // Distinguish a missing key from an invalid stored undefined value.
-      const read = attempts.getAll(key, 1);
-      const timer = setTimeout(() => {
-        read.onsuccess = null;
-        reject();
-        if (read.readyState === "pending") tx.abort();
-      }, waitMs);
-      let recent: RouteResult[];
-      tx.onabort = () => {
-        clearTimeout(timer);
-        reject();
-      };
-      tx.oncomplete = () => resolve(recent);
-      read.onsuccess = () => {
-        clearTimeout(timer);
-        try {
-          recent = read.result.length ? stored(read.result[0]) : [];
-          if (recent.some((r) => !valid(world, r))) return tx.abort();
-          if (attempt) {
-            append(recent, attempt);
-            attempts.put(recent, key);
-          }
-        } catch {
-          tx.abort();
-        }
-      };
-    });
-  } finally {
-    db.close();
-  }
-}
-
 export class RouteHistory {
-  private readonly scope: string[];
-  private readonly session: RouteResult[] = [];
-  private temporary = false;
-  private pending = Promise.resolve();
+  private readonly log: LocalStore<RouteResult[], RouteResult>;
 
   constructor(
     private readonly world: Terrain,
     scope: readonly string[],
   ) {
-    this.scope = [...scope];
+    this.log = new LocalStore(
+      {
+        database: "paragliding-simulator:routes",
+        store: "attempts",
+        empty: () => [],
+        parse(value) {
+          const recent = stored(value);
+          if (recent.some((r) => !valid(world, r)))
+            throw Error("Invalid route history");
+          return recent;
+        },
+        add: append,
+      },
+      [...scope],
+    );
   }
 
-  record(attempt: RouteResult): Promise<void> {
+  /** Resolves after the first attempt to store the flight. */
+  async record(attempt: RouteResult) {
     const parsed = incoming.safeParse(attempt);
     if (parsed.success && valid(this.world, parsed.data))
-      this.enqueue(parsed.data);
-    return this.pending;
+      await this.log.record(parsed.data);
   }
 
-  read() {
-    return this.enqueue();
+  async read() {
+    const { data, temporary } = await this.log.read();
+    return { recent: data, temporary };
   }
 
-  private enqueue(attempt?: RouteResult) {
-    const next = this.pending.then(async () => {
-      if (attempt) append(this.session, attempt);
-      if (!this.temporary) {
-        try {
-          const recent = await persisted(this.world, this.scope, attempt);
-          return { recent, temporary: false };
-        } catch {
-          // Keep this session's own flights. Never write a stale copy back.
-          this.temporary = true;
-        }
-      }
-      return { recent: structuredClone(this.session), temporary: true };
-    });
-    this.pending = next.then(() => {});
-    return next;
+  flush() {
+    return this.log.flush();
   }
 }

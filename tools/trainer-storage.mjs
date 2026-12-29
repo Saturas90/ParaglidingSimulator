@@ -33,7 +33,7 @@ export async function trainerStorage(page) {
   const click = (action) =>
     page.locator('[data-action="' + action + '"]').click();
   const counts = page.locator(".comparison tbody tr:first-child td");
-  async function sessionFlight(expected) {
+  async function fly() {
     // The accelerated flight can end before lazy audio assets have loaded.
     const requests = [];
     const track = (request) => requests.push(request);
@@ -46,10 +46,6 @@ export async function trainerStorage(page) {
       });
       window.dispatchEvent(pause);
     });
-    await click("progress");
-    await page.locator(".history .temporary").waitFor({ timeout: limit(5000) });
-    assert.deepEqual(await counts.allTextContents(), ["1", "0"]);
-    assert.deepEqual(await page.evaluate(stored), expected);
     page.off("request", track);
     for (const request of requests)
       await (await request.response())?.finished();
@@ -65,21 +61,28 @@ export async function trainerStorage(page) {
     recent: Array.from({ length: 10 }, () => ({ gain: 0, core: 0 })),
   };
   await page.evaluate(stored, report);
-  await sessionFlight(report);
+  await fly();
+  await click("progress");
+  await page.locator(".history .temporary").waitFor({ timeout: limit(5000) });
+  assert.deepEqual(await counts.allTextContents(), ["1", "0"]);
+  assert.deepEqual(await page.evaluate(stored), report);
 
   // Eleven 0.7 m gains are valid despite floating-point accumulation.
   const s = report.guided;
   s.bestGain = 0.7;
   for (const score of s.recent) score.gain = s.bestGain;
   s.gainSum = s.recent.reduce((sum, score) => sum + score.gain, s.bestGain);
-  await page.evaluate(stored, report);
+  // Reload first, the game goes on trying to store the flight.
   await page.reload();
+  await page.locator('[data-action="training"]').waitFor();
+  await page.evaluate(stored, report);
   await click("training");
   await click("progress");
   await counts.first().waitFor();
   assert.deepEqual(await counts.allTextContents(), ["11", "3"]);
 
   // Abort after a successful put request but before the transaction commits.
+  // The next attempt stores the result, once.
   const aborted = await page.evaluateHandle(() => {
     let injected = false;
     const put = IDBObjectStore.prototype.put;
@@ -94,6 +97,11 @@ export async function trainerStorage(page) {
     };
     return () => injected;
   });
-  await sessionFlight(report);
+  await fly();
+  await click("progress");
+  await counts.filter({ hasText: "12" }).waitFor({ timeout: limit(10000) });
   assert(await aborted.evaluate((check) => check()));
+  assert.deepEqual(await counts.allTextContents(), ["12", "3"]);
+  assert.equal(await page.locator(".history .temporary").count(), 0);
+  assert.equal((await page.evaluate(stored)).guided.count, 12);
 }

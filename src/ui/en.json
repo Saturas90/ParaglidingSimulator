@@ -57,7 +57,7 @@
     "result": "Result",
     "recent": "Last 30 finished attempts · most recent first",
     "saved": "Only plans and results are saved locally in this profile. Flight tracks and inputs are not stored.",
-    "temporary": "Local storage unavailable. Only flights from this session are shown.",
+    "temporary": "Local storage is not responding. Only flights from this session are shown. The game keeps trying to save them.",
     "summary": "Distance is measured between centres up to the last circle reached. Triangle scoring starts on first entering A.",
     "time": "Flight time",
     "distance": "Credited",
@@ -169,7 +169,7 @@
     "empty": "No scores at this difficulty yet. Complete a flight to see your progress.",
     "history": "The last five height profiles per mode and difficulty remain available until you reload or close the game.",
     "local": "Only height gain and core time are summarised and saved locally in the current profile.",
-    "temporary": "Local storage unavailable. Only this session counts for this difficulty.",
+    "temporary": "Local storage is not responding. Only this session is shown. The game keeps trying to save it.",
     "loading": "Loading progress …",
     "compare": "Compare flights"
   },

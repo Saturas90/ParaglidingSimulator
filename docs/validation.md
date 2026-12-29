@@ -10,6 +10,12 @@ The following historical evidence is for version 0.1.0 from 2026-12-22 and is no
 
 For reproduction use the README commands and `npm run test:browser`, `node tools/windows.mjs`, `npm run bench`, `python tools/test_import.py` and `python tools/test_import_buildings.py`. CONTRIBUTING lists importer dependencies and commands. The development dependency audit reports 5 high and 5 moderate findings in the electron-builder dependency tree even after compatible `npm audit fix`; resolution remains open.
 
+## Version 0.45.1 reliable logbook
+
+Until 0.45.0 a single answer of the browser's database that took longer than three seconds limited the logbook or a trainer level to the session. Every later result was then lost on reload, even when the database answered again. A second tab that held the database for six seconds reproduced this: of two flights, one flown during and one after the hold, none was left after a reload. This was the case both for a slow opening and for a blocked store.
+
+With 0.45.1 both flights are kept in both cases. `tests/local-store.test.ts` covers a slow opening, a result of another tab stored meanwhile, aborted commits, the last attempt before leaving and malformed data. The browser exercise repeats malformed data, an aborted commit and a store held by a second tab with the real database.
+
 ## Version 0.45.0 Bassano, Nebelhorn and the choice of area
 
 The game opens with a start page for four areas. The browser exercise checks that neither the game nor any area file is requested before a card is chosen, that the back button returns to the choice and keeps the points of an interrupted flight, that a failed load is explained and can be repeated, and that all requests stay on the local address. The first load is about 0.1 to 0.2 MB. An area then loads between 9 MB (Monte Baldo) and 92 MB (Fassatal), Bassano 40 MB and the Nebelhorn 34 MB. Flight physics, wing classes and scoring are unchanged.
@@ -26,7 +32,7 @@ The striped landing field flickered against the ground from a few hundred metres
 
 On 2026-12-28 typecheck, lint, all 511 Vitest tests, `npm run areas`, `npm run bench`, `python tools/test_import_region.py`, the web build and `npm run test:browser` passed on the owner's Windows 11 computer. The EXE was built from a clean copy of the commit with its own `npm ci`. `node tools/windows.mjs` exercised it offline in all four areas and saw no network activity. It does not replace a disconnected, clean Windows installation. The first EXE lacked the preview pictures, because the packaging list named only scripts and styles; this check found it. On that computer the start page appears after about 0.1 seconds and an area opens 7 to 13 seconds after the choice, from a local server.
 
-Known weakness, not new in this version: one earlier run of the EXE check failed while the computer was heavily loaded. The two flights of that run were missing after the page was reopened. The store of the flights was empty, while the trainer results were saved. `src/ui/route-history.ts` gives the store three seconds to open and otherwise keeps flights only for the current session, which the logbook then says. This explains the observation, but the delay itself was not measured. The repeated run saved all flights.
+One run of the EXE check failed while the computer was heavily loaded, because two flights were missing after the page was reopened. Version 0.45.1 fixes the cause.
 
 ## Version 0.44.0 wind in the landing exercise
 

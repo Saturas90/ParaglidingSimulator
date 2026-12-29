@@ -102,16 +102,17 @@ try {
   await failedLoad(offline, url);
   await offline.close();
   // Corrupt only a copy of the test profile, with its own resource cache.
-  const isolated = await browser.newPage({
+  const profile = await browser.newContext({
     storageState: await context.storageState({ indexedDB: true }),
   });
+  const isolated = await profile.newPage();
   if (software) await isolated.addInitScript(halveResolution);
   monitor(isolated);
   await isolated.goto(url + "?area=monte-baldo");
   await savedProgress(isolated);
   await trainerStorage(isolated);
   await routeStorage(isolated);
-  await isolated.close();
+  await profile.close();
   await page.goto(url + "?area=test");
   await page.getByText("Valley Lab").waitFor();
   await page.getByRole("button", { name: "Start flight" }).click();

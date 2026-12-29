@@ -31,10 +31,32 @@ function stored(replacement) {
   });
 }
 
+// Another tab can hold the store for long, like the disk of a busy computer.
+function hold() {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open("paragliding-simulator:routes");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const attempts = open.result
+        .transaction("attempts", "readwrite")
+        .objectStore("attempts");
+      const spin = () => {
+        attempts.count().onsuccess = () => {
+          if (!window.released) spin();
+        };
+      };
+      spin();
+      open.result.close();
+      resolve();
+    };
+  });
+}
+
 export async function routeStorage(page) {
   const click = (action) =>
     page.locator('[data-action="' + action + '"]').click();
-  async function sessionFlight(expected) {
+  const rows = page.locator(".route-history tbody tr");
+  async function fly() {
     const requests = [];
     const track = (request) => requests.push(request);
     page.on("request", track);
@@ -49,12 +71,6 @@ export async function routeStorage(page) {
       });
       window.dispatchEvent(pause);
     });
-    await click("logbook");
-    await page
-      .locator(".route-history .temporary")
-      .waitFor({ timeout: limit(5000) });
-    assert.equal(await page.locator(".route-history tbody tr").count(), 1);
-    assert.deepEqual(await page.evaluate(stored), expected);
     page.off("request", track);
     for (const request of requests)
       await (await request.response())?.finished();
@@ -91,11 +107,20 @@ export async function routeStorage(page) {
   // An open task cannot have a triangle's entry time. Preserve the whole row.
   const malformed = [...recent, { ...flight, entry: 0.5 }];
   await page.evaluate(stored, malformed);
-  await sessionFlight(malformed);
+  await fly();
+  await click("logbook");
+  await page
+    .locator(".route-history .temporary")
+    .waitFor({ timeout: limit(5000) });
+  assert.equal(await rows.count(), 1);
+  assert.deepEqual(await page.evaluate(stored), malformed);
 
-  await page.evaluate(stored, recent);
+  // Reload first, the game goes on trying to store the flight.
   await page.reload();
+  await page.locator('[data-action="planner"]').waitFor();
+  await page.evaluate(stored, recent);
   // A successful put is not durable until the enclosing transaction commits.
+  // The flight of an aborted one is stored by the next attempt, once.
   const aborted = await page.evaluateHandle(() => {
     let injected = false;
     const put = IDBObjectStore.prototype.put;
@@ -112,6 +137,34 @@ export async function routeStorage(page) {
     };
     return () => injected;
   });
-  await sessionFlight(recent);
+  await fly();
+  await click("logbook");
+  await rows.nth(2).waitFor({ timeout: limit(10000) });
   assert(await aborted.evaluate((check) => check()));
+  assert.equal(await page.locator(".route-history .temporary").count(), 0);
+  const repeated = await page.evaluate(stored);
+  assert.equal(repeated.length, 3);
+  assert.deepEqual(repeated.slice(0, 2), recent);
+
+  // A flight that ends while the store is blocked is stored later by itself.
+  const other = await page.context().newPage();
+  await other.goto(new URL(page.url()).origin + new URL(page.url()).pathname);
+  await other.evaluate(hold);
+  await page.bringToFront();
+  await fly();
+  await click("logbook");
+  await page
+    .locator(".route-history .temporary")
+    .waitFor({ timeout: limit(8000) });
+  await other.evaluate(() => {
+    window.released = true;
+  });
+  let late;
+  for (let i = 0; i < 60 && late?.length !== 4; i++) {
+    await page.waitForTimeout(500);
+    late = await page.evaluate(stored);
+  }
+  assert.equal(late.length, 4);
+  assert.deepEqual(late.slice(0, 3), repeated);
+  await other.close();
 }

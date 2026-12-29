@@ -85,6 +85,7 @@ export class Planner {
   private readonly map;
   private readonly hours;
   readonly history;
+  private readonly histories: RouteHistory[] = [];
   private readonly world;
   constructor({ world, state }: Flight) {
     this.world = world;
@@ -96,16 +97,20 @@ export class Planner {
     };
     this.map = new RouteMap(world);
     this.hours = startHours(world);
-    this.history = perWing(
-      (wing) =>
-        new RouteHistory(world, [
-          state.area,
-          state.model,
-          state.profile,
-          routeVersion,
-          "wing-" + wing,
-        ]),
-    );
+    this.history = perWing((wing) => {
+      const history = new RouteHistory(world, [
+        state.area,
+        state.model,
+        state.profile,
+        routeVersion,
+        "wing-" + wing,
+      ]);
+      this.histories.push(history);
+      return history;
+    });
+  }
+  async flush() {
+    await Promise.all(this.histories.map((history) => history.flush()));
   }
   get plan() {
     return this.drafts[this.kind];

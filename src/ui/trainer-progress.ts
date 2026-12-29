@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { centering, type Level } from "../sim/centering";
 import type { Trial } from "./centering";
+import { LocalStore } from "./local-store";
 
 const limit = 10;
 const core = z.number().min(0).max(centering.seconds).multipleOf(0.5);
@@ -80,110 +81,44 @@ const series = summary.refine((s) => {
 const history = z.strictObject({ guided: series, plain: series });
 type History = z.infer<typeof history>;
 
-const store = "levels";
-const waitMs = 3000;
-function openDatabase() {
-  return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open("paragliding-simulator:trainer", 1);
-    // An open queued behind another tab's upgrade can stall without a blocked event.
-    const timer = setTimeout(fail, waitMs);
-    function fail() {
-      clearTimeout(timer);
-      request.onupgradeneeded = () => request.transaction?.abort();
-      request.onsuccess = () => request.result.close();
-      reject();
-    }
-    request.onerror = request.onblocked = fail;
-    request.onupgradeneeded = () => request.result.createObjectStore(store);
-    request.onsuccess = () => {
-      clearTimeout(timer);
-      resolve(request.result);
-    };
-  });
-}
-
-async function persisted(key: string[], attempt?: Attempt) {
-  const db = await openDatabase();
-  try {
-    // Keep the entire read-modify-write inside one transaction across tabs.
-    return await new Promise<History>((resolve, reject) => {
-      const tx = db.transaction(store, attempt ? "readwrite" : "readonly");
-      const levels = tx.objectStore(store);
-      const read = levels.getAll(key, 1);
-      // Another writer may hold the store. Cancel before issuing any write.
-      const timer = setTimeout(() => {
-        read.onsuccess = null;
-        reject();
-        if (read.readyState === "pending") tx.abort();
-      }, waitMs);
-      let data: History;
-      tx.onabort = () => {
-        clearTimeout(timer);
-        reject();
-      };
-      tx.oncomplete = () => resolve(data);
-      read.onsuccess = () => {
-        clearTimeout(timer);
-        try {
-          data = read.result.length
-            ? history.parse(read.result[0])
-            : { guided: empty(), plain: empty() };
-          if (attempt) {
-            append(data[attempt.mode], attempt.score);
-            levels.put(history.parse(data), key);
-          }
-        } catch {
-          // Leave malformed or incompatible records intact.
-          tx.abort();
-        }
-      };
-    });
-  } finally {
-    db.close();
-  }
-}
-
 export class TrainerProgress {
   private readonly scope: string[];
-  private readonly session = new Map<Level, History>();
-  private readonly temporary = new Set<Level>();
-  private pending = Promise.resolve();
+  private readonly levels = new Map<Level, LocalStore<History, Attempt>>();
 
   constructor(scope: readonly string[]) {
     this.scope = [...scope];
   }
 
-  record(level: Level, mode: Trial, sample: Sample): Promise<void> {
+  private level(level: Level) {
+    let log = this.levels.get(level);
+    if (!log) {
+      log = new LocalStore(
+        {
+          database: "paragliding-simulator:trainer",
+          store: "levels",
+          empty: () => ({ guided: empty(), plain: empty() }),
+          parse: (value) => history.parse(value),
+          add: (data, { mode, score }) => append(data[mode], score),
+        },
+        [...this.scope, level],
+      );
+      this.levels.set(level, log);
+    }
+    return log;
+  }
+
+  async record(level: Level, mode: Trial, sample: Sample) {
     const score = incoming.safeParse(sample);
     if (score.success && (mode === "guided" || mode === "plain"))
-      this.enqueue(level, { mode, score: score.data });
-    return this.pending;
+      await this.level(level).record({ mode, score: score.data });
   }
 
-  read(level: Level) {
-    return this.enqueue(level);
+  async read(level: Level) {
+    const { data, temporary } = await this.level(level).read();
+    return { ...data, temporary };
   }
 
-  private enqueue(level: Level, attempt?: Attempt) {
-    const result = this.pending.then(async () => {
-      const session = this.session.get(level) ?? {
-        guided: empty(),
-        plain: empty(),
-      };
-      if (attempt) append(session[attempt.mode], attempt.score);
-      this.session.set(level, session);
-      if (!this.temporary.has(level)) {
-        try {
-          const saved = await persisted([...this.scope, level], attempt);
-          return { ...saved, temporary: false };
-        } catch {
-          // Stay session-only for this level. Never write a stale copy back later.
-          this.temporary.add(level);
-        }
-      }
-      return { ...structuredClone(session), temporary: true };
-    });
-    this.pending = result.then(() => {});
-    return result;
+  async flush() {
+    await Promise.all([...this.levels.values()].map((log) => log.flush()));
   }
 }
