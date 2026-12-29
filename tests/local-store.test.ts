@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { LocalStore, stores } from "../src/ui/local-store";
+import { LocalStore, runningTime, stores } from "../src/ui/local-store";
 
 // The few parts of IndexedDB that the game uses, with delays and failures.
 // The browser exercise repeats the important cases with the real one.
@@ -155,6 +155,18 @@ it("waits before the page goes away while the store is only slow", async () => {
   await vi.advanceTimersByTimeAsync(300);
   expect(left).toBe(true);
   expect(saved(disk)).toEqual([1]);
+});
+
+it("does not count the time in which the page stands still", async () => {
+  vi.useRealTimers();
+  let over = false;
+  const waiting = runningTime(1000).then(() => (over = true));
+  const start = performance.now();
+  while (performance.now() - start < 1200);
+  // The timers that are due by now have had their turn.
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(over).toBe(false);
+  await waiting;
 });
 
 it("does not hold the page back when there is no store at all", async () => {

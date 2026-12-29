@@ -10,6 +10,12 @@ The following historical evidence is for version 0.1.0 from 2026-12-22 and is no
 
 For reproduction use the README commands and `npm run test:browser`, `node tools/windows.mjs`, `npm run bench`, `python tools/test_import.py` and `python tools/test_import_buildings.py`. CONTRIBUTING lists importer dependencies and commands. The development dependency audit reports 5 high and 5 moderate findings in the electron-builder dependency tree even after compatible `npm audit fix`; resolution remains open.
 
+## Version 0.45.2 leaving on a slow computer
+
+On GitHub the browser exercise of 0.45.1 reached its limit of 30 minutes. The runner needed 24 minutes for a first part that had taken 19 minutes with 0.45.0. The exercise now has 45 minutes and prints when each part starts.
+
+A repetition of the last parts without a graphics card and with four processor cores passed once. In two further runs a flight was missing after the back button. One heavy picture had held the page for 7.6 seconds, and the limit of eight seconds for leaving was then nearly used up before the database could answer. Leaving now draws no further picture, and only time in which the page runs counts. Three runs then stored the flight 3.3, 3.4 and 7.3 seconds after the back button. Because of the third one the limit is now fifteen seconds. `tests/local-store.test.ts` covers the counting.
+
 ## Version 0.45.1 reliable logbook
 
 Until 0.45.0 a single answer of the browser's database that took longer than three seconds limited the logbook or a trainer level to the session. Every later result was then lost on reload, even when the database answered again. A second tab that held the database for six seconds reproduced this: of two flights, one flown during and one after the hold, none was left after a reload. This was the case both for a slow opening and for a blocked store.

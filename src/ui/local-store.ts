@@ -12,6 +12,17 @@ const waitMs = 3000;
 const retryMs = [2000, 4000, 8000, 15000];
 const tooSlow = Error("The database takes too long to answer");
 
+/**
+ * Waits for time in which the page runs. A heavy picture can hold a slow
+ * computer for many seconds, and no answer of the database arrives meanwhile.
+ * Such a stop uses up one step only.
+ */
+export async function runningTime(ms: number) {
+  const step = 500;
+  for (let left = ms; left > 0; left -= step)
+    await new Promise((resolve) => setTimeout(resolve, Math.min(step, left)));
+}
+
 /** Tells the open page that results have been stored after all. */
 export const stores = new EventTarget();
 

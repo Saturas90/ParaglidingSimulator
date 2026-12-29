@@ -16,7 +16,7 @@ import { calm } from "./sim/air";
 import { isWing, wings, type Wing } from "./sim/canopy";
 import { hz } from "./sim/input";
 import { desktop, leaveArea } from "./ui/address";
-import { stores } from "./ui/local-store";
+import { runningTime, stores } from "./ui/local-store";
 import { graphicsOptions } from "./ui/graphics";
 import { Gamepads } from "./ui/gamepad";
 import { loadScenery } from "./view/scenery";
@@ -848,9 +848,8 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
       // Nothing is left to press, and a screen reader has to find the text.
       layer.inert = false;
     }, 400);
-    const patience = new Promise((resolve) => setTimeout(resolve, 8000));
     const stored = Promise.all([planner?.flush(), training.flush()]);
-    await Promise.race([stored, patience]);
+    await Promise.race([stored, runningTime(15000)]);
     clearTimeout(note);
   }
   let lost = false;
@@ -1235,6 +1234,8 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
   let ready = false;
   let drawn = 0;
   function animate(now: number) {
+    // Another picture would only delay the results that are being stored.
+    if (leaving) return;
     if (!ready) {
       last = now;
       if (mode === "active") keyboard.wait(now);
