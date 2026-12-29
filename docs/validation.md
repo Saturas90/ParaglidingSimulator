@@ -14,7 +14,11 @@ For reproduction use the README commands and `npm run test:browser`, `node tools
 
 On GitHub the browser exercise of 0.45.1 reached its limit of 30 minutes. The runner needed 24 minutes for a first part that had taken 19 minutes with 0.45.0. The exercise now has 45 minutes and prints when each part starts.
 
-A repetition of the last parts without a graphics card and with four processor cores passed once. In two further runs a flight was missing after the back button. One heavy picture had held the page for 7.6 seconds, and the limit of eight seconds for leaving was then nearly used up before the database could answer. Leaving now draws no further picture, and only time in which the page runs counts. Three runs then stored the flight 3.3, 3.4 and 7.3 seconds after the back button. Because of the third one the limit is now fifteen seconds. `tests/local-store.test.ts` covers the counting.
+A repetition of the last parts without a graphics card and with four processor cores passed once. In two further runs a flight was missing after the back button. One heavy picture had held the page for 7.6 seconds, and the limit of eight seconds for leaving was then nearly used up before the database could answer. Leaving now draws no further picture, and only time in which the page runs counts. Three runs, still with the limit of eight seconds, then stored the flight 3.3, 3.4 and 7.3 seconds after the back button. Because of the third one the limit is now fifteen seconds. The runs without a graphics card were not repeated with it. `tests/local-store.test.ts` covers the counting.
+
+On 2026-12-29 typecheck, lint, all 520 Vitest tests, `npm run areas`, `npm run bench`, the web build and `npm run test:browser` passed on the owner's Windows 11 computer. The EXE was built from a clean copy of the commit with its own `npm ci`. `node tools/windows.mjs` exercised it offline in all four areas and saw no network activity.
+
+Limits: a database that takes more than about six seconds for each reading can still lose the flight when an area is left, and closing the window while it does not answer loses what waits. Turning a phone during the wait leaves the background empty until the area is left. No real phone was used.
 
 ## Version 0.45.1 reliable logbook
 
@@ -28,7 +32,7 @@ A lost graphics context during a rated flight was tried once in a browser with t
 
 On 2026-12-29 typecheck, lint, all 519 Vitest tests, `npm run areas`, `npm run bench`, the web build and `npm run test:browser` passed on the owner's Windows 11 computer. The EXE was built from a clean copy of the commit with its own `npm ci`. `node tools/windows.mjs` exercised it offline in all four areas and saw no network activity.
 
-Limits: closing the window or reloading the page while the database does not answer still loses the results that wait. Leaving an area gives up after eight seconds. The planner and result pages do not remove their note about missing storage by themselves. No real phone was used.
+Limits: closing the window or reloading the page while the database does not answer still loses the results that wait. In 0.45.1 leaving an area gives up after eight seconds. The planner and result pages do not remove their note about missing storage by themselves. No real phone was used.
 
 ## Version 0.45.0 Bassano, Nebelhorn and the choice of area
 

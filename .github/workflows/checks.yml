@@ -73,7 +73,7 @@ jobs:
       - run: sudo apt-get install -y --no-install-recommends libegl1 libegl-mesa0 libgl1-mesa-dri
       - run: npm run build
       # Shorter than the job, so that a stuck test still uploads its pictures.
-      # A slow runner needs about 35 minutes.
+      # A slow runner did not finish in 30 minutes, the estimate for it is 35.
       - run: npm run test:browser
         timeout-minutes: 45
       - if: failure()
