@@ -471,7 +471,7 @@ button.primary:hover {
 /* Four names side by side have to fit on the narrowest phone. */
 .wings button {
   padding-inline: 2px;
-  font-size: clamp(12px, 4vw, 14px);
+  font-size: clamp(12px, 3.75vw, 14px);
   white-space: nowrap;
 }
 .presets button {
