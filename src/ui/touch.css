@@ -279,3 +279,26 @@
     grid-column: 1 / -1;
   }
 }
+/* The smallest phones need the space of the margins and the symbols. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 700px) {
+  .touch .home {
+    padding-inline: 14px;
+  }
+  .touch .home .selection {
+    grid-template-columns: 264px minmax(0, 1fr);
+    column-gap: 14px;
+  }
+  .touch .home .actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .touch .home .actions button {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  .touch .home .actions button span {
+    display: none;
+  }
+  .touch .home .wings button {
+    font-size: 12px;
+  }
+}
