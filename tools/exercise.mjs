@@ -153,7 +153,7 @@ export async function backDuringFlight(page, area, name) {
       IDBFactory.prototype.open = open;
       const request = open.apply(this, args);
       let done;
-      request.addEventListener("success", () => setTimeout(() => done(), 4000));
+      request.addEventListener("success", () => setTimeout(() => done(), 3200));
       Object.defineProperty(request, "onsuccess", {
         set(fn) {
           done = fn;

@@ -845,14 +845,17 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
       layer.className = "layer overlay";
       layer.innerHTML = '<div class="panel"><p role="status"></p></div>';
       layer.querySelector("p")!.textContent = t.chooser.saving;
+      // Nothing is left to press, and a screen reader has to find the text.
+      layer.inert = false;
     }, 400);
     const patience = new Promise((resolve) => setTimeout(resolve, 8000));
     const stored = Promise.all([planner?.flush(), training.flush()]);
     await Promise.race([stored, patience]);
     clearTimeout(note);
   }
+  let lost = false;
   stores.addEventListener("saved", () => {
-    if (mode === "logbook" || mode === "progress") render();
+    if (!lost && (mode === "logbook" || mode === "progress")) render();
   });
   function finish() {
     if (mode === "result") return;
@@ -1214,11 +1217,13 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
   canvas.addEventListener("webglcontextlost", () => {
     blur();
     keep();
+    lost = true;
     // Its points are saved, no key may continue the flight.
     if (run?.result) mode = "result";
-    if (!mobile) return fatal(t.unsupported);
-    const { lost, reload } = touchLabels(language === de);
-    fatal(lost);
+    // The desktop shell does not let the page reload itself.
+    if (!mobile || desktop) return fatal(t.unsupported);
+    const { lost: message, reload } = touchLabels(language === de);
+    fatal(message);
     const again = document.createElement("button");
     again.className = "primary";
     again.textContent = reload;
