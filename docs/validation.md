@@ -12,7 +12,9 @@ For reproduction use the README commands and `npm run test:browser`, `node tools
 
 ## Version 0.45.3 names of the wings
 
-The owner asked for the names "A-Schirm" to "D-Schirm" instead of "Lago A" to "Lago D". The English texts say "A wing" to "D wing". Earlier sections below keep the old names. The flight model keeps its internal name, because stored states are compared with it. Flight physics, stored results and the choice of the wing are unchanged. In a browser window of 320 to 1360 pixels the four names stand in one line on their buttons.
+The owner asked for the names "A-Schirm" to "D-Schirm" instead of "Lago A" to "Lago D". The English texts say "A wing" to "D wing". Earlier sections below keep the old names. The flight model keeps its internal name, because stored states are compared with it. Flight physics, stored results and the choice of the wing are unchanged. In browser windows 320, 360, 740 and 1360 pixels wide the four names stand in one line on their buttons, also with Arial as a wider font. No real phone was used.
+
+On 2026-12-29 all 520 Vitest tests and `npm run test:browser` passed on the owner's Windows 11 computer. Afterwards only the font size of these buttons on narrow screens and one sentence of the README changed. Typecheck, lint and the web build passed with the final state. The EXE was built from a clean copy of it with its own `npm ci`, and `node tools/windows.mjs` exercised it offline in all four areas without network activity. `npm run areas` and `npm run bench` were not repeated, as neither area data nor the simulation changed.
 
 ## Version 0.45.2 leaving on a slow computer
 
