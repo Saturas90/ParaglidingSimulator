@@ -387,10 +387,10 @@ function play({ terrain: w, ...layers }: Awaited<ReturnType<typeof load>>) {
         '</span></div><div class="choices wings" role="group" aria-label="' +
         t.wings.title +
         '">' +
-        Object.keys(wings)
+        (Object.keys(wings) as Wing[])
           .map(
             (id) =>
-              `<button data-wing="${id}" aria-pressed="${id === wing}">Lago ${id}</button>`,
+              `<button data-wing="${id}" aria-pressed="${id === wing}">${t.wings.names[id]}</button>`,
           )
           .join("") +
         '</div><p class="wing-note">' +

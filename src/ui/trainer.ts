@@ -177,7 +177,7 @@ export class Trainer {
     const pick = page === "training" || page === "progress";
     const tabs = `<div class="difficulty" role="group" aria-label="${t.level}">${difficulties.map((d) => `<button data-level="${d}" aria-pressed="${d === level}">${t[d]}</button>`).join("")}</div>`;
     const heading = page === "training" ? language.airStart : t.title;
-    panel.innerHTML = `<div class="kicker">${heading} · Lago ${wing} · ${t[level]} · ${centering.seconds} s</div>
+    panel.innerHTML = `<div class="kicker">${heading} · ${language.wings.names[wing]} · ${t[level]} · ${centering.seconds} s</div>
       <div class="xc-heading"><h2>${titles[page]}</h2>${page === "training" && hasCourse ? btn("course", language.xc.open + " ↗") : ""}</div>${pick ? tabs : ""}
       ${
         page === "training"

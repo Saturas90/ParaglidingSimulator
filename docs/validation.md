@@ -10,6 +10,10 @@ The following historical evidence is for version 0.1.0 from 2026-12-22 and is no
 
 For reproduction use the README commands and `npm run test:browser`, `node tools/windows.mjs`, `npm run bench`, `python tools/test_import.py` and `python tools/test_import_buildings.py`. CONTRIBUTING lists importer dependencies and commands. The development dependency audit reports 5 high and 5 moderate findings in the electron-builder dependency tree even after compatible `npm audit fix`; resolution remains open.
 
+## Version 0.45.3 names of the wings
+
+The owner asked for the names "A-Schirm" to "D-Schirm" instead of "Lago A" to "Lago D". The English texts say "A wing" to "D wing". Earlier sections below keep the old names. The flight model keeps its internal name, because stored states are compared with it. Flight physics, stored results and the choice of the wing are unchanged. In a browser window of 320 to 1360 pixels the four names stand in one line on their buttons.
+
 ## Version 0.45.2 leaving on a slow computer
 
 On GitHub the browser exercise of 0.45.1 reached its limit of 30 minutes. The runner needed 24 minutes for a first part that had taken 19 minutes with 0.45.0. The exercise now has 45 minutes and prints when each part starts.

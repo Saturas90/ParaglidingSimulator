@@ -341,7 +341,7 @@
   "fine": "Fine control",
   "stall": "Stall",
   "parachutal": "Parachutal stall",
-  "parachutalHelp": "Try a parachutal stall in the game with the Lago B at 1× with plenty of height. Use Shift + Space to pull both brakes to about 85%, release the keys and wait a few seconds. The display shows horizontal speed and sink relative to the air. S releases both brakes. Pulling deeper can lead to a full stall.",
+  "parachutalHelp": "Try a parachutal stall in the game with the B wing at 1× with plenty of height. Use Shift + Space to pull both brakes to about 85%, release the keys and wait a few seconds. The display shows horizontal speed and sink relative to the air. S releases both brakes. Pulling deeper can lead to a full stall.",
   "front": "Frontal collapse",
   "rolling": "Roll",
   "pitching": "Pitch",
@@ -354,13 +354,19 @@
   "wing": "Wing",
   "wings": {
     "title": "Wing class",
+    "names": {
+      "A": "A wing",
+      "B": "B wing",
+      "C": "C wing",
+      "D": "D wing"
+    },
     "A": "Easy: hold A or D to pull a brake, release the key to open it. Forgiving, the brakes alone cannot stall it.",
     "B": "A brake stays where you release the key. Open it with 1, 3 or S. Full brake travel.",
     "C": "Controls as on B, swings more. Stalls from about 87% brake travel.",
     "D": "Controls as on B, very lively. Stalls from about 75% brake travel."
   },
-  "rotations": "Try these with the Lago B at 1×, high above the ground. Steep spiral: hold E, pull D to about 60% and keep it there for one or two turns. About 80% with the outside brake open sinks at more than 16 m/s, 70% inside with 15% outside at about 10 to 12 m/s. With about 30% outside brake (A) you sink less but stay in the spiral, with about 60% it runs out. To leave it, let go of E and ease D off slowly with Shift+3 over about one turn. Let go too quickly from a deep spiral, the wing climbs, and with some outside brake it then surges well ahead. Classes C and D stay in the spiral after the release, so add about 20% outside brake. SAT: from that spiral, pull D through to 100% after four to six seconds. Spin: pull D straight to 100% from level flight. Mirror with A and Q. In a SAT the HUD shows pilot and wing airspeed along the heading.",
-  "swings": "Pitch: pull Space as the wing swings back through the vertical and open with S when it is furthest behind. It builds up over several swings, and much further if you already pull when the wing is furthest ahead. To stop it, pull Space firmly for about 0.3 s as the wing surges ahead over you, then open with S. Holding it longer pulls the wing back again. Roll: alternate A + 3 + Q with D + 1 + E as soon as the wing swings back. Press the brake only briefly each time, about 0.6 s on the Lago B, 0.5 s on the C and 0.4 s on the D, and keep 1 or 3 and Q or E held until the next change. Holding it to the stop spins the wing. In large wingovers hold about 25 to 35% brake on the upper side or it folds. Positive angles mean the wing is to the right or ahead, negative angles mean left or behind.",
+  "rotations": "Try these with the B wing at 1×, high above the ground. Steep spiral: hold E, pull D to about 60% and keep it there for one or two turns. About 80% with the outside brake open sinks at more than 16 m/s, 70% inside with 15% outside at about 10 to 12 m/s. With about 30% outside brake (A) you sink less but stay in the spiral, with about 60% it runs out. To leave it, let go of E and ease D off slowly with Shift+3 over about one turn. Let go too quickly from a deep spiral, the wing climbs, and with some outside brake it then surges well ahead. Classes C and D stay in the spiral after the release, so add about 20% outside brake. SAT: from that spiral, pull D through to 100% after four to six seconds. Spin: pull D straight to 100% from level flight. Mirror with A and Q. In a SAT the HUD shows pilot and wing airspeed along the heading.",
+  "swings": "Pitch: pull Space as the wing swings back through the vertical and open with S when it is furthest behind. It builds up over several swings, and much further if you already pull when the wing is furthest ahead. To stop it, pull Space firmly for about 0.3 s as the wing surges ahead over you, then open with S. Holding it longer pulls the wing back again. Roll: alternate A + 3 + Q with D + 1 + E as soon as the wing swings back. Press the brake only briefly each time, about 0.6 s on the B wing, 0.5 s on the C wing and 0.4 s on the D wing, and keep 1 or 3 and Q or E held until the next change. Holding it to the stop spins the wing. In large wingovers hold about 25 to 35% brake on the upper side or it folds. Positive angles mean the wing is to the right or ahead, negative angles mean left or behind.",
   "lean": "Shift weight left / right",
   "collapse": "Collapse left / right",
   "disturbance": "Collapse",
@@ -414,7 +420,7 @@
   "practice": "Short final",
   "more": "Menu",
   "elevation": "Launch altitude",
-  "digital": "Release keys to hold each brake setting; on the Lago A the brake opens instead. Shift gives finer control. Orange shows input, white shows wing response. Holding both brakes fully down can stall the Lago B, C and D. Pausing or losing focus clears inputs.",
+  "digital": "Release keys to hold each brake setting; on the A wing the brake opens instead. Shift gives finer control. Orange shows input, white shows wing response. Holding both brakes fully down can stall the B, C and D wings. Pausing or losing focus clears inputs.",
   "speedHint": "For long flights, T cycles through 1×, 4×, 16× and 64×.",
   "chooser": {
     "title": "Where do you want to fly?",

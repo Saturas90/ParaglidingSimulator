@@ -170,7 +170,7 @@ export class Planner {
         : full
           ? t.full
           : t.mapTip;
-    panel.innerHTML = `<div class="plan-top"><div><div class="kicker">${this.areaName} · Lago ${wing} · ${lang.airStart}</div><h2>${t.title}</h2></div>${button("logbook", t.logbook + " ↗")}</div>
+    panel.innerHTML = `<div class="plan-top"><div><div class="kicker">${this.areaName} · ${lang.wings.names[wing]} · ${lang.airStart}</div><h2>${t.title}</h2></div>${button("logbook", t.logbook + " ↗")}</div>
     <div class="planner-grid"><div class="plan-left">
     <div class="map-box"><canvas aria-label="${t.map}" width="960" height="640"></canvas><div class="map-tools">
       <button data-tool="out" aria-label="${t.zoomOut}">−</button><button data-tool="in" aria-label="${t.zoomIn}">+</button>${controls("fit", t.fit)}</div></div>
@@ -269,7 +269,7 @@ export class Planner {
   }
   async log(panel: HTMLElement, lang: Labels, wing: Wing, load: () => void) {
     const t = lang.route;
-    panel.innerHTML = `<div class="kicker">${this.areaName} · Lago ${wing}</div><h2>${t.logbook}</h2><p>${lang.training.loading}</p>`;
+    panel.innerHTML = `<div class="kicker">${this.areaName} · ${lang.wings.names[wing]}</div><h2>${t.logbook}</h2><p>${lang.training.loading}</p>`;
     const { recent, temporary } = await this.history(wing).read();
     if (!panel.isConnected) return;
     let kind: Plan["kind"] | "all" = "all";
@@ -280,7 +280,7 @@ export class Planner {
       const points = rows.map((r) => r.score?.points ?? 0);
       const wins = rows.filter((r) => r.outcome === "success");
       const tasks = rows.filter((r) => r.plan.kind !== "free");
-      panel.innerHTML = `<div class="kicker">${this.areaName} · Lago ${wing}</div><div class="plan-top"><h2>${t.logbook}</h2>${button("planner", t.planner)}</div>
+      panel.innerHTML = `<div class="kicker">${this.areaName} · ${lang.wings.names[wing]}</div><div class="plan-top"><h2>${t.logbook}</h2>${button("planner", t.planner)}</div>
       <div class="plan-tabs">${(["all", ...kinds] as const).map((k) => `<button data-filter="${k}" aria-pressed="${kind === k}">${t[k]}</button>`).join("")}</div>
       <p>${t.recent}</p>
       <div class="conditions">${meter(t.totalPoints, decimal(sum(points), 2))}${meter(t.bestFlight, decimal(Math.max(0, ...points), 2))}${meter(t.total, km(sum(rows.map((r) => this.credited(r)))))}${meter(t.rate, wins.length + " / " + tasks.length)}</div>
@@ -329,7 +329,7 @@ export class Planner {
         ? lang[landing(hit, this.world.area.task.polygon).result]
         : lang.xc[r.outcome];
     panel.dataset.result = r.outcome;
-    panel.innerHTML = `<div class="kicker">Lago ${wing} · ${t[r.plan.kind]} · ${t[r.plan.weather]}${isScored(r.plan) ? " · " + clock(r.plan.hour, lang.clock) : ""}</div><h2>${title}</h2>
+    panel.innerHTML = `<div class="kicker">${lang.wings.names[wing]} · ${t[r.plan.kind]} · ${t[r.plan.weather]}${isScored(r.plan) ? " · " + clock(r.plan.hour, lang.clock) : ""}</div><h2>${title}</h2>
     ${
       isScored(r.plan)
         ? `<div class="conditions">${meter(t.score, decimal(score?.points ?? 0, 2))}${meter(score ? t.kinds[score.kind] : t.scoring, km(score?.metres ?? 0))}${meter(t.time, duration(r.elapsed))}</div>

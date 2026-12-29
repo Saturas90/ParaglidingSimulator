@@ -341,7 +341,7 @@
   "fine": "Fein dosieren",
   "stall": "Strömungsabriss",
   "parachutal": "Sackflug",
-  "parachutalHelp": "Sackflug im Spiel mit dem Lago B bei 1× und viel Höhe ausprobieren. Mit Umschalt + Leertaste beide Bremsen auf etwa 85 % ziehen, die Tasten loslassen und einige Sekunden warten. Die Anzeige zeigt Fahrt und Sinken relativ zur Luft. S öffnet beide Bremsen. Weiteres Durchziehen kann zum Fullstall führen.",
+  "parachutalHelp": "Sackflug im Spiel mit dem B-Schirm bei 1× und viel Höhe ausprobieren. Mit Umschalt + Leertaste beide Bremsen auf etwa 85 % ziehen, die Tasten loslassen und einige Sekunden warten. Die Anzeige zeigt Fahrt und Sinken relativ zur Luft. S öffnet beide Bremsen. Weiteres Durchziehen kann zum Fullstall führen.",
   "front": "Frontklapper",
   "rolling": "Rollen",
   "pitching": "Nicken",
@@ -354,13 +354,19 @@
   "wing": "Kappe",
   "wings": {
     "title": "Schirmklasse",
+    "names": {
+      "A": "A-Schirm",
+      "B": "B-Schirm",
+      "C": "C-Schirm",
+      "D": "D-Schirm"
+    },
     "A": "Einfach: A oder D halten zieht die Bremse, Loslassen öffnet sie. Gutmütig, reißt mit den Bremsen nicht ab.",
     "B": "Die Bremse bleibt beim Loslassen stehen, 1, 3 und S öffnen sie. Voller Bremsweg.",
     "C": "Steuerung wie B, schaukelt stärker. Strömungsabriss ab etwa 87 % Bremsweg.",
     "D": "Steuerung wie B, sehr lebendig. Strömungsabriss ab etwa 75 % Bremsweg."
   },
-  "rotations": "Mit dem Lago B bei 1× mit viel Höhe über Grund ausprobieren. Steilspirale: E halten, D auf etwa 60 % ziehen und ein bis zwei Umdrehungen stehen lassen. Bei etwa 80 % und offener Außenbremse sinkst du mit mehr als 16 m/s, mit 70 % innen und 15 % außen mit rund 10 bis 12 m/s. Mit rund 30 % Außenbremse (A) sinkst du weniger, bleibst aber in der Spirale, mit etwa 60 % läuft sie aus. Zum Ausleiten E loslassen und D mit Umschalt+3 über rund eine Umdrehung langsam lösen. Löst du aus einer tiefen Spirale zu schnell, steigt der Schirm, und mit etwas Außenbremse schießt er danach deutlich vor. C und D bleiben nach dem Lösen in der Spirale, dann etwa 20 % Außenbremse dazunehmen. SAT: aus dieser Spirale nach vier bis sechs Sekunden D auf 100 % durchziehen. Trudeln: D aus dem Geradeausflug direkt auf 100 % ziehen. Nach links mit A und Q spiegeln. In der SAT-Anzeige bedeutet + vorwärts und − rückwärts relativ zur Luft.",
-  "swings": "Nicken: Leertaste ziehen, wenn der Schirm nach hinten durch die Senkrechte schwingt, und mit S öffnen, wenn er am weitesten hinten ist. Es baut sich über mehrere Schwünge auf, deutlich stärker, wenn du schon am vordersten Punkt ziehst. Zum Stoppen die Leertaste etwa 0,3 s kräftig ziehen, wenn der Schirm über dir nach vorne schießt, dann mit S öffnen. Längeres Ziehen holt ihn wieder nach hinten. Rollen: zwischen A + 3 + Q und D + 1 + E wechseln, sobald der Schirm zurückschwingt. Die Bremse jeweils nur kurz ziehen, beim Lago B etwa 0,6 s, beim C 0,5 s und beim D 0,4 s, 1 oder 3 und Q oder E bis zum nächsten Wechsel gehalten lassen. Bis zum Anschlag gehalten trudelt der Schirm. In großen Wingovern auf der oberen Seite etwa 25 bis 35 % Bremse halten, sonst klappt sie ein. Positive Winkel bedeuten Kappe rechts oder vorne, negative links oder hinten.",
+  "rotations": "Mit dem B-Schirm bei 1× mit viel Höhe über Grund ausprobieren. Steilspirale: E halten, D auf etwa 60 % ziehen und ein bis zwei Umdrehungen stehen lassen. Bei etwa 80 % und offener Außenbremse sinkst du mit mehr als 16 m/s, mit 70 % innen und 15 % außen mit rund 10 bis 12 m/s. Mit rund 30 % Außenbremse (A) sinkst du weniger, bleibst aber in der Spirale, mit etwa 60 % läuft sie aus. Zum Ausleiten E loslassen und D mit Umschalt+3 über rund eine Umdrehung langsam lösen. Löst du aus einer tiefen Spirale zu schnell, steigt der Schirm, und mit etwas Außenbremse schießt er danach deutlich vor. C und D bleiben nach dem Lösen in der Spirale, dann etwa 20 % Außenbremse dazunehmen. SAT: aus dieser Spirale nach vier bis sechs Sekunden D auf 100 % durchziehen. Trudeln: D aus dem Geradeausflug direkt auf 100 % ziehen. Nach links mit A und Q spiegeln. In der SAT-Anzeige bedeutet + vorwärts und − rückwärts relativ zur Luft.",
+  "swings": "Nicken: Leertaste ziehen, wenn der Schirm nach hinten durch die Senkrechte schwingt, und mit S öffnen, wenn er am weitesten hinten ist. Es baut sich über mehrere Schwünge auf, deutlich stärker, wenn du schon am vordersten Punkt ziehst. Zum Stoppen die Leertaste etwa 0,3 s kräftig ziehen, wenn der Schirm über dir nach vorne schießt, dann mit S öffnen. Längeres Ziehen holt ihn wieder nach hinten. Rollen: zwischen A + 3 + Q und D + 1 + E wechseln, sobald der Schirm zurückschwingt. Die Bremse jeweils nur kurz ziehen, beim B-Schirm etwa 0,6 s, beim C-Schirm 0,5 s und beim D-Schirm 0,4 s, 1 oder 3 und Q oder E bis zum nächsten Wechsel gehalten lassen. Bis zum Anschlag gehalten trudelt der Schirm. In großen Wingovern auf der oberen Seite etwa 25 bis 35 % Bremse halten, sonst klappt sie ein. Positive Winkel bedeuten Kappe rechts oder vorne, negative links oder hinten.",
   "lean": "Gewicht links / rechts",
   "collapse": "Klapper links / rechts",
   "disturbance": "Klapper",
@@ -414,7 +420,7 @@
   "practice": "Kurzer Endanflug",
   "more": "Menü",
   "elevation": "Starthöhe",
-  "digital": "Taste loslassen hält den Bremswert, beim Lago A öffnet die Bremse stattdessen. Umschalt dosiert feiner. Orange zeigt den Bremszug, Weiß die Reaktion der Kappe. Vollzug auf beiden Seiten kann beim Lago B, C und D zum Strömungsabriss führen. Pause oder Fokusverlust setzt die Eingaben zurück.",
+  "digital": "Taste loslassen hält den Bremswert, beim A-Schirm öffnet die Bremse stattdessen. Umschalt dosiert feiner. Orange zeigt den Bremszug, Weiß die Reaktion der Kappe. Vollzug auf beiden Seiten kann beim B-, C- und D-Schirm zum Strömungsabriss führen. Pause oder Fokusverlust setzt die Eingaben zurück.",
   "speedHint": "Für den langen Flug schaltet T zwischen 1×, 4×, 16× und 64× um.",
   "chooser": {
     "title": "Wo möchtest du fliegen?",
