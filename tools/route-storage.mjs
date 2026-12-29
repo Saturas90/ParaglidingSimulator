@@ -160,7 +160,7 @@ export async function routeStorage(page) {
     window.released = true;
   });
   let late;
-  for (let i = 0; i < 60 && late?.length !== 4; i++) {
+  for (let i = 0; i < limit(60) && late?.length !== 4; i++) {
     await page.waitForTimeout(500);
     late = await page.evaluate(stored);
   }

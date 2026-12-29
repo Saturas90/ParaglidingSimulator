@@ -26,6 +26,10 @@ const browser = await chromium.launch({
   channel: "chromium",
   args: software ? ["--use-angle=gl-egl", "--ignore-gpu-blocklist"] : [],
 });
+// Shows in the log of a stopped run how far it came and what took how long.
+const started = Date.now();
+const step = (label) =>
+  console.log(`${((Date.now() - started) / 60000).toFixed(1)} min: ${label}`);
 try {
   await mkdir("test-results", { recursive: true });
   const context = await browser.newContext({
@@ -58,6 +62,7 @@ try {
     });
   }
   monitor(page);
+  step("choice of area");
   await page.goto(url);
   await page.locator(".area-card").first().waitFor();
   await page.screenshot({ path: "test-results/web-areas.png" });
@@ -69,6 +74,7 @@ try {
   await page.goBack();
   await page.locator(".area-card").first().waitFor();
   await page.goForward();
+  step("Monte Baldo");
   await exercise(page, "web");
   if (software) await context.addInitScript(halveResolution);
   console.log(resources);
@@ -89,12 +95,18 @@ try {
       "vegetation.bin",
     ].map((name) => url + "areas/monte-baldo/" + name),
   );
+  step("results after a reload");
   await page.reload();
   await savedProgress(page);
+  step("Fassatal");
   await fassaFlight(page);
+  step("Bassano");
   await regionFlight(page, bassano, "Bassano", "Tappeti", "web");
+  step("Nebelhorn");
   await regionFlight(page, nebelhorn, "Nebelhorn", "Probst", "web");
+  step("back button during a flight");
   await backDuringFlight(page, "nebelhorn", "Nebelhorn");
+  step("failed load");
   // Its errors are intended, so this page is not monitored.
   const offline = await browser.newPage();
   if (software) await offline.addInitScript(halveResolution);
@@ -110,14 +122,18 @@ try {
   monitor(isolated);
   await isolated.goto(url + "?area=monte-baldo");
   await savedProgress(isolated);
+  step("storage of the trainer");
   await trainerStorage(isolated);
+  step("storage of the flights");
   await routeStorage(isolated);
   await profile.close();
+  step("test area");
   await page.goto(url + "?area=test");
   await page.getByText("Valley Lab").waitFor();
   await page.getByRole("button", { name: "Start flight" }).click();
   await page.locator("#hud").waitFor();
   assert.deepEqual(errors, []);
+  step("done");
   console.log("Passed", url);
 } finally {
   await browser.close();
