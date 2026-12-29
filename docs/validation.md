@@ -18,6 +18,12 @@ With 0.45.1 both flights are kept in both cases. `tests/local-store.test.ts` cov
 
 The independent review found that the back button during an active flight could store the flight twice when the database answered late. A real browser confirmed two entries with an answer after four seconds. Leaving now stops the flight first, and each flight is recorded only once. The browser exercise leaves an active flight with such a late answer and expects one entry.
 
+A lost graphics context during a rated flight was tried once in a browser with the same late answer: the flight was stored once. The Windows version no longer offers to reload after such a loss, because its shell prevents a reload by the page. This was derived from the code and not tried on a Windows tablet.
+
+On 2026-12-29 typecheck, lint, all 519 Vitest tests, `npm run areas`, `npm run bench`, the web build and `npm run test:browser` passed on the owner's Windows 11 computer. The EXE was built from a clean copy of the commit with its own `npm ci`. `node tools/windows.mjs` exercised it offline in all four areas and saw no network activity.
+
+Limits: closing the window or reloading the page while the database does not answer still loses the results that wait. Leaving an area gives up after eight seconds. The planner and result pages do not remove their note about missing storage by themselves. No real phone was used.
+
 ## Version 0.45.0 Bassano, Nebelhorn and the choice of area
 
 The game opens with a start page for four areas. The browser exercise checks that neither the game nor any area file is requested before a card is chosen, that the back button returns to the choice and keeps the points of an interrupted flight, that a failed load is explained and can be repeated, and that all requests stay on the local address. The first load is about 0.1 to 0.2 MB. An area then loads between 9 MB (Monte Baldo) and 92 MB (Fassatal), Bassano 40 MB and the Nebelhorn 34 MB. Flight physics, wing classes and scoring are unchanged.
